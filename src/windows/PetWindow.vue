@@ -7,19 +7,49 @@
     @pointercancel="onPointerCancel"
   >
     <img class="pet-image" :src="idleUrl" alt="" draggable="false" />
+    <div v-if="bubble" class="pet-bubble">{{ bubble }}</div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount } from 'vue'
+import { onBeforeUnmount, ref } from 'vue'
 import idleUrl from '../assets/pet/idle.svg'
 import { invoke } from '@tauri-apps/api/core'
+import { listen } from '@tauri-apps/api/event'
 import { currentMonitor, getCurrentWindow, PhysicalPosition } from '@tauri-apps/api/window'
 import { WebviewWindow } from '@tauri-apps/api/webviewWindow'
 import { GestureTracker } from '../lib/gesture-tracker'
 import { placePanelBeside, resolvePanelSize } from '../lib/placement'
+import { PET_PLAY_EVENT, PET_SAY_EVENT } from '../services/pet-service'
 
 const tracker = new GestureTracker()
+
+// 插件调用 ctx.services.pet.say() 时渲染的气泡；连发只留最后一条，计时器重排
+const bubble = ref('')
+let bubbleTimer: number | undefined
+
+// 动画状态机的接线在动画计划里做，这里只把请求收下来，避免事件被丢掉
+const pendingState = ref<string | null>(null)
+
+const unlisteners: Array<() => void> = []
+
+listen<{ text: string; ms: number }>(PET_SAY_EVENT, (event) => {
+  bubble.value = event.payload.text
+  if (bubbleTimer !== undefined) window.clearTimeout(bubbleTimer)
+  bubbleTimer = window.setTimeout(() => {
+    bubble.value = ''
+    bubbleTimer = undefined
+  }, event.payload.ms)
+})
+  .then((off) => unlisteners.push(off))
+  .catch((err) => console.error('[pet] 监听 pet-say 失败', err))
+
+listen<{ state: string }>(PET_PLAY_EVENT, (event) => {
+  pendingState.value = event.payload.state
+  console.info('[pet] 收到状态请求', event.payload.state)
+})
+  .then((off) => unlisteners.push(off))
+  .catch((err) => console.error('[pet] 监听 pet-play 失败', err))
 
 // 仅为 spike 验证而存在：M7 之前要么接进设置项，要么整段删除。
 // 监听器不清理——宠物窗口与进程同生命周期。不要在卡片代码里照抄这个模式。
@@ -91,6 +121,9 @@ async function openPanel() {
 
 onBeforeUnmount(() => {
   tracker.cancel()
+  if (bubbleTimer !== undefined) window.clearTimeout(bubbleTimer)
+  for (const off of unlisteners) off()
+  unlisteners.length = 0
 })
 </script>
 
@@ -111,6 +144,25 @@ body,
   display: flex;
   align-items: center;
   justify-content: center;
+  position: relative;
+}
+
+.pet-bubble {
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 90vw;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: var(--dp-color-surface-container-high, #2b2b2b);
+  color: var(--dp-color-on-surface, #fff);
+  pointer-events: none;
 }
 
 .pet-image {

@@ -1,12 +1,21 @@
 import { invoke } from '@tauri-apps/api/core'
 import type { CardSpec } from '../lib/grid'
-import type { CardModule, PluginContext, PluginModule } from '../lib/plugin-api'
+import type {
+  CardModule,
+  PluginContext,
+  PluginModule,
+  PluginServices,
+} from '../lib/plugin-api'
 import { createLogger } from '../lib/plugin-logger'
 import type { PluginCatalog } from './plugin-registry'
 import { createSharedStorage } from './plugin-storage'
+import { createEventBus } from './events'
+import { createPetService } from './pet-service'
 
 interface ActivatedPlugin {
   cards: Map<string, CardModule>
+  /** 插件级服务：同一插件的所有卡片共用这一份（§8.5） */
+  services: PluginServices
 }
 
 let catalog: PluginCatalog | null = null
@@ -51,6 +60,8 @@ export interface LoadedCardModule {
   status: CardModuleStatus
   module?: CardModule
   error?: string
+  /** 卡片上下文要用同一份服务实例，否则同一插件的两张卡片各有一个事件总线 */
+  services?: PluginServices
 }
 
 const MAX_ERROR_LENGTH = 120
@@ -81,7 +92,7 @@ export async function loadCardModule(card: CardSpec): Promise<LoadedCardModule> 
   if (!module) {
     return { status: 'failed', error: shortError(`插件没有注册组件 ${card.cardId}`) }
   }
-  return { status: 'ok', module }
+  return { status: 'ok', module, services: activated.services }
 }
 
 function activate(cat: PluginCatalog, pluginId: string): Promise<ActivatedPlugin | null> {
@@ -108,6 +119,10 @@ async function runActivate(
   const cards = new Map<string, CardModule>()
   const disposeHooks: (() => void)[] = []
   const log = createLogger(pluginId)
+  const services: PluginServices = {
+    events: createEventBus(),
+    pet: createPetService(),
+  }
 
   const ctx: PluginContext = {
     pluginId,
@@ -120,7 +135,7 @@ async function runActivate(
       cards.set(id, card)
     },
     // 插件级只给 sharedStorage：storage 必须绑 instanceId，放进 activate 就会串实例
-    services: { sharedStorage: createSharedStorage(pluginId) },
+    services: { ...services, sharedStorage: createSharedStorage(pluginId) },
     log,
     // 插件卸载在 Phase A 还没有触发点（面板窗口与进程同生命周期），先收着
     onDispose(fn) {
@@ -131,7 +146,7 @@ async function runActivate(
   const result = await module.activate(ctx)
   if (typeof result === 'function') disposeHooks.push(result)
 
-  return { cards }
+  return { cards, services }
 }
 
 /**

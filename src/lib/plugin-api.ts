@@ -91,6 +91,25 @@ export interface FileService {
   usage(): Promise<FileUsage>
 }
 
+/** 窗口内事件总线（§8.5）。跨窗口通信用 `pet` 服务或专门的命令，不在这里 */
+export interface EventBus {
+  on(channel: string, cb: (payload: unknown) => void): () => void
+  off(channel: string, cb: (payload: unknown) => void): void
+  emit(channel: string, payload?: unknown): void
+}
+
+/** 驱动宠物窗口。返回"已发出"，不是"用户看到了" */
+export interface PetService {
+  play(state: string): Promise<void>
+  say(text: string, ms?: number): Promise<void>
+}
+
+/** 插件级、实例级都能用的服务集合 */
+export interface PluginServices {
+  events: EventBus
+  pet: PetService
+}
+
 /** `mount()` 收到的：一个卡片实例一份 */
 export interface CardContext {
   pluginId: string
@@ -104,7 +123,7 @@ export interface CardContext {
   onResize(cb: (size: CardSize) => void): () => void
   theme: ThemeAccess
   /** `storage` 已绑定本实例，作者不需要也不应该传 instanceId */
-  services: { storage: Storage; sharedStorage: Storage; files: FileService }
+  services: PluginServices & { storage: Storage; sharedStorage: Storage; files: FileService }
   /** 插件目录内资源的 URL。越界路径返回空串，插件自己决定怎么降级 */
   asset(path: string): string
   log: Logger
@@ -136,7 +155,7 @@ export interface PluginContext {
    */
   registerCard(id: string, card: CardModule): void
   /** 唯独没有 `storage`：它必须绑 instanceId，只在 CardContext 上 */
-  services: { sharedStorage: Storage }
+  services: PluginServices & { sharedStorage: Storage }
   log: Logger
   onDispose(fn: () => void): void
 }

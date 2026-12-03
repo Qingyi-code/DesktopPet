@@ -1,9 +1,11 @@
 import type {
   CardContext,
   CardSize,
+  EventBus,
   ExpandOptions,
   ExpandResult,
   Logger,
+  PetService,
   Storage,
   ThemeAccess,
 } from './plugin-api'
@@ -11,6 +13,8 @@ import { createLogger } from './plugin-logger'
 import { createInstanceStorage, createSharedStorage } from '../services/plugin-storage'
 import { defaultResolver } from '../services/app-paths'
 import { createFileService } from '../services/plugin-files'
+import { createEventBus } from '../services/events'
+import { createPetService } from '../services/pet-service'
 
 export interface CardContextHandle {
   ctx: CardContext
@@ -74,6 +78,9 @@ export function createCardContext(options: {
   sharedStorage?: Storage
   /** 测试注入用；默认走真实 `invoke` */
   invokeFn?: (command: string, args?: unknown, opts?: unknown) => Promise<unknown>
+  /** 同一插件的所有卡片共用宿主给的那一份；不传就现造一个 */
+  events?: EventBus
+  pet?: PetService
 }): CardContextHandle {
   const disposeHooks: (() => void)[] = []
   const resizeSubscribers = new Set<(size: CardSize) => void>()
@@ -104,6 +111,8 @@ export function createCardContext(options: {
       storage: options.storage ?? createInstanceStorage(options.pluginId, options.instanceId),
       sharedStorage: options.sharedStorage ?? createSharedStorage(options.pluginId),
       files: createFileService(options.pluginId, options.instanceId, options.invokeFn),
+      events: options.events ?? createEventBus(),
+      pet: options.pet ?? createPetService(),
     },
     log,
     requestExpand:
