@@ -1,3 +1,9 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 :root {
   --dp-color-primary: #0B57D0;
   --dp-color-on-primary: #FFFFFF;

@@ -41,15 +41,29 @@ export interface GridRect {
 }
 
 /**
- * 入参是网格可用宽度（.panel-canvas 的 contentRect.width，已排除左右各一个外边距）。
- * 所以这里只减列间间距，不能再减一遍外边距。
+ * 入参是 GridLayout 根元素的宽度（= 面板内容区宽度，不含任何外边距）。
+ *
+ * 必须与 grid-layout-plus 内部的列宽算法同源，否则 rowHeight 与插件实际排出的
+ * 列宽不一致，单元格就不是正方形：
+ *   node_modules/grid-layout-plus/dist/grid-layout-plus.mjs 里的 Re() 是
+ *   (containerWidth - margin[0] * (colNum + 1)) / colNum
+ * 所以这里也是 (cols + 1) 次间距，左右各一个加列间各一个。
+ * 外边距不要另外用 padding 提供，否则两边各减一次会差 2px。
  */
 export function columnWidth(
   gridWidth: number,
   cols = GRID_COLS,
   marginPx = GRID_MARGIN
 ): number {
-  return (gridWidth - marginPx * (cols - 1)) / cols
+  return (gridWidth - marginPx * (cols + 1)) / cols
+}
+
+/**
+ * 档位放大后 x + w 可能越过右边界。不钳制的话 grid-layout-plus 会把可视 x 直接
+ * 归零（correctBounds），卡片瞬移到最左并把非法坐标写进布局。
+ */
+export function clampX(x: number, w: number, cols = GRID_COLS): number {
+  return Math.max(0, Math.min(x, cols - w))
 }
 
 export function resolveSize(card: CardSpec, sizeId: string): SizeSpec {

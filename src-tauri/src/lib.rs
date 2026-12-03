@@ -8,6 +8,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             click_through::set_pet_click_through,
             layout::load_layout,
+            layout::backup_layout,
             layout::save_layout
         ])
         .run(tauri::generate_context!())

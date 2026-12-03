@@ -27,7 +27,14 @@
       </div>
     </header>
 
-    <main class="panel-content" :class="{ 'is-editing': editing }" ref="scrollEl">
+    <div v-if="notice" class="dp-notice">
+      <span class="notice-text">{{ notice }}</span>
+      <button type="button" class="notice-close" aria-label="关闭提示" @click="notice = ''">
+        ×
+      </button>
+    </div>
+
+    <main class="panel-content" :class="{ 'is-editing': editing, 'is-dragging': dragging }">
       <div class="panel-canvas" ref="canvasEl" @contextmenu.prevent="onCanvasContextMenu">
         <GridLayout
           v-model:layout="layout"
@@ -103,6 +110,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { invoke } from '@tauri-apps/api/core'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { GridLayout, GridItem } from 'grid-layout-plus'
 import AddCardDrawer from '../components/AddCardDrawer.vue'
@@ -113,18 +121,20 @@ import { DEMO_CARDS } from '../lib/demo-cards'
 import {
   GRID_COLS,
   GRID_MARGIN,
+  clampX,
   columnWidth,
   fromRenderItems,
   resolveSize,
   toRenderItems,
 } from '../lib/grid'
 import type { RenderItem, SizeSpec, StoredItem } from '../lib/grid'
-import { findFirstFit, insertItem, removeItem, seedItems, toGridRects } from '../lib/layout-ops'
+import { shouldIgnoreKeyTarget } from '../lib/keyboard'
+import { applyUndo, beginRemove, findFirstFit, seedItems, toGridRects } from '../lib/layout-ops'
+import type { UndoState } from '../lib/layout-ops'
 import { loadLayout, saveLayout } from '../services/layout'
 import { useGridWidth } from './panel/useGridWidth'
 
 const canvasEl = ref<HTMLElement | null>(null)
-const scrollEl = ref<HTMLElement | null>(null)
 const gridWidth = useGridWidth(canvasEl)
 const colW = computed(() => columnWidth(gridWidth.value))
 
@@ -133,11 +143,13 @@ const layout = ref<RenderItem[]>([])
 const editing = ref(false)
 const selectedId = ref<string | null>(null)
 const drawerOpen = ref(false)
+const notice = ref('')
 const newId = ref<string | null>(null)
 let newTimer: number | null = null
 
-const pendingUndo = ref<StoredItem | null>(null)
+const pendingUndo = ref<UndoState | null>(null)
 const undoVisible = ref(false)
+const dragging = ref(false)
 let undoTimer: number | null = null
 
 /** 首次布局加载完成前，GridLayout 会 emit 一次空 layout-updated，不能让它覆盖磁盘文件 */
@@ -175,25 +187,42 @@ function syncLayout(): void {
 }
 
 onMounted(async () => {
-  const file = await loadLayout()
-  if (file === null) {
-    // 首启播种：只在 layout.json 不存在时发生。用户把卡片删光后文件还在
-    // （items: []），不该被重新塞满。
-    items.value = seedItems(DEMO_CARDS)
-    persist()
-  } else {
-    items.value = file.items
+  try {
+    const result = await loadLayout()
+    if (result.missing) {
+      // 首启播种：只在 layout.json 不存在时发生。用户把卡片删光后文件还在
+      // （items: []），不该被重新塞满。
+      items.value = seedItems(DEMO_CARDS)
+      persist()
+    } else if (result.corrupt) {
+      // 先备份再重建，否则下面这次 persist 会把用户的原始文件覆盖掉
+      await invoke('backup_layout').catch(() => undefined)
+      items.value = seedItems(DEMO_CARDS)
+      persist()
+      notice.value = '布局文件已损坏，原文件已备份为 layout.json.bad'
+    } else {
+      items.value = result.items
+    }
+  } catch (err) {
+    console.error('读取布局失败', err)
+    items.value = []
+    notice.value = '读取布局失败，本次改动不会保存'
+  } finally {
+    // 读失败也要放开 ready，否则之后所有编辑都不落盘且没有任何提示
+    syncLayout()
+    ready = true
   }
-  syncLayout()
-  ready = true
 })
 
+function exitEditing(): void {
+  editing.value = false
+  selectedId.value = null
+  dragging.value = false
+}
+
 function toggleEditing(): void {
-  editing.value = !editing.value
-  if (!editing.value) {
-    selectedId.value = null
-    stopAutoScroll()
-  }
+  if (editing.value) exitEditing()
+  else editing.value = true
 }
 
 function selectInstance(instanceId: string): void {
@@ -209,8 +238,17 @@ function onLayoutUpdated(): void {
 
 function switchSize(instanceId: string, sizeId: string): void {
   const item = itemOf(instanceId)
-  if (!item) return
-  items.value = items.value.map((entry) => (entry.i === instanceId ? { ...entry, sizeId } : entry))
+  const card = item ? cardsByKey.get(item.cardKey) : undefined
+  if (!item || !card) return
+
+  const size = resolveSize(card, sizeId)
+  // 放大档位后 x + w 可能越过右边界。不钳制的话 grid 的 correctBounds 会把可视 x
+  // 直接归零，卡片瞬移到最左并把非法坐标写成持久化数据。
+  // 被挤走的邻居由 verticalCompact 下移，这是已接受的副作用。
+  const x = clampX(item.x, size.w)
+  items.value = items.value.map((entry) =>
+    entry.i === instanceId ? { ...entry, sizeId, x } : entry
+  )
   syncLayout()
   persist()
 }
@@ -228,17 +266,17 @@ function moveInstance(instanceId: string, dx: number, dy: number): void {
 }
 
 function deleteInstance(instanceId: string): void {
-  const removed = itemOf(instanceId)
-  if (!removed) return
+  const { items: next, undo } = beginRemove(items.value, instanceId)
+  if (!undo) return
 
-  items.value = removeItem(items.value, instanceId)
+  items.value = next
   if (selectedId.value === instanceId) selectedId.value = null
   syncLayout()
   persist()
 
   // 5 秒内再删一张会覆盖掉上一张的撤销机会——撤销只回滚最近一次
   if (undoTimer !== null) window.clearTimeout(undoTimer)
-  pendingUndo.value = removed
+  pendingUndo.value = undo
   undoVisible.value = true
   undoTimer = window.setTimeout(() => {
     undoVisible.value = false
@@ -248,13 +286,15 @@ function deleteInstance(instanceId: string): void {
 }
 
 function undoDelete(): void {
-  const target = pendingUndo.value
-  if (!target) return
+  const undo = pendingUndo.value
+  if (!undo) return
   if (undoTimer !== null) {
     window.clearTimeout(undoTimer)
     undoTimer = null
   }
-  items.value = insertItem(items.value, target)
+  // 还原整份快照而不是只插回一条：删除触发的 compact 已经把它下面的卡片
+  // 上移并存了盘，只插一条会落在别人占着的位置上，撤销看起来像一次重排。
+  items.value = applyUndo(undo)
   syncLayout()
   persist()
   pendingUndo.value = null
@@ -304,13 +344,19 @@ const ARROW_DELTA: Record<string, [number, number]> = {
 }
 
 function onKeyDown(e: KeyboardEvent): void {
-  if (!editing.value) return
   if (e.key === 'Escape') {
-    editing.value = false
-    selectedId.value = null
-    stopAutoScroll()
+    if (drawerOpen.value) {
+      drawerOpen.value = false
+      return
+    }
+    if (editing.value) exitEditing()
     return
   }
+
+  if (!editing.value) return
+  // 编辑态下抽屉仍可打开，搜索框里按退格不能把选中的卡片删掉
+  if (shouldIgnoreKeyTarget(e.target)) return
+
   const id = selectedId.value
   if (!id) return
 
@@ -328,49 +374,18 @@ function onKeyDown(e: KeyboardEvent): void {
   moveInstance(id, delta[0], delta[1])
 }
 
-let lastClientY = 0
-let autoScrollRaf: number | null = null
-
-function onWindowPointerMove(e: PointerEvent): void {
-  lastClientY = e.clientY
-}
-
-function startAutoScroll(): void {
-  if (autoScrollRaf !== null) return
-  const tick = (): void => {
-    const el = scrollEl.value
-    if (el) {
-      const rect = el.getBoundingClientRect()
-      const zone = 48
-      if (lastClientY < rect.top + zone) el.scrollBy(0, -12)
-      else if (lastClientY > rect.bottom - zone) el.scrollBy(0, 12)
-    }
-    autoScrollRaf = window.requestAnimationFrame(tick)
-  }
-  autoScrollRaf = window.requestAnimationFrame(tick)
-}
-
-function stopAutoScroll(): void {
-  if (autoScrollRaf !== null) {
-    window.cancelAnimationFrame(autoScrollRaf)
-    autoScrollRaf = null
-  }
-}
-
 function onDragEvent(type: string): void {
-  if (type === 'dragstart') startAutoScroll()
-  else if (type === 'dragend') stopAutoScroll()
+  // 拖动期间锁滚动：插件只按指针增量定位，容器一滚卡片就与指针脱钩。
+  // 编辑态空闲时允许滚动，用户先滚到目标区域再拖。
+  dragging.value = type === 'dragstart'
 }
 
 onMounted(() => {
   window.addEventListener('keydown', onKeyDown)
-  window.addEventListener('pointermove', onWindowPointerMove)
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeyDown)
-  window.removeEventListener('pointermove', onWindowPointerMove)
-  stopAutoScroll()
   if (undoTimer !== null) window.clearTimeout(undoTimer)
   if (newTimer !== null) window.clearTimeout(newTimer)
 })
@@ -447,13 +462,43 @@ body,
   color: var(--dp-color-on-surface);
 }
 
+.dp-notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 8px 8px;
+  padding: 6px 10px;
+  border-radius: var(--dp-shape-radius-sm);
+  background: var(--dp-color-surface-container-high);
+  font-size: 11px;
+  color: var(--dp-color-on-surface-variant);
+}
+
+.notice-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.notice-close {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: inherit;
+  line-height: 1;
+  cursor: pointer;
+}
+
 .panel-content {
   flex: 1;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 
-.panel-content.is-editing {
+/* 只在拖动手势进行时锁滚动，空闲的编辑态仍可滚动到下方再拖 */
+.panel-content.is-editing.is-dragging {
   overflow-y: hidden;
 }
 
@@ -474,8 +519,9 @@ body,
   background: transparent;
 }
 
+/* 不要给画布加 padding：外边距由 grid-layout-plus 的 margin 提供，
+   两边各提供一次会让列宽与 rowHeight 差 2px，正方形不成立 */
 .panel-canvas {
-  padding: 8px;
   min-height: 100%;
 }
 

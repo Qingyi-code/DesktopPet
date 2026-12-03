@@ -1,9 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import {
+  clampX,
   columnWidth,
   resolveSize,
   toRenderItems,
   fromRenderItems,
+  GRID_COLS,
   GRID_MARGIN,
   type CardSpec,
   type StoredItem,
@@ -20,20 +22,31 @@ const clock: CardSpec = {
   ],
 }
 
-// 面板宽度减去左右各一个外边距，才是网格可用宽度
-const gridWidthOf = (panelWidth: number) => panelWidth - GRID_MARGIN * 2
-
+// 入参必须是 GridLayout 根元素的宽度，与插件内部 (containerWidth - margin*(cols+1))/cols 同源
 describe('columnWidth', () => {
-  it('900 宽面板算出 103.5', () => {
-    expect(columnWidth(gridWidthOf(900))).toBe(103.5)
+  it('900 宽容器算出 103.5', () => {
+    expect(columnWidth(900)).toBe(103.5)
   })
 
-  it('1200 宽面板算出 141', () => {
-    expect(columnWidth(gridWidthOf(1200))).toBe(141)
+  it('1200 宽容器算出 141', () => {
+    expect(columnWidth(1200)).toBe(141)
   })
 
   it('最小宽度 720 时算出 81', () => {
-    expect(columnWidth(gridWidthOf(720))).toBe(81)
+    expect(columnWidth(720)).toBe(81)
+  })
+
+  it('cols × colW + 全部间距 恰好等于容器宽', () => {
+    const width = 900
+    const colW = columnWidth(width)
+    expect(GRID_COLS * colW + (GRID_COLS + 1) * GRID_MARGIN).toBeCloseTo(width, 6)
+  })
+
+  it('非默认列数与间距下同样自洽', () => {
+    const width = 1000
+    const cols = 3
+    const marginPx = 12
+    expect(cols * columnWidth(width, cols, marginPx) + (cols + 1) * marginPx).toBeCloseTo(width, 6)
   })
 })
 
@@ -44,6 +57,24 @@ describe('resolveSize', () => {
 
   it('档位被插件删掉时回落默认档', () => {
     expect(resolveSize(clock, 'gone')).toEqual({ id: 'medium', w: 2, h: 2 })
+  })
+})
+
+describe('clampX', () => {
+  it('放大档位后越界的 x 被收进网格', () => {
+    expect(clampX(6, 3)).toBe(5)
+  })
+
+  it('本来就在范围内的坐标不动', () => {
+    expect(clampX(2, 2)).toBe(2)
+  })
+
+  it('负坐标夹到 0', () => {
+    expect(clampX(-4, 2)).toBe(0)
+  })
+
+  it('宽度超过列数时贴左而不是算出负坐标', () => {
+    expect(clampX(3, 12)).toBe(0)
   })
 })
 

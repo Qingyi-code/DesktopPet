@@ -40,6 +40,33 @@ export function insertItem(items: StoredItem[], item: StoredItem): StoredItem[] 
   return [...items, item].sort((a, b) => a.x - b.x || a.y - b.y)
 }
 
+export interface UndoState {
+  snapshot: StoredItem[]
+  removedId: string
+}
+
+/**
+ * 删除单个条目会触发 verticalCompact，把下方的卡片整体上移并立即落盘。
+ * 只插回被删的那一条，回到的是"被邻居占掉的"坐标，还得再被压一次。
+ * 所以快照整份布局，撤销时整体还原。
+ */
+export function beginRemove(
+  items: StoredItem[],
+  instanceId: string
+): { items: StoredItem[]; undo: UndoState | null } {
+  if (!items.some((item) => item.i === instanceId)) {
+    return { items, undo: null }
+  }
+  return {
+    items: items.filter((item) => item.i !== instanceId),
+    undo: { snapshot: items.map((item) => ({ ...item })), removedId: instanceId },
+  }
+}
+
+export function applyUndo(undo: UndoState | null): StoredItem[] {
+  return undo ? undo.snapshot.map((item) => ({ ...item })) : []
+}
+
 export function maxBottom(items: StoredItem[], cards: CardSpec[]): number {
   return items.reduce((bottom, item) => {
     const card = cards.find((c) => c.key === item.cardKey)

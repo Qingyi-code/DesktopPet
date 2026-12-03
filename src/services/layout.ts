@@ -34,29 +34,56 @@ function sanitizeItem(value: unknown): StoredItem | null {
   }
 }
 
-/**
- * 任何结构问题都回落空布局而不是抛错：布局文件损坏时用户该看到的是空白面板，
- * 不是白屏。
- */
-export function parseLayout(raw: string | null): LayoutFile {
-  if (!raw) return emptyLayout()
-  try {
-    const data: unknown = JSON.parse(raw)
-    if (!isRecord(data) || !Array.isArray(data.items)) return emptyLayout()
-    const items = data.items
-      .map(sanitizeItem)
-      .filter((item): item is StoredItem => item !== null)
-    return { version: 1, items }
-  } catch {
-    return emptyLayout()
-  }
+export interface ParseResult {
+  layout: LayoutFile
+  /** 整体结构不认识，需要备份原文件——不能用空布局静默覆盖它 */
+  corrupt: boolean
 }
 
-/** null 表示文件不存在（首启），与"文件损坏回落空布局"是两回事。 */
-export async function loadLayout(): Promise<LayoutFile | null> {
+/**
+ * 任何结构问题都回落空布局而不是抛错：布局文件损坏时用户该看到的是空白面板，
+ * 不是白屏。但"回落"不等于"可以直接覆盖"，所以把损坏这件事单独报出来。
+ *
+ * 单个条目字段残缺不算损坏——跳过它、保留其余，用户还能拿回大部分布局。
+ */
+export function parseLayoutDetailed(raw: string | null): ParseResult {
+  if (!raw) return { layout: emptyLayout(), corrupt: false }
+
+  let data: unknown
+  try {
+    data = JSON.parse(raw)
+  } catch {
+    return { layout: emptyLayout(), corrupt: true }
+  }
+
+  if (!isRecord(data) || !Array.isArray(data.items)) {
+    return { layout: emptyLayout(), corrupt: true }
+  }
+  if (data.version !== 1) {
+    return { layout: emptyLayout(), corrupt: true }
+  }
+
+  const items = data.items.map(sanitizeItem).filter((item): item is StoredItem => item !== null)
+  return { layout: { version: 1, items }, corrupt: false }
+}
+
+export function parseLayout(raw: string | null): LayoutFile {
+  return parseLayoutDetailed(raw).layout
+}
+
+export interface LoadLayoutResult {
+  items: StoredItem[]
+  /** 文件不存在（首启），应当播种 */
+  missing: boolean
+  /** 内容损坏，调用方应先备份再决定怎么继续 */
+  corrupt: boolean
+}
+
+export async function loadLayout(): Promise<LoadLayoutResult> {
   const raw = await invoke<string | null>('load_layout')
-  if (raw === null) return null
-  return parseLayout(raw)
+  if (raw === null) return { items: [], missing: true, corrupt: false }
+  const { layout, corrupt } = parseLayoutDetailed(raw)
+  return { items: layout.items, missing: false, corrupt }
 }
 
 export async function saveLayout(file: LayoutFile): Promise<void> {

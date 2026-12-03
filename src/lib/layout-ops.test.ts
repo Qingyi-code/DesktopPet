@@ -1,5 +1,13 @@
 import { describe, it, expect } from 'vitest'
-import { findFirstFit, removeItem, insertItem, maxBottom, seedItems } from './layout-ops'
+import {
+  applyUndo,
+  beginRemove,
+  findFirstFit,
+  removeItem,
+  insertItem,
+  maxBottom,
+  seedItems,
+} from './layout-ops'
 import type { CardSpec } from './grid'
 
 const r = (x: number, y: number, w: number, h: number) => ({ x, y, w, h })
@@ -42,6 +50,34 @@ describe('removeItem / insertItem', () => {
 
   it('重复插入同一实例不会产生两份', () => {
     expect(insertItem([a, b], a)).toHaveLength(2)
+  })
+})
+
+describe('beginRemove / applyUndo', () => {
+  const a = { i: 'a', cardKey: 'k', sizeId: 's', x: 0, y: 0 }
+  const b = { i: 'b', cardKey: 'k', sizeId: 's', x: 2, y: 0 }
+  const c = { i: 'c', cardKey: 'k', sizeId: 's', x: 0, y: 2 }
+
+  it('删除时把整份布局存进快照', () => {
+    const { items, undo } = beginRemove([a, b, c], 'b')
+    expect(items).toEqual([a, c])
+    expect(undo?.snapshot).toEqual([a, b, c])
+    expect(undo?.removedId).toBe('b')
+  })
+
+  it('删除不存在的实例不产生撤销状态', () => {
+    const { items, undo } = beginRemove([a], 'zzz')
+    expect(items).toEqual([a])
+    expect(undo).toBeNull()
+  })
+
+  it('撤销还原整份快照，邻居被 compact 上移的坐标也一起回来', () => {
+    const { undo } = beginRemove([a, b, c], 'b')
+    expect(applyUndo(undo)).toEqual([a, b, c])
+  })
+
+  it('没有撤销状态时返回空数组', () => {
+    expect(applyUndo(null)).toEqual([])
   })
 })
 

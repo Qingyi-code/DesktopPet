@@ -22,6 +22,17 @@ pub fn load_layout(app: AppHandle) -> Result<Option<String>, String> {
     }
 }
 
+/// 把损坏的布局文件改名保留下来，避免被随后的空布局覆盖掉。
+#[tauri::command]
+pub fn backup_layout(app: AppHandle) -> Result<(), String> {
+    let path = resolve(&app)?;
+    if !path.exists() {
+        return Ok(());
+    }
+    let bad = path.with_extension("json.bad");
+    fs::rename(&path, &bad).map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 pub fn save_layout(app: AppHandle, json: String) -> Result<(), String> {
     let path = resolve(&app)?;
