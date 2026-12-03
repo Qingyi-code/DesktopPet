@@ -27,7 +27,20 @@ export function activate(ctx) {
       }
       button.addEventListener('click', onClick)
 
-      wrap.append(label, button)
+      const expand = document.createElement('button')
+      expand.type = 'button'
+      expand.textContent = '在窗口中打开'
+      expand.style.cssText =
+        'border:0;border-radius:999px;padding:3px 10px;font-size:11px;cursor:pointer;' +
+        'background:var(--dp-color-surface-container-high);color:var(--dp-color-on-surface)'
+      const onExpand = async () => {
+        const result = await card.requestExpand()
+        card.log.info('requestExpand 返回', result)
+        if (!result.ok) expand.textContent = `打不开：${result.reason}`
+      }
+      expand.addEventListener('click', onExpand)
+
+      wrap.append(label, button, expand)
       el.append(wrap)
 
       // 尺寸变化由宿主推过来，插件自己不用 addEventListener('resize')
@@ -37,6 +50,7 @@ export function activate(ctx) {
 
       return () => {
         button.removeEventListener('click', onClick)
+        expand.removeEventListener('click', onExpand)
       }
     },
   })
