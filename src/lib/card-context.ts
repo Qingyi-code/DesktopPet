@@ -9,6 +9,7 @@ import type {
 } from './plugin-api'
 import { createLogger } from './plugin-logger'
 import { createInstanceStorage, createSharedStorage } from '../services/plugin-storage'
+import { defaultResolver } from '../services/app-paths'
 
 export interface CardContextHandle {
   ctx: CardContext
@@ -89,6 +90,12 @@ export function createCardContext(options: {
       return () => resizeSubscribers.delete(cb)
     },
     theme: createThemeAccess((fn) => disposeHooks.push(fn)),
+    // blob 模块没有 base URL，插件目录内的资源只能走宿主拼的 asset URL（§8.4.2）
+    asset(path) {
+      const url = defaultResolver().assetUrl(options.pluginId, path)
+      if (!url) log.warn('资源路径越界或宿主未就绪', path)
+      return url
+    },
     services: {
       // 作用域绑在对象上：插件拿到就已经是本实例的，没法传错 instanceId
       storage: options.storage ?? createInstanceStorage(options.pluginId, options.instanceId),

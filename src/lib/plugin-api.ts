@@ -72,6 +72,8 @@ export interface CardContext {
   theme: ThemeAccess
   /** `storage` 已绑定本实例，作者不需要也不应该传 instanceId */
   services: { storage: Storage; sharedStorage: Storage }
+  /** 插件目录内资源的 URL。越界路径返回空串，插件自己决定怎么降级 */
+  asset(path: string): string
   log: Logger
   /**
    * 请求把本卡片转移到独立窗口（§8.1）。返回的是"请求已被受理"，
