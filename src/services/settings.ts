@@ -1,0 +1,118 @@
+import { invoke } from '@tauri-apps/api/core'
+
+export type ColorMode = 'system' | 'light' | 'dark'
+
+export interface Settings {
+  $version: 1
+  general: {
+    language: 'zh-CN'
+    colorMode: ColorMode
+    themeId: string
+    closePanel: 'hide' | 'quit'
+  }
+  pet: {
+    scale: number
+    alwaysOnTop: boolean
+    idleRotateMs: [number, number]
+    positionMode: 'remember' | 'default' | 'per-monitor'
+    clickThrough: boolean
+  }
+  panel: {
+    cardOpacity: number
+    showCardTitle: boolean
+  }
+  plugins: {
+    disabled: string[]
+  }
+}
+
+export type SettingsPatch = {
+  general?: Partial<Settings['general']>
+  pet?: Partial<Settings['pet']>
+  panel?: Partial<Settings['panel']>
+  plugins?: Partial<Settings['plugins']>
+}
+
+/**
+ * 默认值只在**这里**维护一份（Rust 那边不知道默认值，只负责读写文件）：
+ * 两处维护同一张表，早晚会漂。
+ */
+export const DEFAULT_SETTINGS: Settings = {
+  $version: 1,
+  general: {
+    language: 'zh-CN',
+    colorMode: 'system',
+    themeId: 'default',
+    closePanel: 'hide',
+  },
+  pet: {
+    scale: 1,
+    alwaysOnTop: true,
+    idleRotateMs: [8000, 15000],
+    positionMode: 'remember',
+    clickThrough: false,
+  },
+  panel: {
+    cardOpacity: 1,
+    showCardTitle: true,
+  },
+  plugins: {
+    disabled: [],
+  },
+}
+
+type Invoker = (command: string, args?: unknown) => Promise<unknown>
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+/** 缺的补默认值，多的原样留着（将来加字段时旧版本不会把它删掉） */
+function mergeRecord(raw: Record<string, unknown>, defaults: Record<string, unknown>): Record<string, unknown> {
+  const merged: Record<string, unknown> = { ...raw }
+  for (const [key, defaultValue] of Object.entries(defaults)) {
+    const current = merged[key]
+    if (isRecord(current) && isRecord(defaultValue)) {
+      merged[key] = mergeRecord(current, defaultValue)
+    } else if (current === undefined) {
+      // 数组要整份替换，深拷贝避免调用方改到默认值
+      merged[key] = Array.isArray(defaultValue) ? [...defaultValue] : defaultValue
+    }
+  }
+  return merged
+}
+
+export function mergeSettings(raw: unknown): Settings {
+  let parsed = raw
+  if (typeof raw === 'string') {
+    try {
+      parsed = JSON.parse(raw)
+    } catch {
+      return structuredClone(DEFAULT_SETTINGS)
+    }
+  }
+  if (!isRecord(parsed)) return structuredClone(DEFAULT_SETTINGS)
+  return mergeRecord(parsed, DEFAULT_SETTINGS as unknown as Record<string, unknown>) as unknown as Settings
+}
+
+export async function loadSettings(invokeFn: Invoker = invoke as Invoker): Promise<Settings> {
+  try {
+    return mergeSettings(await invokeFn('load_settings'))
+  } catch (err) {
+    // 读不到就用默认值：设置读不出来不该挡启动
+    console.warn('[settings] 读取失败，使用默认设置', err)
+    return structuredClone(DEFAULT_SETTINGS)
+  }
+}
+
+export async function saveSettings(
+  next: Settings,
+  invokeFn: Invoker = invoke as Invoker
+): Promise<void> {
+  try {
+    JSON.stringify(next)
+  } catch (err) {
+    throw new Error(`设置无法序列化：${String(err)}`)
+  }
+  await invokeFn('save_settings', { settings: next })
+}

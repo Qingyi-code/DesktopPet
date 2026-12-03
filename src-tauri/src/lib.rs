@@ -5,6 +5,7 @@ mod notify;
 mod plugin_files;
 mod plugin_store;
 mod plugins;
+mod settings;
 
 use tauri::Manager;
 
@@ -34,6 +35,8 @@ pub fn run() {
             plugin_files::plugin_files_remove,
             plugin_files::plugin_files_usage,
             plugin_files::plugin_files_dir,
+            settings::load_settings,
+            settings::save_settings,
             plugin_store::plugin_storage_get,
             plugin_store::plugin_storage_set,
             plugin_store::plugin_storage_keys,
