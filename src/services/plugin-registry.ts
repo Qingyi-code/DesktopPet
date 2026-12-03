@@ -11,7 +11,7 @@ export interface PluginManifest {
   version?: string
   main?: string
   engines?: { pet?: string }
-  contributes?: { cards?: ManifestCardDecl[] }
+  contributes?: { cards?: ManifestCardDecl[]; commands?: ManifestCommandDecl[] }
 }
 
 export interface ManifestWindowDecl {
@@ -19,6 +19,11 @@ export interface ManifestWindowDecl {
   defaultHeight?: number
   minWidth?: number
   minHeight?: number
+}
+
+export interface ManifestCommandDecl {
+  id: string
+  title?: string
 }
 
 export interface ManifestCardDecl {
@@ -37,8 +42,16 @@ export interface ScannedPlugin {
   error: string | null
 }
 
+/** 清单里声明的命令：只是"打算有"，真正能跑的以 registerCommand 为准 */
+export interface CommandSpec {
+  pluginId: string
+  id: string
+  title: string
+}
+
 export interface PluginCatalog {
   cards: CardSpec[]
+  commands: CommandSpec[]
   /** pluginId → 内置模块。磁盘插件不在这里，它们要现读源码 */
   builtinModules: Map<string, PluginModule>
   versions: Map<string, string>
@@ -125,6 +138,7 @@ export function manifestToCards(manifest: PluginManifest): CardSpec[] {
 function emptyCatalog(): PluginCatalog {
   return {
     cards: [],
+    commands: [],
     builtinModules: new Map(),
     versions: new Map(),
     filePluginIds: new Set(),
@@ -190,6 +204,14 @@ export async function loadPluginCatalog(): Promise<PluginCatalog> {
     catalog.filePluginIds.add(manifest.id)
     catalog.versions.set(manifest.id, manifest.version ?? '0.0.0')
     catalog.cards.push(...cards)
+    for (const command of manifest.contributes?.commands ?? []) {
+      if (!command.id) continue
+      catalog.commands.push({
+        pluginId: manifest.id,
+        id: command.id,
+        title: command.title ?? command.id,
+      })
+    }
   }
 
   return catalog

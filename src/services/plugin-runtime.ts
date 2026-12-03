@@ -11,6 +11,8 @@ import type { PluginCatalog } from './plugin-registry'
 import { createSharedStorage } from './plugin-storage'
 import { createEventBus } from './events'
 import { createPetService } from './pet-service'
+import { createNotifier } from './plugin-notify'
+import { createCommandRegistry } from './plugin-commands'
 
 interface ActivatedPlugin {
   cards: Map<string, CardModule>
@@ -119,9 +121,12 @@ async function runActivate(
   const cards = new Map<string, CardModule>()
   const disposeHooks: (() => void)[] = []
   const log = createLogger(pluginId)
+  const commands = createCommandRegistry()
   const services: PluginServices = {
     events: createEventBus(),
     pet: createPetService(),
+    notify: createNotifier(),
+    commands,
   }
 
   const ctx: PluginContext = {
@@ -133,6 +138,9 @@ async function runActivate(
         return
       }
       cards.set(id, card)
+    },
+    registerCommand(id, run) {
+      commands.register(pluginId, id, run)
     },
     // 插件级只给 sharedStorage：storage 必须绑 instanceId，放进 activate 就会串实例
     services: { ...services, sharedStorage: createSharedStorage(pluginId) },

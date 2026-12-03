@@ -4,6 +4,9 @@
 export function activate(ctx) {
   ctx.log.info('hello 插件已激活')
 
+  // 命令：清单里声明过 contributes.commands[].id，这里才是真能跑的实现
+  ctx.registerCommand('hello', () => ctx.services.pet.say('你好呀'))
+
   ctx.registerCard('hello', {
     mount(el, card) {
       const wrap = document.createElement('div')

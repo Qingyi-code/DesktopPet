@@ -1,6 +1,7 @@
 import type {
   CardContext,
   CardSize,
+  CommandService,
   EventBus,
   ExpandOptions,
   ExpandResult,
@@ -17,6 +18,7 @@ import { createFileService } from '../services/plugin-files'
 import { createEventBus } from '../services/events'
 import { createPetService } from '../services/pet-service'
 import { createNotifier } from '../services/plugin-notify'
+import { createCommandRegistry } from '../services/plugin-commands'
 
 export interface CardContextHandle {
   ctx: CardContext
@@ -84,6 +86,7 @@ export function createCardContext(options: {
   events?: EventBus
   pet?: PetService
   notify?: Notifier
+  commands?: CommandService
 }): CardContextHandle {
   const disposeHooks: (() => void)[] = []
   const resizeSubscribers = new Set<(size: CardSize) => void>()
@@ -117,6 +120,7 @@ export function createCardContext(options: {
       events: options.events ?? createEventBus(),
       pet: options.pet ?? createPetService(),
       notify: options.notify ?? createNotifier(options.invokeFn),
+      commands: options.commands ?? createCommandRegistry(),
     },
     log,
     requestExpand:

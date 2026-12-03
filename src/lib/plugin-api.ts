@@ -104,6 +104,19 @@ export interface PetService {
   say(text: string, ms?: number): Promise<void>
 }
 
+export interface CommandEntry {
+  pluginId: string
+  id: string
+  /** 显示用标题，缺省与 id 相同 */
+  title: string
+}
+
+/** 执行插件注册过的命令。id 必须写成 `pluginId:commandId` */
+export interface CommandService {
+  run(id: string): Promise<void>
+  list(): CommandEntry[]
+}
+
 /** 系统通知。返回 `false` 表示没送达（无权限/平台不支持），不是异常 */
 export type Notifier = (opts: { title: string; body: string }) => Promise<boolean>
 
@@ -112,6 +125,7 @@ export interface PluginServices {
   events: EventBus
   pet: PetService
   notify: Notifier
+  commands: CommandService
 }
 
 /** `mount()` 收到的：一个卡片实例一份 */
@@ -158,6 +172,8 @@ export interface PluginContext {
    * 不是 instanceId——同一类型可以被挂载多次。
    */
   registerCard(id: string, card: CardModule): void
+  /** 注册一条可执行命令；`id` 对应清单 `contributes.commands[].id` */
+  registerCommand(id: string, run: () => void | Promise<void>): void
   /** 唯独没有 `storage`：它必须绑 instanceId，只在 CardContext 上 */
   services: PluginServices & { sharedStorage: Storage }
   log: Logger

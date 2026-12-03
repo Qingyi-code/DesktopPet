@@ -18,6 +18,7 @@ const card: CardSpec = {
 function catalogWith(module: PluginModule): PluginCatalog {
   return {
     cards: [card],
+    commands: [],
     builtinModules: new Map([['p', module]]),
     versions: new Map([['p', '1.0.0']]),
     filePluginIds: new Set(),

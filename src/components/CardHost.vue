@@ -142,6 +142,8 @@ async function mountCard(): Promise<void> {
     // 同一插件的所有卡片共用一份事件总线与宠物服务（§8.5）
     events: loaded.services?.events,
     pet: loaded.services?.pet,
+    notify: loaded.services?.notify,
+    commands: loaded.services?.commands,
     requestExpand: props.inCardWindow
       ? // 已经在独立窗口里，再请求一次等价于聚焦自己
         async (): Promise<ExpandResult> => {
