@@ -10,13 +10,78 @@
       </div>
     </header>
     <main class="panel-content">
-      <div class="panel-canvas"></div>
+      <div class="panel-canvas" ref="canvasEl">
+        <GridLayout
+          v-model:layout="layout"
+          :col-num="GRID_COLS"
+          :row-height="colW"
+          :margin="[GRID_MARGIN, GRID_MARGIN]"
+          :responsive="false"
+          :is-draggable="false"
+          :is-resizable="false"
+          :vertical-compact="true"
+          :use-css-transforms="true"
+        >
+          <GridItem
+            v-for="item in layout"
+            :key="item.i"
+            :i="item.i"
+            :x="item.x"
+            :y="item.y"
+            :w="item.w"
+            :h="item.h"
+            :min-w="1"
+            :min-h="1"
+          >
+            <CardFrame>
+              <span class="dp-card-title">{{ titleOf(item.i) }}</span>
+            </CardFrame>
+          </GridItem>
+        </GridLayout>
+      </div>
     </main>
   </div>
 </template>
 
 <script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
 import { getCurrentWindow } from '@tauri-apps/api/window'
+import { GridLayout, GridItem } from 'grid-layout-plus'
+import CardFrame from '../components/CardFrame.vue'
+import { DEMO_CARDS } from '../lib/demo-cards'
+import { GRID_COLS, GRID_MARGIN, columnWidth, toRenderItems } from '../lib/grid'
+import type { RenderItem, StoredItem } from '../lib/grid'
+import { seedItems } from '../lib/layout-ops'
+import { loadLayout, saveLayout } from '../services/layout'
+import { useGridWidth } from './panel/useGridWidth'
+
+const canvasEl = ref<HTMLElement | null>(null)
+const gridWidth = useGridWidth(canvasEl)
+const colW = computed(() => columnWidth(gridWidth.value))
+
+const items = ref<StoredItem[]>([])
+const layout = ref<RenderItem[]>([])
+
+const cardsByKey = new Map(DEMO_CARDS.map((card) => [card.key, card]))
+
+function titleOf(instanceId: string): string {
+  const item = items.value.find((entry) => entry.i === instanceId)
+  if (!item) return ''
+  return cardsByKey.get(item.cardKey)?.title ?? item.cardKey
+}
+
+onMounted(async () => {
+  const file = await loadLayout()
+  if (file === null) {
+    // 首启播种：只在 layout.json 不存在时发生。用户把卡片删光后文件还在
+    // （items: []），不该被重新塞满。
+    items.value = seedItems(DEMO_CARDS)
+    await saveLayout({ version: 1, items: items.value })
+  } else {
+    items.value = file.items
+  }
+  layout.value = toRenderItems(items.value, DEMO_CARDS)
+})
 
 function hide() {
   getCurrentWindow().hide()
@@ -108,5 +173,15 @@ body,
 .panel-canvas {
   padding: 8px;
   min-height: 100%;
+}
+
+.panel-canvas .vgl-layout {
+  width: 100%;
+}
+
+.dp-card-title {
+  display: block;
+  font-size: 12px;
+  color: var(--dp-color-on-surface-variant);
 }
 </style>
