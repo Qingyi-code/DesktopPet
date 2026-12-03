@@ -57,6 +57,15 @@ export interface CardContext {
   onResize(cb: (size: CardSize) => void): () => void
   theme: ThemeAccess
   log: Logger
+  /**
+   * 请求把本卡片转移到独立窗口（§8.1）。返回的是"请求已被受理"，
+   * 不是"用户已经看到"——窗口创建是异步的，别在这之后立刻假设自己变大了。
+   */
+  requestExpand(opts?: ExpandOptions): Promise<ExpandResult>
+  /** 当前 mount 是否发生在组件窗口里。只读，插件不能自己宣称已开窗 */
+  readonly isExpanded: boolean
+  /** 窗口开/关时触发，供插件调整版式。返回取消订阅 */
+  onExpandChanged(cb: (expanded: boolean) => void): () => void
   /** 实例销毁时触发（删除卡片、面板关闭、切档重建） */
   onDispose(fn: () => void): void
 }

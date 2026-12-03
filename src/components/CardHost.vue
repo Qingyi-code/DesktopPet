@@ -7,11 +7,17 @@
 
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { getCurrentWindow } from '@tauri-apps/api/window'
 import { createCardContext } from '../lib/card-context'
 import type { CardContextHandle } from '../lib/card-context'
-import type { CardSize } from '../lib/plugin-api'
+import type { CardSize, ExpandOptions, ExpandResult } from '../lib/plugin-api'
 import type { CardSpec } from '../lib/grid'
 import { getCardModule } from '../services/plugin-runtime'
+import {
+  isCardWindowExpanded,
+  requestExpand as requestCardWindow,
+  subscribeCardWindows,
+} from '../services/card-windows'
 
 const props = defineProps<{
   card: CardSpec | null
@@ -20,6 +26,8 @@ const props = defineProps<{
   sizeId: string
   cols: number
   rows: number
+  /** 本组件本身就活在组件窗口里（§8.4.3 的 isExpanded） */
+  inCardWindow?: boolean
 }>()
 
 const hostEl = ref<HTMLDivElement | null>(null)
@@ -29,6 +37,7 @@ const useFallback = ref(true)
 let handle: CardContextHandle | null = null
 let pluginCleanup: (() => void) | null = null
 let observer: ResizeObserver | null = null
+let unsubscribeWindows: (() => void) | null = null
 let disposed = false
 /** 异步挂载期间卡片被换掉/卸载时，用它作废旧的那次挂载 */
 let token = 0
@@ -48,6 +57,9 @@ function teardown(): void {
   token += 1
   observer?.disconnect()
   observer = null
+  unsubscribeWindows?.()
+  unsubscribeWindows = null
+  // 先让插件自己收尾，再销毁 ctx：反过来插件会在已清空的订阅表上收尾
   pluginCleanup?.()
   pluginCleanup = null
   handle?.dispose()
@@ -91,12 +103,26 @@ async function mountCard(): Promise<void> {
     instanceId: props.instanceId,
     instanceIndex: props.instanceIndex,
     initialSize: measure(),
+    isExpanded: props.inCardWindow === true || isCardWindowExpanded(props.instanceId),
+    requestExpand: props.inCardWindow
+      ? // 已经在独立窗口里，再请求一次等价于聚焦自己
+        async (): Promise<ExpandResult> => {
+          await getCurrentWindow().setFocus().catch(() => undefined)
+          return { ok: true }
+        }
+      : (opts?: ExpandOptions) => requestCardWindow(card, props.instanceId, opts),
   })
 
   const result = module.mount(root, handle.ctx)
   pluginCleanup = () => {
     if (typeof result === 'function') result()
   }
+
+  // 窗口开/关只改 ctx.isExpanded 并通知插件，不在这里重挂载：
+  // 卸载由父组件的 expanded 变化驱动（Task 6），两条路都重挂会 mount 两次
+  unsubscribeWindows = subscribeCardWindows((id, expanded) => {
+    if (id === props.instanceId) handle?.setExpanded(expanded)
+  })
 
   // 尺寸以实测为准，不用网格的 w/h 反推像素，否则会和真实布局差几个像素
   observer = new ResizeObserver(() => {

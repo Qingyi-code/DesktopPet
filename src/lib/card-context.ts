@@ -1,10 +1,19 @@
-import type { CardContext, CardSize, Logger, ThemeAccess } from './plugin-api'
+import type {
+  CardContext,
+  CardSize,
+  ExpandOptions,
+  ExpandResult,
+  Logger,
+  ThemeAccess,
+} from './plugin-api'
 import { createLogger } from './plugin-logger'
 
 export interface CardContextHandle {
   ctx: CardContext
   /** 尺寸变了：原地更新 `ctx.size` 并通知 onResize 订阅者 */
   updateSize(size: CardSize): void
+  /** 开窗状态变了：同步 `ctx.isExpanded` 并通知 onExpandChanged 订阅者 */
+  setExpanded(expanded: boolean): void
   /** 执行 onDispose 回调、断开明暗监听。**必须**在卸载卡片时调用 */
   dispose(): void
 }
@@ -54,10 +63,14 @@ export function createCardContext(options: {
   instanceId: string
   instanceIndex: number
   initialSize: CardSize
+  isExpanded?: boolean
+  requestExpand?: (opts?: ExpandOptions) => Promise<ExpandResult>
 }): CardContextHandle {
   const disposeHooks: (() => void)[] = []
   const resizeSubscribers = new Set<(size: CardSize) => void>()
+  const expandSubscribers = new Set<(expanded: boolean) => void>()
   const log: Logger = createLogger(`${options.pluginId}:${options.cardId}`)
+  let expanded = options.isExpanded ?? false
 
   const ctx: CardContext = {
     pluginId: options.pluginId,
@@ -72,6 +85,17 @@ export function createCardContext(options: {
     },
     theme: createThemeAccess((fn) => disposeHooks.push(fn)),
     log,
+    requestExpand:
+      options.requestExpand ??
+      // 没接窗口管理器的宿主（以及组件窗口里的实例）走这条，插件据此提示"此组件不支持独立窗口"
+      (async () => ({ ok: false, reason: 'not-supported' as const })),
+    get isExpanded() {
+      return expanded
+    },
+    onExpandChanged(cb) {
+      expandSubscribers.add(cb)
+      return () => expandSubscribers.delete(cb)
+    },
     onDispose(fn) {
       disposeHooks.push(fn)
     },
@@ -100,10 +124,22 @@ export function createCardContext(options: {
         }
       })
     },
+    setExpanded(next) {
+      if (disposed || next === expanded) return
+      expanded = next
+      expandSubscribers.forEach((cb) => {
+        try {
+          cb(expanded)
+        } catch (err) {
+          log.error('onExpandChanged 回调抛错', err)
+        }
+      })
+    },
     dispose() {
       if (disposed) return
       disposed = true
       resizeSubscribers.clear()
+      expandSubscribers.clear()
       // 从后往前跑：后注册的清理通常是先建立的外层资源
       for (let i = disposeHooks.length - 1; i >= 0; i -= 1) {
         try {
