@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>面板网格 UI 草案</title>
+<style>
+  :root[data-theme="dark"] {
+    --dp-color-primary: #8AB4F8;
+    --dp-color-on-primary: #0B1B2B;
+    --dp-color-primary-container: #1E3A5F;
+    --dp-color-surface: #14171C;
+    --dp-color-on-surface: #E6EAF0;
+    --dp-color-on-surface-variant: #A3ADBC;
+    --dp-color-surface-container-lowest: #0F1216;
+    --dp-color-surface-container-low: #14171C;
+    --dp-color-surface-container: #1A1E24;
+    --dp-color-surface-container-high: #22272F;
+    --dp-color-surface-container-highest: #2C323C;
+    --dp-color-outline: #3C4452;
+    --dp-color-outline-variant: #282E38;
+    --dp-color-success: #7DD8A6;
+    --dp-color-warning: #F5C26B;
+    --dp-color-error: #F2B8B5;
+    --dp-color-shadow: rgba(0,0,0,0.45);
+    --dp-shape-radius-sm: 8px;
+    --dp-shape-radius-md: 14px;
+    --dp-shape-radius-lg: 20px;
+    --desktop-a: #1B2431;
+    --desktop-b: #0C1016;
+  }
+
+  :root[data-theme="light"] {
+    --dp-color-primary: #0B57D0;
+    --dp-color-on-primary: #FFFFFF;
+    --dp-color-primary-container: #D3E3FD;
+    --dp-color-surface: #FBFCFF;
+    --dp-color-on-surface: #10161E;
+    --dp-color-on-surface-variant: #5F6B7A;
+    --dp-color-surface-container-lowest: #FFFFFF;
+    --dp-color-surface-container-low: #F7F9FC;
+    --dp-color-surface-container: #F1F4F9;
+    --dp-color-surface-container-high: #E9EEF6;
+    --dp-color-surface-container-highest: #E1E8F2;
+    --dp-color-outline: #78838F;
+    --dp-color-outline-variant: #C9D2DE;
+    --dp-color-success: #146C43;
+    --dp-color-warning: #8A5300;
+    --dp-color-error: #B3261E;
+    --dp-color-shadow: rgba(0,0,0,0.16);
+    --dp-shape-radius-sm: 8px;
+    --dp-shape-radius-md: 14px;
+    --dp-shape-radius-lg: 20px;
+    --desktop-a: #DCE3EE;
+    --desktop-b: #B9C4D6;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    min-height: 100vh;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+                 "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background:
+      radial-gradient(1200px 600px at 20% -10%, var(--desktop-a), transparent 70%),
+      radial-gradient(900px 500px at 90% 110%, var(--desktop-a), transparent 65%),
+      var(--desktop-b);
+    color: var(--dp-color-on-surface);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 28px 24px 60px;
+    transition: background 240ms ease;
+  }
+
+  /* ---------- 外部调试条（不属于产品界面） ---------- */
+  .toolbar {
+    width: 100%;
+    max-width: 1240px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 18px;
+    padding: 12px 16px;
+    margin-bottom: 22px;
+    border-radius: var(--dp-shape-radius-md);
+    background: color-mix(in srgb, var(--dp-color-surface-container) 72%, transparent);
+    border: 1px solid var(--dp-color-outline-variant);
+    backdrop-filter: blur(12px);
+    font-size: 13px;
+    color: var(--dp-color-on-surface-variant);
+  }
+
+  .toolbar label { display: flex; align-items: center; gap: 8px; }
+
+  .toolbar input[type="range"] {
+    width: 190px;
+    accent-color: var(--dp-color-primary);
+  }
+
+  .toolbar .value {
+    font-variant-numeric: tabular-nums;
+    color: var(--dp-color-on-surface);
+    font-weight: 600;
+    min-width: 66px;
+  }
+
+  .toolbar button {
+    margin-left: auto;
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--dp-color-outline);
+    background: transparent;
+    color: var(--dp-color-on-surface);
+    font-size: 13px;
+    cursor: pointer;
+    transition: background 160ms ease, border-color 160ms ease;
+  }
+  .toolbar button:hover { background: var(--dp-color-surface-container-high); }
+
+  .toolbar .swatch {
+    width: 14px; height: 14px; border-radius: 4px;
+    background: var(--dp-color-primary);
+  }
+
+  /* ---------- 模拟面板窗口 ---------- */
+  .window {
+    width: var(--win-width, 900px);
+    border-radius: var(--dp-shape-radius-lg);
+    background: var(--dp-color-surface-container-lowest);
+    border: 1px solid var(--dp-color-outline-variant);
+    box-shadow: 0 24px 70px -20px var(--dp-color-shadow), 0 2px 8px -2px var(--dp-color-shadow);
+    overflow: hidden;
+    transition: width 160ms ease;
+  }
+
+  .window-header {
+    height: 48px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 14px;
+    background: var(--dp-color-surface-container-low);
+    border-bottom: 1px solid var(--dp-color-outline-variant);
+  }
+
+  .window-header .dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--dp-color-primary);
+  }
+
+  .window-header .name {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: .3px;
+  }
+
+  .window-header .spacer { flex: 1; }
+
+  .window-header .icon-btn {
+    width: 28px; height: 28px;
+    display: grid; place-items: center;
+    border-radius: 8px;
+    border: none;
+    background: transparent;
+    color: var(--dp-color-on-surface-variant);
+    cursor: pointer;
+    font-size: 15px;
+    transition: background 140ms ease, color 140ms ease;
+  }
+  .window-header .icon-btn:hover {
+    background: var(--dp-color-surface-container-high);
+    color: var(--dp-color-on-surface);
+  }
+
+  /* ---------- 网格 ---------- */
+  .grid {
+    --cell: 103.5px;
+    --gap: 8px;
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    grid-auto-rows: var(--cell);
+    gap: var(--gap);
+    padding: var(--gap);
+    min-height: 320px;
+  }
+
+  .card {
+    position: relative;
+    border-radius: var(--dp-shape-radius-md);
+    background: var(--dp-color-surface-container);
+    border: none;
+    padding: 10px;
+    overflow: hidden;
+    cursor: grab;
+    transition: background 140ms ease;
+  }
+  .card:hover { background: var(--dp-color-surface-container-high); }
+  .card:active { cursor: grabbing; }
+
+  /* 无标题：hover 时才浮出操作按钮 */
+  .card-actions {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    display: flex;
+    gap: 4px;
+    opacity: 0;
+    transform: translateY(-2px);
+    transition: opacity 140ms ease, transform 140ms ease;
+    z-index: 3;
+  }
+  .card:hover .card-actions { opacity: 1; transform: translateY(0); }
+
+  .card-actions span {
+    width: 20px; height: 20px;
+    display: grid; place-items: center;
+    border-radius: 6px;
+    font-size: 11px;
+    line-height: 1;
+    background: color-mix(in srgb, var(--dp-color-surface-container-highest) 88%, transparent);
+    color: var(--dp-color-on-surface-variant);
+    cursor: pointer;
+    backdrop-filter: blur(6px);
+  }
+  .card-actions span:hover { color: var(--dp-color-on-surface); }
+
+  /* 内容层：与插件渲染区域等价的容器 */
+  .card-body {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    container-type: size;
+    min-width: 0;
+  }
+
+  /* 尺寸标注（调试用） */
+  .card::after {
+    content: "";
+  }
+  .grid.show-size .card::after {
+    content: attr(data-size);
+    position: absolute;
+    left: 6px; bottom: 4px;
+    font-size: 9px;
+    letter-spacing: .4px;
+    font-variant-numeric: tabular-nums;
+    color: var(--dp-color-primary);
+    opacity: .9;
+    pointer-events: none;
+  }
+  .grid.show-size .card { outline: 1px dashed color-mix(in srgb, var(--dp-color-primary) 45%, transparent); outline-offset: -4px; }
+
+  /* ---------- 卡片内容 ---------- */
+  .k-clock { align-items: center; justify-content: center; gap: 2px; }
+  .k-clock .time {
+    font-size: 22px; font-weight: 650; letter-spacing: -.5px;
+    font-variant-numeric: tabular-nums;
+  }
+  .k-clock .date { font-size: 10px; color: var(--dp-color-on-surface-variant); }
+
+  .k-switch { align-items: center; justify-content: center; }
+  .k-switch .track {
+    width: 40px; height: 22px; border-radius: 999px;
+    background: var(--dp-color-primary);
+    position: relative;
+    transition: background 200ms ease;
+  }
+  .k-switch .track::after {
+    content: ""; position: absolute; top: 3px; left: 21px;
+    width: 16px; height: 16px; border-radius: 50%;
+    background: var(--dp-color-on-primary);
+    transition: left 200ms ease;
+  }
+  .k-switch.off .track { background: var(--dp-color-surface-container-highest); }
+  .k-switch.off .track::after { left: 3px; background: var(--dp-color-on-surface-variant); }
+  .k-switch .label { margin-top: 8px; font-size: 10px; color: var(--dp-color-on-surface-variant); }
+
+  .k-weather { flex-direction: row; align-items: center; gap: 10px; padding: 0 4px; }
+  .k-weather .icon { font-size: 24px; }
+  .k-weather .temp { font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .k-weather .meta { font-size: 10px; color: var(--dp-color-on-surface-variant); line-height: 1.5; }
+
+  .k-music { flex-direction: row; gap: 10px; align-items: center; }
+  .k-music .art {
+    width: 56px; height: 56px; border-radius: 10px; flex: none;
+    background: linear-gradient(135deg, var(--dp-color-primary), var(--dp-color-primary-container));
+    display: grid; place-items: center; font-size: 20px;
+  }
+  .k-music .info { min-width: 0; flex: 1; }
+  .k-music .title { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .k-music .artist { font-size: 10px; color: var(--dp-color-on-surface-variant); margin-top: 2px; }
+  .k-music .bar {
+    margin-top: 8px; height: 3px; border-radius: 2px;
+    background: var(--dp-color-surface-container-highest);
+    overflow: hidden;
+  }
+  .k-music .bar i { display: block; height: 100%; width: 42%; background: var(--dp-color-primary); border-radius: 2px; }
+  .k-music .controls { display: flex; gap: 6px; margin-top: 8px; font-size: 12px; color: var(--dp-color-on-surface-variant); }
+  .k-music .controls b { color: var(--dp-color-on-surface); font-weight: 500; }
+
+  .k-todo .head { font-size: 11px; font-weight: 600; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
+  .k-todo .head em { font-style: normal; font-size: 10px; color: var(--dp-color-primary); }
+  .k-todo ul { list-style: none; display: flex; flex-direction: column; gap: 6px; overflow: hidden; }
+  .k-todo li { display: flex; align-items: center; gap: 7px; font-size: 11px; color: var(--dp-color-on-surface-variant); }
+  .k-todo li i {
+    width: 12px; height: 12px; border-radius: 4px; flex: none;
+    border: 1.5px solid var(--dp-color-outline);
+  }
+  .k-todo li.done i { background: var(--dp-color-primary); border-color: var(--dp-color-primary); }
+  .k-todo li.done span { text-decoration: line-through; opacity: .55; }
+
+  .k-stats { gap: 10px; }
+  .k-stats .num { font-size: 26px; font-weight: 650; letter-spacing: -1px; font-variant-numeric: tabular-nums; }
+  .k-stats .cap { font-size: 10px; color: var(--dp-color-on-surface-variant); }
+  .k-stats .bars {
+    flex: 1;
+    display: flex; align-items: flex-end; gap: 5px;
+    padding-top: 6px;
+  }
+  .k-stats .bars i {
+    flex: 1;
+    border-radius: 3px 3px 2px 2px;
+    background: color-mix(in srgb, var(--dp-color-primary) 30%, transparent);
+  }
+  .k-stats .bars i.on { background: var(--dp-color-primary); }
+
+  .k-pet { align-items: center; justify-content: center; gap: 4px; }
+  .k-pet .face {
+    width: 40px; height: 40px; border-radius: 14px;
+    background: radial-gradient(circle at 35% 30%, var(--dp-color-primary), var(--dp-color-primary-container));
+    animation: breathe 2.6s ease-in-out infinite;
+  }
+  .k-pet .tag { font-size: 9px; color: var(--dp-color-on-surface-variant); }
+  @keyframes breathe {
+    0%, 100% { transform: scale(1); opacity: .92; }
+    50% { transform: scale(1.08); opacity: 1; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="toolbar">
+    <label>
+      面板宽度
+      <input id="width" type="range" min="720" max="1200" step="10" value="900">
+      <span class="value" id="widthVal">900 px</span>
+    </label>
+    <span>单元 <b class="value" id="cellVal">103.5</b> px</span>
+    <span>可见 <b class="value" id="rowsVal">5</b> 行 / <b class="value" id="colsVal">8</b> 列</span>
+    <label><input id="showSize" type="checkbox" checked> 显示尺寸</label>
+    <label>
+      布局
+      <select id="mode" style="background:transparent;color:inherit;border:1px solid var(--dp-color-outline);border-radius:6px;padding:4px 6px;font-size:13px">
+        <option value="fixed-cols">固定 8 列（单元等比放大）</option>
+        <option value="fixed-cell">固定单元（列数自适应）</option>
+      </select>
+    </label>
+    <button id="themeBtn">
+      <span class="swatch" style="display:inline-block;vertical-align:-2px;margin-right:6px"></span>切换明暗
+    </button>
+  </div>
+
+  <div class="window" id="win">
+    <div class="window-header">
+      <div class="dot"></div>
+      <div class="name">面板</div>
+      <div class="spacer"></div>
+      <button class="icon-btn" title="添加卡片">＋</button>
+      <button class="icon-btn" title="设置">⚙</button>
+    </div>
+
+    <div class="grid show-size" id="grid">
+      <!-- 1×1 时钟 -->
+      <div class="card" style="grid-column: span 1; grid-row: span 1;" data-size="1×1">
+        <div class="card-actions"><span>⠿</span><span>×</span></div>
+        <div class="card-body k-clock">
+          <div class="time">14:32</div>
+          <div class="date">12月3日 周四</div>
+        </div>
+      </div>
+
+      <!-- 1×1 开关 -->
+      <div class="card" style="grid-column: span 1; grid-row: span 1;" data-size="1×1">
+        <div class="card-actions"><span>⠿</span><span>×</span></div>
+        <div class="card-body k-switch">
+          <div class="track"></div>
+          <div class="label">置顶</div>
+        </div>
+      </div>
+
+      <!-- 2×1 天气 -->
+      <div class="card" style="grid-column: span 2; grid-row: span 1;" data-size="2×1">
+        <div class="card-actions"><span>⠿</span><span>×</span></div>
+        <div class="card-body k-weather">
+          <div class="icon">☀️</div>
+          <div>
+            <div class="temp">24°</div>
+            <div class="meta">晴 · 北京</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1×1 宠物缩略 -->
+      <div class="card" style="grid-column: span 1; grid-row: span 1;" data-size="1×1">
+        <div class="card-actions"><span>⠿</span><span>×</span></div>
+        <div class="card-body k-pet">
+          <div class="face"></div>
+          <div class="tag">宠物</div>
+        </div>
+      </div>
+
+      <!-- 2×2 待办 -->
+      <div class="card" style="grid-column: span 2; grid-row: span 2;" data-size="2×2">
+        <div class="card-actions"><span>⠿</span><span>×</span></div>
+        <div class="card-body k-todo">
+          <div class="head">今日待办 <em>2/4</em></div>
+          <ul>
+            <li class="done"><i></i><span>整理设计文档</span></li>
+            <li class="done"><i></i><span>确认网格参数</span></li>
+            <li><i></i><span>写插件接口</span></li>
+            <li><i></i><span>做一轮视觉走查</span></li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- 3×2 音乐 -->
+      <div class="card" style="grid-column: span 3; grid-row: span 2;" data-size="3×2">
+        <div class="card-actions"><span>⠿</span><span>×</span></div>
+        <div class="card-body k-music">
+          <div class="art">♪</div>
+          <div class="info">
+            <div class="title">A Walk in the Woods</div>
+            <div class="artist">Kiasmos · 正在播放</div>
+            <div class="bar"><i></i></div>
+            <div class="controls"><b>⏮</b> <b>⏸</b> <b>⏭</b></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2×3 统计 -->
+      <div class="card" style="grid-column: span 2; grid-row: span 3;" data-size="2×3">
+        <div class="card-actions"><span>⠿</span><span>×</span></div>
+        <div class="card-body k-stats">
+          <div>
+            <div class="num">1,284</div>
+            <div class="cap">本周专注分钟</div>
+          </div>
+          <div class="bars">
+            <i style="height:38%"></i>
+            <i style="height:62%" class="on"></i>
+            <i style="height:46%"></i>
+            <i style="height:84%" class="on"></i>
+            <i style="height:55%"></i>
+            <i style="height:70%" class="on"></i>
+            <i style="height:30%"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4×2 长条 -->
+      <div class="card" style="grid-column: span 4; grid-row: span 2;" data-size="4×2">
+        <div class="card-actions"><span>⠿</span><span>×</span></div>
+        <div class="card-body k-todo">
+          <div class="head">4 列宽的卡片 · 横向空间充足 <em>示例</em></div>
+          <ul>
+            <li class="done"><i></i><span>这里可以放更宽的列表、表格或图表</span></li>
+            <li><i></i><span>1×1 是正方形，4×2 是两个正方形高、四个宽</span></li>
+            <li><i></i><span>单元格边长 = 面板内容宽度 ÷ 8 后减去间距</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const win = document.getElementById('win')
+  const grid = document.getElementById('grid')
+  const widthInput = document.getElementById('width')
+  const widthVal = document.getElementById('widthVal')
+  const cellVal = document.getElementById('cellVal')
+  const rowsVal = document.getElementById('rowsVal')
+  const showSize = document.getElementById('showSize')
+  const themeBtn = document.getElementById('themeBtn')
+  const COLS = 8
+  const GAP = 8
+  const FIXED_CELL = 104
+  const modeSel = document.getElementById('mode')
+  const colsVal = document.getElementById('colsVal')
+
+  function measure() {
+    const panelWidth = widthInput.valueAsNumber
+    win.style.setProperty('--win-width', panelWidth + 'px')
+    widthVal.textContent = panelWidth + ' px'
+
+    requestAnimationFrame(() => {
+      // 网格实际可用宽度（已扣掉 padding）
+      const gridWidth = grid.clientWidth - GAP * 2
+      let cell, cols
+
+      if (modeSel.value === 'fixed-cols') {
+        // 固定 8 列：单元格跟着面板宽度等比放大，行列始终是正方形
+        cols = COLS
+        cell = (gridWidth - GAP * (cols - 1)) / cols
+        grid.style.gridTemplateColumns = `repeat(${cols}, 1fr)`
+      } else {
+        // 固定单元下限：面板变宽时挤出更多列，单元格只在 104–120 之间微调
+        cols = Math.max(1, Math.floor((gridWidth + GAP) / (FIXED_CELL + GAP)))
+        cell = (gridWidth - GAP * (cols - 1)) / cols
+        grid.style.gridTemplateColumns = `repeat(${cols}, 1fr)`
+      }
+
+      grid.style.setProperty('--cell', cell.toFixed(2) + 'px')
+      cellVal.textContent = cell.toFixed(1)
+      colsVal.textContent = cols
+
+      const available = win.clientHeight - document.querySelector('.window-header').offsetHeight - GAP * 2
+      rowsVal.textContent = Math.max(1, Math.floor((available + GAP) / (cell + GAP)))
+    })
+  }
+
+  widthInput.addEventListener('input', measure)
+  modeSel.addEventListener('change', measure)
+
+  showSize.addEventListener('change', () => {
+    grid.classList.toggle('show-size', showSize.checked)
+  })
+
+  themeBtn.addEventListener('click', () => {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'
+    document.documentElement.dataset.theme = next
+    measure()
+  })
+
+  // 模拟 1×1 开关
+  document.querySelector('.k-switch').addEventListener('click', (e) => {
+    e.currentTarget.classList.toggle('off')
+  })
+
+  new ResizeObserver(measure).observe(win)
+  measure()
+</script>
+</body>
+</html>

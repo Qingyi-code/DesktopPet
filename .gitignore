@@ -1,0 +1,11 @@
+
+# deps
+node_modules/
+# rust
+src-tauri/target/
+# build
+dist/
+# scratch
+.superpowers/
+# os
+.DS_Store
