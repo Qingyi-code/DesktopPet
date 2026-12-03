@@ -1,13 +1,22 @@
 import { invoke } from '@tauri-apps/api/core'
 import type { StoredItem } from '../lib/grid'
 
+/** 组件窗口的几何记忆（§8.1）。物理像素；x/y 缺失表示交给系统决定位置 */
+export interface CardWindowRect {
+  x?: number
+  y?: number
+  width: number
+  height: number
+}
+
 export interface LayoutFile {
   version: number
   items: StoredItem[]
+  windows: Record<string, CardWindowRect>
 }
 
 function emptyLayout(): LayoutFile {
-  return { version: 1, items: [] }
+  return { version: 1, items: [], windows: {} }
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -32,6 +41,41 @@ function sanitizeItem(value: unknown): StoredItem | null {
     x: Math.max(0, Math.trunc(x)),
     y: Math.max(0, Math.trunc(y)),
   }
+}
+
+/**
+ * `windows` 段单独清洗：它坏了只丢这一段，**不算整份损坏**。
+ * 判损坏会触发备份 + 重建，用户面板里所有卡片会一起消失。
+ */
+function sanitizeWindows(value: unknown): Record<string, CardWindowRect> {
+  if (!isRecord(value)) return {}
+
+  const windows: Record<string, CardWindowRect> = {}
+  for (const [key, raw] of Object.entries(value)) {
+    if (!key || !isRecord(raw)) continue
+    const { x, y, width, height } = raw
+    if (!isFiniteNumber(width) || !isFiniteNumber(height) || width <= 0 || height <= 0) continue
+    const rect: CardWindowRect = { width, height }
+    if (isFiniteNumber(x) && isFiniteNumber(y)) {
+      rect.x = x
+      rect.y = y
+    }
+    windows[key] = rect
+  }
+  return windows
+}
+
+/** 删卡片时把该实例的窗口几何一起清掉，否则记录会无限攒下去 */
+export function pruneWindows(
+  items: StoredItem[],
+  windows: Record<string, CardWindowRect>
+): Record<string, CardWindowRect> {
+  const alive = new Set(items.map((item) => item.i))
+  const next: Record<string, CardWindowRect> = {}
+  for (const [key, rect] of Object.entries(windows)) {
+    if (alive.has(key)) next[key] = rect
+  }
+  return next
 }
 
 export interface ParseResult {
@@ -64,7 +108,8 @@ export function parseLayoutDetailed(raw: string | null): ParseResult {
   }
 
   const items = data.items.map(sanitizeItem).filter((item): item is StoredItem => item !== null)
-  return { layout: { version: 1, items }, corrupt: false }
+  const windows = sanitizeWindows(data.windows)
+  return { layout: { version: 1, items, windows }, corrupt: false }
 }
 
 export function parseLayout(raw: string | null): LayoutFile {
@@ -73,6 +118,7 @@ export function parseLayout(raw: string | null): LayoutFile {
 
 export interface LoadLayoutResult {
   items: StoredItem[]
+  windows: Record<string, CardWindowRect>
   /** 文件不存在（首启），应当播种 */
   missing: boolean
   /** 内容损坏，调用方应先备份再决定怎么继续 */
@@ -81,9 +127,9 @@ export interface LoadLayoutResult {
 
 export async function loadLayout(): Promise<LoadLayoutResult> {
   const raw = await invoke<string | null>('load_layout')
-  if (raw === null) return { items: [], missing: true, corrupt: false }
+  if (raw === null) return { items: [], windows: {}, missing: true, corrupt: false }
   const { layout, corrupt } = parseLayoutDetailed(raw)
-  return { items: layout.items, missing: false, corrupt }
+  return { items: layout.items, windows: layout.windows, missing: false, corrupt }
 }
 
 export async function saveLayout(file: LayoutFile): Promise<void> {

@@ -1,25 +1,25 @@
 import { describe, it, expect } from 'vitest'
-import { parseLayout, parseLayoutDetailed } from './layout'
+import { parseLayout, parseLayoutDetailed, pruneWindows } from './layout'
 
 describe('parseLayout', () => {
   it('读不到文件时返回空布局', () => {
-    expect(parseLayout(null)).toEqual({ version: 1, items: [] })
+    expect(parseLayout(null)).toEqual({ version: 1, items: [], windows: {} })
   })
 
   it('空字符串也回落空布局', () => {
-    expect(parseLayout('')).toEqual({ version: 1, items: [] })
+    expect(parseLayout('')).toEqual({ version: 1, items: [], windows: {} })
   })
 
   it('非法 JSON 回落空布局而不是抛错', () => {
-    expect(parseLayout('{ oops')).toEqual({ version: 1, items: [] })
+    expect(parseLayout('{ oops')).toEqual({ version: 1, items: [], windows: {} })
   })
 
   it('缺 items 字段时回落空布局', () => {
-    expect(parseLayout('{"version":1}')).toEqual({ version: 1, items: [] })
+    expect(parseLayout('{"version":1}')).toEqual({ version: 1, items: [], windows: {} })
   })
 
   it('items 不是数组时回落空布局', () => {
-    expect(parseLayout('{"version":1,"items":{}}')).toEqual({ version: 1, items: [] })
+    expect(parseLayout('{"version":1,"items":{}}')).toEqual({ version: 1, items: [], windows: {} })
   })
 
   it('丢掉字段残缺的条目，保留合法条目', () => {
@@ -66,5 +66,32 @@ describe('parseLayoutDetailed', () => {
     const result = parseLayoutDetailed(raw)
     expect(result.corrupt).toBe(false)
     expect(result.layout.items).toHaveLength(0)
+  })
+})
+
+describe('windows 段', () => {
+  it('windows 段损坏只丢该段，不算整份损坏', () => {
+    const raw = JSON.stringify({ version: 1, items: [], windows: 'nope' })
+    const result = parseLayoutDetailed(raw)
+    expect(result.corrupt).toBe(false)
+    expect(result.layout.windows).toEqual({})
+  })
+
+  it('丢掉宽高非正数的窗口条目，保留合法的', () => {
+    const raw = JSON.stringify({
+      version: 1,
+      items: [],
+      windows: {
+        a: { x: 10, y: 20, width: 640, height: 480 },
+        b: { width: 0, height: 480 },
+      },
+    })
+    expect(parseLayout(raw).windows).toEqual({ a: { x: 10, y: 20, width: 640, height: 480 } })
+  })
+
+  it('pruneWindows 清掉已不存在的实例', () => {
+    const items = [{ i: 'a', cardKey: 'k', sizeId: 's', x: 0, y: 0 }]
+    const windows = { a: { width: 640, height: 480 }, gone: { width: 640, height: 480 } }
+    expect(Object.keys(pruneWindows(items, windows))).toEqual(['a'])
   })
 })

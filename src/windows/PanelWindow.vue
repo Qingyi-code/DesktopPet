@@ -132,6 +132,7 @@ import { shouldIgnoreKeyTarget } from '../lib/keyboard'
 import { applyUndo, beginRemove, findFirstFit, seedItems, toGridRects } from '../lib/layout-ops'
 import type { UndoState } from '../lib/layout-ops'
 import { loadLayout, saveLayout } from '../services/layout'
+import type { CardWindowRect } from '../services/layout'
 import { loadPluginCatalog } from '../services/plugin-registry'
 import { configurePluginRuntime, disposePluginRuntime } from '../services/plugin-runtime'
 import { useGridWidth } from './panel/useGridWidth'
@@ -141,6 +142,8 @@ const gridWidth = useGridWidth(canvasEl)
 const colW = computed(() => columnWidth(gridWidth.value))
 
 const items = ref<StoredItem[]>([])
+/** 组件窗口的几何记忆，只关乎"下次开在哪"，不代表现在开着窗口 */
+const windows = ref<Record<string, CardWindowRect>>({})
 const layout = ref<RenderItem[]>([])
 const editing = ref(false)
 const selectedId = ref<string | null>(null)
@@ -186,7 +189,7 @@ function indexOf(instanceId: string): number {
 }
 
 function persist(): void {
-  saveLayout({ version: 1, items: items.value }).catch((err) => {
+  saveLayout({ version: 1, items: items.value, windows: windows.value }).catch((err) => {
     console.error('保存布局失败', err)
   })
 }
@@ -224,6 +227,7 @@ onMounted(async () => {
       notice.value = '布局文件已损坏，原文件已备份为 layout.json.bad'
     } else {
       items.value = result.items
+      windows.value = result.windows
     }
   } catch (err) {
     console.error('读取布局失败', err)
