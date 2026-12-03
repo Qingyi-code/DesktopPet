@@ -1,15 +1,26 @@
 <template>
   <div class="panel-root">
     <header class="panel-header" data-tauri-drag-region>
-      <span class="panel-title" data-tauri-drag-region>DesktopPet</span>
+      <span class="panel-title" data-tauri-drag-region>
+        {{ editing ? '编辑布局 · 完成' : 'DesktopPet' }}
+      </span>
       <div class="panel-actions">
         <button class="icon-btn" aria-label="添加卡片" data-testid="add-card">＋</button>
-        <button class="icon-btn" aria-label="编辑布局" data-testid="edit-layout">✎</button>
+        <button
+          class="icon-btn"
+          :class="{ 'is-text': editing }"
+          :aria-label="editing ? '完成编辑' : '编辑布局'"
+          data-testid="edit-layout"
+          @click="toggleEditing"
+        >
+          {{ editing ? '完成' : '✎' }}
+        </button>
         <button class="icon-btn" aria-label="设置" data-testid="open-settings">⚙</button>
         <button class="icon-btn" aria-label="关闭" @click="hide">×</button>
       </div>
     </header>
-    <main class="panel-content">
+
+    <main class="panel-content" :class="{ 'is-editing': editing }" ref="scrollEl">
       <div class="panel-canvas" ref="canvasEl">
         <GridLayout
           v-model:layout="layout"
@@ -17,10 +28,12 @@
           :row-height="colW"
           :margin="[GRID_MARGIN, GRID_MARGIN]"
           :responsive="false"
-          :is-draggable="false"
+          :is-draggable="editing"
           :is-resizable="false"
           :vertical-compact="true"
           :use-css-transforms="true"
+          @layout-updated="onLayoutUpdated"
+          @drag-event="onDragEvent"
         >
           <GridItem
             v-for="item in layout"
@@ -32,42 +45,106 @@
             :h="item.h"
             :min-w="1"
             :min-h="1"
+            @click.stop="selectInstance(item.i)"
           >
-            <CardFrame>
-              <span class="dp-card-title">{{ titleOf(item.i) }}</span>
-            </CardFrame>
+            <div class="card-slot" :class="{ 'is-selected': selectedId === item.i }">
+              <div v-if="editing" class="grid-guide"></div>
+              <CardFrame :editing="editing">
+                <span class="dp-card-title">{{ titleOf(item.i) }}</span>
+              </CardFrame>
+              <template v-if="editing">
+                <span class="dp-size-label">{{ item.w }}×{{ item.h }}</span>
+                <button
+                  type="button"
+                  class="dp-delete"
+                  aria-label="删除卡片"
+                  @click.stop="deleteInstance(item.i)"
+                >
+                  ×
+                </button>
+                <SizeSwitcher
+                  :sizes="sizesOf(item.i)"
+                  :model-value="sizeIdOf(item.i)"
+                  @update:model-value="(sizeId) => switchSize(item.i, sizeId)"
+                />
+              </template>
+            </div>
           </GridItem>
         </GridLayout>
       </div>
     </main>
+
+    <UndoBar :visible="undoVisible" message="已删除" @undo="undoDelete" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { GridLayout, GridItem } from 'grid-layout-plus'
 import CardFrame from '../components/CardFrame.vue'
+import SizeSwitcher from '../components/SizeSwitcher.vue'
+import UndoBar from '../components/UndoBar.vue'
 import { DEMO_CARDS } from '../lib/demo-cards'
-import { GRID_COLS, GRID_MARGIN, columnWidth, toRenderItems } from '../lib/grid'
-import type { RenderItem, StoredItem } from '../lib/grid'
-import { seedItems } from '../lib/layout-ops'
+import {
+  GRID_COLS,
+  GRID_MARGIN,
+  columnWidth,
+  fromRenderItems,
+  resolveSize,
+  toRenderItems,
+} from '../lib/grid'
+import type { RenderItem, SizeSpec, StoredItem } from '../lib/grid'
+import { insertItem, removeItem, seedItems } from '../lib/layout-ops'
 import { loadLayout, saveLayout } from '../services/layout'
 import { useGridWidth } from './panel/useGridWidth'
 
 const canvasEl = ref<HTMLElement | null>(null)
+const scrollEl = ref<HTMLElement | null>(null)
 const gridWidth = useGridWidth(canvasEl)
 const colW = computed(() => columnWidth(gridWidth.value))
 
 const items = ref<StoredItem[]>([])
 const layout = ref<RenderItem[]>([])
+const editing = ref(false)
+const selectedId = ref<string | null>(null)
+
+const pendingUndo = ref<StoredItem | null>(null)
+const undoVisible = ref(false)
+let undoTimer: number | null = null
+
+/** 首次布局加载完成前，GridLayout 会 emit 一次空 layout-updated，不能让它覆盖磁盘文件 */
+let ready = false
 
 const cardsByKey = new Map(DEMO_CARDS.map((card) => [card.key, card]))
 
+function itemOf(instanceId: string): StoredItem | undefined {
+  return items.value.find((entry) => entry.i === instanceId)
+}
+
 function titleOf(instanceId: string): string {
-  const item = items.value.find((entry) => entry.i === instanceId)
+  const item = itemOf(instanceId)
   if (!item) return ''
   return cardsByKey.get(item.cardKey)?.title ?? item.cardKey
+}
+
+function sizesOf(instanceId: string): SizeSpec[] {
+  const item = itemOf(instanceId)
+  return item ? (cardsByKey.get(item.cardKey)?.sizes ?? []) : []
+}
+
+function sizeIdOf(instanceId: string): string {
+  return itemOf(instanceId)?.sizeId ?? ''
+}
+
+function persist(): void {
+  saveLayout({ version: 1, items: items.value }).catch((err) => {
+    console.error('保存布局失败', err)
+  })
+}
+
+function syncLayout(): void {
+  layout.value = toRenderItems(items.value, DEMO_CARDS)
 }
 
 onMounted(async () => {
@@ -76,14 +153,166 @@ onMounted(async () => {
     // 首启播种：只在 layout.json 不存在时发生。用户把卡片删光后文件还在
     // （items: []），不该被重新塞满。
     items.value = seedItems(DEMO_CARDS)
-    await saveLayout({ version: 1, items: items.value })
+    persist()
   } else {
     items.value = file.items
   }
-  layout.value = toRenderItems(items.value, DEMO_CARDS)
+  syncLayout()
+  ready = true
 })
 
-function hide() {
+function toggleEditing(): void {
+  editing.value = !editing.value
+  if (!editing.value) {
+    selectedId.value = null
+    stopAutoScroll()
+  }
+}
+
+function selectInstance(instanceId: string): void {
+  if (!editing.value) return
+  selectedId.value = instanceId
+}
+
+function onLayoutUpdated(): void {
+  if (!ready) return
+  items.value = fromRenderItems(layout.value, items.value)
+  persist()
+}
+
+function switchSize(instanceId: string, sizeId: string): void {
+  const item = itemOf(instanceId)
+  if (!item) return
+  items.value = items.value.map((entry) => (entry.i === instanceId ? { ...entry, sizeId } : entry))
+  syncLayout()
+  persist()
+}
+
+function moveInstance(instanceId: string, dx: number, dy: number): void {
+  const item = itemOf(instanceId)
+  const card = item ? cardsByKey.get(item.cardKey) : undefined
+  if (!item || !card) return
+  const size = resolveSize(card, item.sizeId)
+  const x = Math.max(0, Math.min(item.x + dx, GRID_COLS - size.w))
+  const y = Math.max(0, item.y + dy)
+  items.value = items.value.map((entry) => (entry.i === instanceId ? { ...entry, x, y } : entry))
+  syncLayout()
+  persist()
+}
+
+function deleteInstance(instanceId: string): void {
+  const removed = itemOf(instanceId)
+  if (!removed) return
+
+  items.value = removeItem(items.value, instanceId)
+  if (selectedId.value === instanceId) selectedId.value = null
+  syncLayout()
+  persist()
+
+  // 5 秒内再删一张会覆盖掉上一张的撤销机会——撤销只回滚最近一次
+  if (undoTimer !== null) window.clearTimeout(undoTimer)
+  pendingUndo.value = removed
+  undoVisible.value = true
+  undoTimer = window.setTimeout(() => {
+    undoVisible.value = false
+    pendingUndo.value = null
+    undoTimer = null
+  }, 5000)
+}
+
+function undoDelete(): void {
+  const target = pendingUndo.value
+  if (!target) return
+  if (undoTimer !== null) {
+    window.clearTimeout(undoTimer)
+    undoTimer = null
+  }
+  items.value = insertItem(items.value, target)
+  syncLayout()
+  persist()
+  pendingUndo.value = null
+  undoVisible.value = false
+}
+
+const ARROW_DELTA: Record<string, [number, number]> = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+}
+
+function onKeyDown(e: KeyboardEvent): void {
+  if (!editing.value) return
+  if (e.key === 'Escape') {
+    editing.value = false
+    selectedId.value = null
+    stopAutoScroll()
+    return
+  }
+  const id = selectedId.value
+  if (!id) return
+
+  if (e.key === 'Delete' || e.key === 'Backspace') {
+    e.preventDefault()
+    deleteInstance(id)
+    return
+  }
+
+  // spec §8.3.1 还提到 Shift+方向键改尺寸，但尺寸由 sizeId 决定，
+  // 自由改一格会造出档位表里不存在的 w/h，与"没有拉伸手柄"冲突，故不实现。
+  const delta = ARROW_DELTA[e.key]
+  if (!delta) return
+  e.preventDefault()
+  moveInstance(id, delta[0], delta[1])
+}
+
+let lastClientY = 0
+let autoScrollRaf: number | null = null
+
+function onWindowPointerMove(e: PointerEvent): void {
+  lastClientY = e.clientY
+}
+
+function startAutoScroll(): void {
+  if (autoScrollRaf !== null) return
+  const tick = (): void => {
+    const el = scrollEl.value
+    if (el) {
+      const rect = el.getBoundingClientRect()
+      const zone = 48
+      if (lastClientY < rect.top + zone) el.scrollBy(0, -12)
+      else if (lastClientY > rect.bottom - zone) el.scrollBy(0, 12)
+    }
+    autoScrollRaf = window.requestAnimationFrame(tick)
+  }
+  autoScrollRaf = window.requestAnimationFrame(tick)
+}
+
+function stopAutoScroll(): void {
+  if (autoScrollRaf !== null) {
+    window.cancelAnimationFrame(autoScrollRaf)
+    autoScrollRaf = null
+  }
+}
+
+function onDragEvent(type: string): void {
+  if (type === 'dragstart') startAutoScroll()
+  else if (type === 'dragend') stopAutoScroll()
+}
+
+onMounted(() => {
+  window.addEventListener('keydown', onKeyDown)
+  window.addEventListener('pointermove', onWindowPointerMove)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKeyDown)
+  window.removeEventListener('pointermove', onWindowPointerMove)
+  stopAutoScroll()
+  if (undoTimer !== null) window.clearTimeout(undoTimer)
+})
+
+function hide(): void {
   getCurrentWindow().hide()
 }
 </script>
@@ -98,6 +327,7 @@ body,
 }
 
 .panel-root {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100vh;
@@ -142,6 +372,13 @@ body,
   transition: background 140ms ease, color 140ms ease;
 }
 
+.icon-btn.is-text {
+  width: auto;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
 .icon-btn:hover {
   background: var(--dp-color-surface-container-high);
   color: var(--dp-color-on-surface);
@@ -151,6 +388,10 @@ body,
   flex: 1;
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+
+.panel-content.is-editing {
+  overflow-y: hidden;
 }
 
 .panel-content::-webkit-scrollbar {
@@ -179,9 +420,52 @@ body,
   width: 100%;
 }
 
+.card-slot {
+  position: relative;
+  height: 100%;
+}
+
+.grid-guide {
+  position: absolute;
+  inset: 0;
+  border: 1px dashed var(--dp-color-outline-variant);
+  border-radius: var(--dp-shape-radius-md);
+  pointer-events: none;
+}
+
+.card-slot.is-selected .grid-guide {
+  border: 2px solid var(--dp-color-primary);
+}
+
 .dp-card-title {
   display: block;
   font-size: 12px;
   color: var(--dp-color-on-surface-variant);
+}
+
+.dp-size-label {
+  position: absolute;
+  top: 6px;
+  left: 12px;
+  font-size: 10px;
+  color: var(--dp-color-on-surface-variant);
+  pointer-events: none;
+}
+
+.dp-delete {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 11px;
+  background: var(--dp-color-error);
+  color: #fff;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
 }
 </style>
