@@ -68,7 +68,14 @@
             >
               <div v-if="editing" class="grid-guide"></div>
               <CardFrame :editing="editing">
-                <span class="dp-card-title">{{ titleOf(item.i) }}</span>
+                <CardHost
+                  :card="cardOf(item.i)"
+                  :instance-id="item.i"
+                  :instance-index="indexOf(item.i)"
+                  :size-id="sizeIdOf(item.i)"
+                  :cols="item.w"
+                  :rows="item.h"
+                />
               </CardFrame>
               <template v-if="editing">
                 <span class="dp-size-label">{{ item.w }}×{{ item.h }}</span>
@@ -80,11 +87,6 @@
                 >
                   ×
                 </button>
-                <SizeSwitcher
-                  :sizes="sizesOf(item.i)"
-                  :model-value="sizeIdOf(item.i)"
-                  @update:model-value="(sizeId) => switchSize(item.i, sizeId)"
-                />
               </template>
             </div>
           </GridItem>
@@ -99,7 +101,7 @@
 
     <AddCardDrawer
       :open="drawerOpen"
-      :cards="DEMO_CARDS"
+      :cards="cards"
       @close="drawerOpen = false"
       @add="addCard"
     />
@@ -115,23 +117,23 @@ import { getCurrentWindow } from '@tauri-apps/api/window'
 import { GridLayout, GridItem } from 'grid-layout-plus'
 import AddCardDrawer from '../components/AddCardDrawer.vue'
 import CardFrame from '../components/CardFrame.vue'
-import SizeSwitcher from '../components/SizeSwitcher.vue'
+import CardHost from '../components/CardHost.vue'
 import UndoBar from '../components/UndoBar.vue'
-import { DEMO_CARDS } from '../lib/demo-cards'
 import {
   GRID_COLS,
   GRID_MARGIN,
-  clampX,
   columnWidth,
   fromRenderItems,
   resolveSize,
   toRenderItems,
 } from '../lib/grid'
-import type { RenderItem, SizeSpec, StoredItem } from '../lib/grid'
+import type { CardSpec, RenderItem, StoredItem } from '../lib/grid'
 import { shouldIgnoreKeyTarget } from '../lib/keyboard'
 import { applyUndo, beginRemove, findFirstFit, seedItems, toGridRects } from '../lib/layout-ops'
 import type { UndoState } from '../lib/layout-ops'
 import { loadLayout, saveLayout } from '../services/layout'
+import { loadPluginCatalog } from '../services/plugin-registry'
+import { configurePluginRuntime, disposePluginRuntime } from '../services/plugin-runtime'
 import { useGridWidth } from './panel/useGridWidth'
 
 const canvasEl = ref<HTMLElement | null>(null)
@@ -155,25 +157,32 @@ let undoTimer: number | null = null
 /** 首次布局加载完成前，GridLayout 会 emit 一次空 layout-updated，不能让它覆盖磁盘文件 */
 let ready = false
 
-const cardsByKey = new Map(DEMO_CARDS.map((card) => [card.key, card]))
+/** 插件注册表的结果：内置插件 + 磁盘扫描到的插件 */
+const cards = ref<CardSpec[]>([])
+/** layout.json 里存的是 cardKey；插件被删掉后查不到，走 1×1 降级而不是删数据 */
+const cardsByKey = computed(() => new Map(cards.value.map((card) => [card.key, card])))
 
 function itemOf(instanceId: string): StoredItem | undefined {
   return items.value.find((entry) => entry.i === instanceId)
 }
 
-function titleOf(instanceId: string): string {
+function cardOf(instanceId: string): CardSpec | null {
   const item = itemOf(instanceId)
-  if (!item) return ''
-  return cardsByKey.get(item.cardKey)?.title ?? item.cardKey
-}
-
-function sizesOf(instanceId: string): SizeSpec[] {
-  const item = itemOf(instanceId)
-  return item ? (cardsByKey.get(item.cardKey)?.sizes ?? []) : []
+  if (!item) return null
+  return cardsByKey.value.get(item.cardKey) ?? null
 }
 
 function sizeIdOf(instanceId: string): string {
   return itemOf(instanceId)?.sizeId ?? ''
+}
+
+/** 同 cardKey 实例的序号，从 0 开始（§8.4.3 的 instanceIndex） */
+function indexOf(instanceId: string): number {
+  const item = itemOf(instanceId)
+  if (!item) return 0
+  return items.value
+    .filter((entry) => entry.cardKey === item.cardKey)
+    .findIndex((entry) => entry.i === instanceId)
 }
 
 function persist(): void {
@@ -183,21 +192,34 @@ function persist(): void {
 }
 
 function syncLayout(): void {
-  layout.value = toRenderItems(items.value, DEMO_CARDS)
+  layout.value = toRenderItems(items.value, cards.value)
 }
 
 onMounted(async () => {
+  // 先有卡片目录，才有播种与 w/h 解析的依据；顺序反了首启会播种出一张空布局
+  try {
+    const catalog = await loadPluginCatalog()
+    cards.value = catalog.cards
+    configurePluginRuntime(catalog)
+    if (catalog.warnings.length > 0) {
+      console.warn('插件扫描告警\n' + catalog.warnings.join('\n'))
+    }
+  } catch (err) {
+    console.error('加载插件目录失败', err)
+    cards.value = []
+  }
+
   try {
     const result = await loadLayout()
     if (result.missing) {
       // 首启播种：只在 layout.json 不存在时发生。用户把卡片删光后文件还在
       // （items: []），不该被重新塞满。
-      items.value = seedItems(DEMO_CARDS)
+      items.value = seedItems(cards.value)
       persist()
     } else if (result.corrupt) {
       // 先备份再重建，否则下面这次 persist 会把用户的原始文件覆盖掉
       await invoke('backup_layout').catch(() => undefined)
-      items.value = seedItems(DEMO_CARDS)
+      items.value = seedItems(cards.value)
       persist()
       notice.value = '布局文件已损坏，原文件已备份为 layout.json.bad'
     } else {
@@ -236,26 +258,9 @@ function onLayoutUpdated(): void {
   persist()
 }
 
-function switchSize(instanceId: string, sizeId: string): void {
-  const item = itemOf(instanceId)
-  const card = item ? cardsByKey.get(item.cardKey) : undefined
-  if (!item || !card) return
-
-  const size = resolveSize(card, sizeId)
-  // 放大档位后 x + w 可能越过右边界。不钳制的话 grid 的 correctBounds 会把可视 x
-  // 直接归零，卡片瞬移到最左并把非法坐标写成持久化数据。
-  // 被挤走的邻居由 verticalCompact 下移，这是已接受的副作用。
-  const x = clampX(item.x, size.w)
-  items.value = items.value.map((entry) =>
-    entry.i === instanceId ? { ...entry, sizeId, x } : entry
-  )
-  syncLayout()
-  persist()
-}
-
 function moveInstance(instanceId: string, dx: number, dy: number): void {
   const item = itemOf(instanceId)
-  const card = item ? cardsByKey.get(item.cardKey) : undefined
+  const card = item ? cardsByKey.value.get(item.cardKey) : undefined
   if (!item || !card) return
   const size = resolveSize(card, item.sizeId)
   const x = Math.max(0, Math.min(item.x + dx, GRID_COLS - size.w))
@@ -301,15 +306,19 @@ function undoDelete(): void {
   undoVisible.value = false
 }
 
-async function addCard(cardKey: string): Promise<void> {
-  const card = cardsByKey.get(cardKey)
+/** 尺寸由抽屉里选中的那一项决定，添加之后再无改档入口 */
+async function addCard(payload: { cardKey: string; sizeId: string }): Promise<void> {
+  const card = cardsByKey.value.get(payload.cardKey)
   if (!card) return
 
-  const size = resolveSize(card, card.defaultSizeId)
-  const pos = findFirstFit(toGridRects(items.value, DEMO_CARDS), { w: size.w, h: size.h })
+  const size = resolveSize(card, payload.sizeId)
+  const pos = findFirstFit(toGridRects(items.value, cards.value), { w: size.w, h: size.h })
   const instanceId = `inst_${crypto.randomUUID().slice(0, 8)}`
 
-  items.value = [...items.value, { i: instanceId, cardKey, sizeId: card.defaultSizeId, ...pos }]
+  items.value = [
+    ...items.value,
+    { i: instanceId, cardKey: payload.cardKey, sizeId: size.id, ...pos },
+  ]
   syncLayout()
   persist()
   await highlight(instanceId)
@@ -388,6 +397,8 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeyDown)
   if (undoTimer !== null) window.clearTimeout(undoTimer)
   if (newTimer !== null) window.clearTimeout(newTimer)
+  // 面板卸载 = 插件全部卸载的时机（§8.4.2 第 6 条），blob URL 在这里回收
+  disposePluginRuntime()
 })
 
 function hide(): void {

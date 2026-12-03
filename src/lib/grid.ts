@@ -9,8 +9,18 @@ export interface SizeSpec {
 }
 
 export interface CardSpec {
+  /**
+   * 存储键，`layout.json` 里存的就是它。对宿主不透明：
+   * 内置示例沿用了 `demo.clock` 这类老键，磁盘插件用 `pluginId:cardId`。
+   * 不统一格式是故意的——改格式等于让老布局整批失效。
+   */
   key: string
+  /** 组件类型 id，对应清单里的 `contributes.cards[].id` */
+  cardId: string
   title: string
+  /** 列表按它分组：一个插件一格，同插件的组件收在同一个可折叠分组里 */
+  pluginId: string
+  pluginName: string
   defaultSizeId: string
   sizes: SizeSpec[]
 }

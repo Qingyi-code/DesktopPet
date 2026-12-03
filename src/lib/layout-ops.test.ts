@@ -84,7 +84,15 @@ describe('beginRemove / applyUndo', () => {
 describe('maxBottom', () => {
   it('返回所有卡片占据的最低行', () => {
     const cards: CardSpec[] = [
-      { key: 'k', title: 'K', defaultSizeId: 's', sizes: [{ id: 's', w: 2, h: 3 }] },
+      {
+        key: 'k',
+        cardId: 'k',
+        title: 'K',
+        pluginId: 'p',
+        pluginName: 'P',
+        defaultSizeId: 's',
+        sizes: [{ id: 's', w: 2, h: 3 }],
+      },
     ]
     const items = [
       { i: 'a', cardKey: 'k', sizeId: 's', x: 0, y: 0 },
@@ -96,9 +104,33 @@ describe('maxBottom', () => {
 
 describe('seedItems', () => {
   const cards: CardSpec[] = [
-    { key: 'a', title: 'A', defaultSizeId: 's', sizes: [{ id: 's', w: 2, h: 2 }] },
-    { key: 'b', title: 'B', defaultSizeId: 's', sizes: [{ id: 's', w: 2, h: 1 }] },
-    { key: 'c', title: 'C', defaultSizeId: 's', sizes: [{ id: 's', w: 1, h: 1 }] },
+    {
+      key: 'a',
+      cardId: 'a',
+      title: 'A',
+      pluginId: 'p',
+      pluginName: 'P',
+      defaultSizeId: 's',
+      sizes: [{ id: 's', w: 2, h: 2 }],
+    },
+    {
+      key: 'b',
+      cardId: 'b',
+      title: 'B',
+      pluginId: 'p',
+      pluginName: 'P',
+      defaultSizeId: 's',
+      sizes: [{ id: 's', w: 2, h: 1 }],
+    },
+    {
+      key: 'c',
+      cardId: 'c',
+      title: 'C',
+      pluginId: 'p',
+      pluginName: 'P',
+      defaultSizeId: 's',
+      sizes: [{ id: 's', w: 1, h: 1 }],
+    },
   ]
 
   it('每个卡片一张，id 唯一且互不重叠', () => {

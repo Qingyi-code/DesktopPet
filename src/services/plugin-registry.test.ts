@@ -1,0 +1,104 @@
+import { describe, expect, it } from 'vitest'
+import { manifestToCards } from './plugin-registry'
+import type { PluginManifest } from './plugin-registry'
+
+function manifest(overrides: Partial<PluginManifest> = {}): PluginManifest {
+  return {
+    id: 'com.test.pomodoro',
+    name: '番茄钟',
+    version: '1.0.0',
+    contributes: {
+      cards: [
+        {
+          id: 'pomodoro',
+          title: '番茄钟',
+          defaultSize: 'medium',
+          sizes: [
+            { id: 'small', w: 2, h: 2 },
+            { id: 'medium', w: 3, h: 4 },
+          ],
+        },
+      ],
+    },
+    ...overrides,
+  }
+}
+
+describe('manifestToCards', () => {
+  it('把清单映射成带插件身份的卡片', () => {
+    const [card] = manifestToCards(manifest())
+    expect(card.key).toBe('com.test.pomodoro:pomodoro')
+    expect(card.cardId).toBe('pomodoro')
+    expect(card.pluginId).toBe('com.test.pomodoro')
+    expect(card.pluginName).toBe('番茄钟')
+    expect(card.title).toBe('番茄钟')
+    expect(card.defaultSizeId).toBe('medium')
+    expect(card.sizes).toHaveLength(2)
+  })
+
+  it('defaultSize 写错时回落到第一档', () => {
+    const [card] = manifestToCards(
+      manifest({
+        contributes: {
+          cards: [
+            {
+              id: 'c',
+              title: 'C',
+              defaultSize: 'nope',
+              sizes: [
+                { id: 'a', w: 1, h: 1 },
+                { id: 'b', w: 2, h: 2 },
+              ],
+            },
+          ],
+        },
+      })
+    )
+    expect(card.defaultSizeId).toBe('a')
+  })
+
+  it('w 超过 8 列时夹到 8，0 修正为 1', () => {
+    const [card] = manifestToCards(
+      manifest({
+        contributes: {
+          cards: [
+            {
+              id: 'c',
+              title: 'C',
+              sizes: [{ id: 's', w: 12, h: 0 }],
+            },
+          ],
+        },
+      })
+    )
+    expect(card.sizes[0].w).toBe(8)
+    expect(card.sizes[0].h).toBe(1)
+  })
+
+  it('没有档位的卡片被丢弃，其余保留', () => {
+    const cards = manifestToCards(
+      manifest({
+        contributes: {
+          cards: [
+            { id: 'empty', title: '空', sizes: [] },
+            { id: 'ok', title: '好', sizes: [{ id: 's', w: 1, h: 1 }] },
+          ],
+        },
+      })
+    )
+    expect(cards.map((card) => card.cardId)).toEqual(['ok'])
+  })
+
+  it('缺 contributes 时返回空数组而不是抛错', () => {
+    expect(manifestToCards(manifest({ contributes: undefined }))).toEqual([])
+  })
+
+  it('缺 title 时用 cardId 顶上', () => {
+    const [card] = manifestToCards(
+      manifest({
+        contributes: { cards: [{ id: 'only-id', title: '', sizes: [{ id: 's', w: 1, h: 1 }] }] },
+      })
+    )
+    expect(card.title).toBe('only-id')
+  })
+})

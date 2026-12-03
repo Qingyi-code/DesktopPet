@@ -13,7 +13,10 @@ import {
 
 const clock: CardSpec = {
   key: 'demo.clock',
+  cardId: 'clock',
   title: '时钟',
+  pluginId: 'demo',
+  pluginName: '内置示例',
   defaultSizeId: 'medium',
   sizes: [
     { id: 'small', w: 1, h: 1 },

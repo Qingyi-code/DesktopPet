@@ -8,19 +8,37 @@
     </div>
 
     <div class="drawer-body">
-      <p class="drawer-group">内置示例</p>
-      <button
-        v-for="card in filtered"
-        :key="card.key"
-        type="button"
-        class="drawer-item"
-        @click="add(card.key)"
-      >
-        <span class="item-thumb" :style="thumbStyle(card)"></span>
-        <span class="item-title">{{ card.title }}</span>
-        <span v-if="card.sizes.length > 1" class="item-badge">{{ card.sizes.length }} 档</span>
-      </button>
-      <p v-if="filtered.length === 0" class="drawer-empty">没有匹配的卡片</p>
+      <section v-for="group in groups" :key="group.id" class="drawer-section">
+        <button
+          type="button"
+          class="section-head"
+          :aria-expanded="isOpen(group.id)"
+          @click="toggle(group.id)"
+        >
+          <span class="section-arrow" :class="{ 'is-open': isOpen(group.id) }">▸</span>
+          <span class="section-name">{{ group.name }}</span>
+          <span class="section-count">{{ group.options.length }}</span>
+        </button>
+
+        <div v-if="isOpen(group.id)" class="section-body">
+          <button
+            v-for="option in group.options"
+            :key="option.key"
+            type="button"
+            class="drawer-item"
+            @click="add(option)"
+          >
+            <span class="item-thumb" :style="thumbStyle(option)"></span>
+            <span class="item-title">{{ option.title }}</span>
+            <span v-if="option.isDefault" class="item-default">默认</span>
+            <span class="item-badge">{{ option.sizeText }}</span>
+          </button>
+        </div>
+      </section>
+
+      <p v-if="groups.length === 0" class="drawer-empty">
+        {{ query.trim() ? '没有匹配的卡片' : '还没有安装插件' }}
+      </p>
     </div>
 
     <div class="drawer-foot">本次已添加 {{ addedCount }} 个</div>
@@ -29,8 +47,26 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { resolveSize } from '../lib/grid'
-import type { CardSpec } from '../lib/grid'
+import type { CardSpec, SizeSpec } from '../lib/grid'
+
+/** 抽屉的一项 = 一个组件的一个档位。尺寸在添加时定型，之后不可更改。 */
+interface DrawerOption {
+  key: string
+  cardKey: string
+  sizeId: string
+  title: string
+  /** 一律是 `w×h`，不用档位名 */
+  sizeText: string
+  size: SizeSpec
+  isDefault: boolean
+}
+
+/** 一个插件一格，可整组收起 */
+interface DrawerGroup {
+  id: string
+  name: string
+  options: DrawerOption[]
+}
 
 const props = defineProps<{
   open: boolean
@@ -39,11 +75,13 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   close: []
-  add: [cardKey: string]
+  add: [payload: { cardKey: string; sizeId: string }]
 }>()
 
 const query = ref('')
 const addedCount = ref(0)
+/** 收起的分组 id。默认全展开——默认收起会让组件列表直接消失，用户找不到入口 */
+const collapsed = ref<Set<string>>(new Set())
 
 watch(
   () => props.open,
@@ -52,20 +90,66 @@ watch(
   }
 )
 
-const filtered = computed(() => {
-  const keyword = query.value.trim()
-  if (!keyword) return props.cards
-  return props.cards.filter((card) => card.title.includes(keyword))
-})
-
-function thumbStyle(card: CardSpec): Record<string, string> {
-  const size = resolveSize(card, card.defaultSizeId)
-  const unit = 8
-  return { width: `${size.w * unit}px`, height: `${size.h * unit}px` }
+/** 默认档位排在本组最前——用户猜不到作者推荐哪一档 */
+function orderedSizes(card: CardSpec): SizeSpec[] {
+  return [...card.sizes].sort(
+    (a, b) => Number(b.id === card.defaultSizeId) - Number(a.id === card.defaultSizeId)
+  )
 }
 
-function add(cardKey: string): void {
-  emit('add', cardKey)
+const options = computed<DrawerOption[]>(() =>
+  props.cards.flatMap((card) =>
+    orderedSizes(card).map((size) => ({
+      key: `${card.key}::${size.id}`,
+      cardKey: card.key,
+      sizeId: size.id,
+      title: card.title,
+      sizeText: `${size.w}×${size.h}`,
+      size,
+      isDefault: size.id === card.defaultSizeId,
+    }))
+  )
+)
+
+const searching = computed(() => query.value.trim().length > 0)
+
+const groups = computed<DrawerGroup[]>(() => {
+  const keyword = query.value.trim()
+  const byId = new Map<string, DrawerGroup>()
+
+  props.cards.forEach((card) => {
+    if (keyword && !card.title.includes(keyword)) return
+    let group = byId.get(card.pluginId)
+    if (!group) {
+      group = { id: card.pluginId, name: card.pluginName, options: [] }
+      byId.set(card.pluginId, group)
+    }
+    const cardOptions = options.value.filter((option) => option.cardKey === card.key)
+    group.options.push(...cardOptions)
+  })
+
+  return [...byId.values()]
+})
+
+/** 搜索时强制展开：命中结果被折叠着藏起来，等于搜不到 */
+function isOpen(groupId: string): boolean {
+  return searching.value || !collapsed.value.has(groupId)
+}
+
+function toggle(groupId: string): void {
+  const next = new Set(collapsed.value)
+  if (next.has(groupId)) next.delete(groupId)
+  else next.add(groupId)
+  collapsed.value = next
+}
+
+function thumbStyle(option: DrawerOption): Record<string, string> {
+  const unit = 8
+  return { width: `${option.size.w * unit}px`, height: `${option.size.h * unit}px` }
+}
+
+function add(option: DrawerOption): void {
+  emit('add', { cardKey: option.cardKey, sizeId: option.sizeId })
   addedCount.value += 1
 }
 </script>
@@ -125,10 +209,57 @@ function add(cardKey: string): void {
   padding: 0 12px 12px;
 }
 
-.drawer-group {
-  margin: 8px 0;
-  font-size: 11px;
+.drawer-section + .drawer-section {
+  margin-top: 8px;
+}
+
+.section-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: var(--dp-shape-radius-sm);
+  background: transparent;
   color: var(--dp-color-on-surface-variant);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.section-head:hover {
+  background: var(--dp-color-surface-container-high);
+  color: var(--dp-color-on-surface);
+}
+
+.section-arrow {
+  flex: 0 0 auto;
+  font-size: 9px;
+  transition: transform 140ms ease;
+}
+
+.section-arrow.is-open {
+  transform: rotate(90deg);
+}
+
+.section-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.section-count {
+  flex: 0 0 auto;
+  font-weight: 400;
+  opacity: 0.7;
+}
+
+.section-body {
+  padding-top: 4px;
 }
 
 .drawer-item {
@@ -151,10 +282,11 @@ function add(cardKey: string): void {
   background: var(--dp-color-surface-container-high);
 }
 
+/* 直角：这个小方格表达的是"占几个格子"，圆角会把它读成一个图标 */
 .item-thumb {
   flex: 0 0 auto;
   border: 1px solid var(--dp-color-outline-variant);
-  border-radius: 4px;
+  border-radius: 0;
 }
 
 .item-title {
@@ -162,7 +294,17 @@ function add(cardKey: string): void {
   min-width: 0;
 }
 
+.item-default {
+  flex: 0 0 auto;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--dp-color-primary);
+  color: var(--dp-color-on-primary);
+  font-size: 10px;
+}
+
 .item-badge {
+  flex: 0 0 auto;
   padding: 1px 6px;
   border-radius: 999px;
   background: var(--dp-color-surface-container-highest);

@@ -1,0 +1,22 @@
+{
+  "id": "com.test.hello",
+  "name": "Hello 插件",
+  "version": "0.1.0",
+  "author": "you",
+  "description": "验证插件加载链路的最小插件",
+  "engines": { "pet": "^1.0.0" },
+  "main": "index.js",
+  "contributes": {
+    "cards": [
+      {
+        "id": "hello",
+        "title": "打招呼",
+        "defaultSize": "wide",
+        "sizes": [
+          { "id": "wide", "w": 2, "h": 1 },
+          { "id": "large", "w": 3, "h": 2 }
+        ]
+      }
+    ]
+  }
+}
