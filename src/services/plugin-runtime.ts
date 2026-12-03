@@ -16,12 +16,16 @@ let catalog: PluginCatalog | null = null
  */
 const activations = new Map<string, Promise<ActivatedPlugin | null>>()
 
+/** 失败原因留给卡片显示，用户看不到控制台 */
+const activationErrors = new Map<string, string>()
+
 /** Phase A 不卸载插件（§8.4.2 第 6 条），blob URL 留到面板窗口销毁再回收 */
 const moduleUrls: string[] = []
 
 export function configurePluginRuntime(next: PluginCatalog): void {
   catalog = next
   activations.clear()
+  activationErrors.clear()
 }
 
 export function disposePluginRuntime(): void {
@@ -31,19 +35,43 @@ export function disposePluginRuntime(): void {
   catalog = null
 }
 
-export async function getCardModule(card: CardSpec): Promise<CardModule | null> {
+export type CardModuleStatus = 'ok' | 'no-code' | 'failed'
+
+export interface LoadedCardModule {
+  status: CardModuleStatus
+  module?: CardModule
+  error?: string
+}
+
+const MAX_ERROR_LENGTH = 120
+
+function shortError(message: string): string {
+  return message.length > MAX_ERROR_LENGTH ? `${message.slice(0, MAX_ERROR_LENGTH)}…` : message
+}
+
+/**
+ * 三种结果必须分开，因为卡片要显示不同的东西：
+ * `no-code` 是内置示例卡这种"本来就没有代码"，画标题即可；
+ * `failed` 是插件坏了，必须给用户重试入口，不能假装只是没内容。
+ */
+export async function loadCardModule(card: CardSpec): Promise<LoadedCardModule> {
   const current = catalog
-  if (!current) return null
+  if (!current) return { status: 'failed', error: '插件目录尚未加载' }
+
+  const known =
+    current.builtinModules.has(card.pluginId) || current.filePluginIds.has(card.pluginId)
+  if (!known) return { status: 'no-code' }
 
   const activated = await activate(current, card.pluginId)
-  if (!activated) return null
+  if (!activated) {
+    return { status: 'failed', error: shortError(activationErrors.get(card.pluginId) ?? '插件加载失败') }
+  }
 
   const module = activated.cards.get(card.cardId)
   if (!module) {
-    console.warn(`[${card.pluginId}] 声明了组件 ${card.cardId}，但没有 registerCard`)
-    return null
+    return { status: 'failed', error: shortError(`插件没有注册组件 ${card.cardId}`) }
   }
-  return module
+  return { status: 'ok', module }
 }
 
 function activate(cat: PluginCatalog, pluginId: string): Promise<ActivatedPlugin | null> {
@@ -52,6 +80,7 @@ function activate(cat: PluginCatalog, pluginId: string): Promise<ActivatedPlugin
 
   const task = runActivate(cat, pluginId).catch((err) => {
     console.error(`[${pluginId}] 激活失败`, err)
+    activationErrors.set(pluginId, err instanceof Error ? err.message : String(err))
     return null
   })
   activations.set(pluginId, task)

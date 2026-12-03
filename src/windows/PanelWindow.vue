@@ -75,6 +75,7 @@
                   :size-id="sizeIdOf(item.i)"
                   :cols="item.w"
                   :rows="item.h"
+                  :expanded="expandedIds.has(item.i)"
                 />
               </CardFrame>
               <template v-if="editing">
@@ -131,10 +132,16 @@ import type { CardSpec, RenderItem, StoredItem } from '../lib/grid'
 import { shouldIgnoreKeyTarget } from '../lib/keyboard'
 import { applyUndo, beginRemove, findFirstFit, seedItems, toGridRects } from '../lib/layout-ops'
 import type { UndoState } from '../lib/layout-ops'
-import { loadLayout, saveLayout } from '../services/layout'
+import { loadLayout, pruneWindows, saveLayout } from '../services/layout'
 import type { CardWindowRect } from '../services/layout'
 import { loadPluginCatalog } from '../services/plugin-registry'
 import { configurePluginRuntime, disposePluginRuntime } from '../services/plugin-runtime'
+import {
+  closeAllCardWindows,
+  closeCardWindow,
+  configureCardWindows,
+  subscribeCardWindows,
+} from '../services/card-windows'
 import { useGridWidth } from './panel/useGridWidth'
 
 const canvasEl = ref<HTMLElement | null>(null)
@@ -144,6 +151,24 @@ const colW = computed(() => columnWidth(gridWidth.value))
 const items = ref<StoredItem[]>([])
 /** 组件窗口的几何记忆，只关乎"下次开在哪"，不代表现在开着窗口 */
 const windows = ref<Record<string, CardWindowRect>>({})
+/** 现在真的开着窗口的实例。**不能**用 windows 的键初始化，那些只是记忆 */
+const expandedIds = ref<Set<string>>(new Set())
+let unsubscribeWindows: (() => void) | null = null
+
+configureCardWindows({
+  keys: () => Object.keys(windows.value),
+  get: (instanceId) => windows.value[instanceId],
+  set: (instanceId, rect) => {
+    windows.value = { ...windows.value, [instanceId]: rect }
+    persist()
+  },
+  delete: (instanceId) => {
+    const next = { ...windows.value }
+    delete next[instanceId]
+    windows.value = next
+    persist()
+  },
+})
 const layout = ref<RenderItem[]>([])
 const editing = ref(false)
 const selectedId = ref<string | null>(null)
@@ -279,6 +304,9 @@ function deleteInstance(instanceId: string): void {
   if (!undo) return
 
   items.value = next
+  // 窗口必须一起关：卡片没了它还开着，就留下一个继续跑定时器、又没有布局条目的孤儿
+  void closeCardWindow(instanceId)
+  windows.value = pruneWindows(next, windows.value)
   if (selectedId.value === instanceId) selectedId.value = null
   syncLayout()
   persist()
@@ -395,12 +423,22 @@ function onDragEvent(type: string): void {
 
 onMounted(() => {
   window.addEventListener('keydown', onKeyDown)
+  unsubscribeWindows = subscribeCardWindows((instanceId, expanded) => {
+    const next = new Set(expandedIds.value)
+    if (expanded) next.add(instanceId)
+    else next.delete(instanceId)
+    expandedIds.value = next
+  })
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeyDown)
+  unsubscribeWindows?.()
+  unsubscribeWindows = null
   if (undoTimer !== null) window.clearTimeout(undoTimer)
   if (newTimer !== null) window.clearTimeout(newTimer)
+  // 应用真正退出时组件窗口一起销毁（§8.1）
+  void closeAllCardWindows()
   // 面板卸载 = 插件全部卸载的时机（§8.4.2 第 6 条），blob URL 在这里回收
   disposePluginRuntime()
 })

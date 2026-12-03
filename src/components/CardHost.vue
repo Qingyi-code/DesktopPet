@@ -1,7 +1,15 @@
 <template>
   <div class="dp-card-host">
-    <span v-if="useFallback" class="dp-card-title">{{ card?.title ?? '' }}</span>
-    <div v-show="!useFallback" ref="hostEl" class="dp-card-host-inner"></div>
+    <CardPlaceholder
+      v-if="placeholder"
+      :state="placeholder"
+      :title="card?.title ?? ''"
+      :message="failureMessage"
+      @focus="focusExistingWindow"
+      @retry="retryMount"
+    />
+    <span v-else-if="useFallback" class="dp-card-title">{{ card?.title ?? '' }}</span>
+    <div v-show="!placeholder && !useFallback" ref="hostEl" class="dp-card-host-inner"></div>
   </div>
 </template>
 
@@ -12,7 +20,8 @@ import { createCardContext } from '../lib/card-context'
 import type { CardContextHandle } from '../lib/card-context'
 import type { CardSize, ExpandOptions, ExpandResult } from '../lib/plugin-api'
 import type { CardSpec } from '../lib/grid'
-import { getCardModule } from '../services/plugin-runtime'
+import CardPlaceholder from './CardPlaceholder.vue'
+import { loadCardModule } from '../services/plugin-runtime'
 import {
   isCardWindowExpanded,
   requestExpand as requestCardWindow,
@@ -28,11 +37,16 @@ const props = defineProps<{
   rows: number
   /** 本组件本身就活在组件窗口里（§8.4.3 的 isExpanded） */
   inCardWindow?: boolean
+  /** 面板里该实例已转移到独立窗口：本卡片不再 mount 插件 */
+  expanded?: boolean
 }>()
 
 const hostEl = ref<HTMLDivElement | null>(null)
 /** 没有可执行模块时（示例卡、插件加载失败）由宿主画标题 */
 const useFallback = ref(true)
+/** 占位态：'expanded' 已开窗，'failed' 加载失败 */
+const placeholder = ref<'expanded' | 'failed' | null>(null)
+const failureMessage = ref('')
 
 let handle: CardContextHandle | null = null
 let pluginCleanup: (() => void) | null = null
@@ -70,17 +84,38 @@ async function mountCard(): Promise<void> {
   teardown()
   const card = props.card
   if (!card || !hostEl.value) {
+    placeholder.value = null
     useFallback.value = true
     return
   }
 
+  // 已转移到独立窗口：面板里什么都不 mount（§8.1 转移，不镜像）
+  if (props.expanded) {
+    placeholder.value = 'expanded'
+    useFallback.value = false
+    return
+  }
+
   const myToken = token
-  const module = await getCardModule(card)
+  const loaded = await loadCardModule(card)
   if (disposed || myToken !== token) return
-  if (!module) {
+
+  if (loaded.status === 'no-code') {
+    placeholder.value = null
     useFallback.value = true
     return
   }
+  if (loaded.status === 'failed') {
+    placeholder.value = 'failed'
+    failureMessage.value = loaded.error ?? ''
+    useFallback.value = false
+    return
+  }
+
+  const module = loaded.module
+  if (!module) return
+  placeholder.value = null
+  failureMessage.value = ''
 
   // 先让它可见再量尺寸：display:none 的元素量出来是 0，插件会以为自己被压扁了
   useFallback.value = false
@@ -131,8 +166,19 @@ async function mountCard(): Promise<void> {
   observer.observe(host)
 }
 
+/** 占位上的"点击聚焦"：窗口已开时 requestExpand 只做 setFocus */
+async function focusExistingWindow(): Promise<void> {
+  const card = props.card
+  if (!card) return
+  await requestCardWindow(card, props.instanceId)
+}
+
+function retryMount(): void {
+  void mountCard()
+}
+
 watch(
-  () => [props.card?.key, props.sizeId],
+  () => [props.card?.key, props.sizeId, props.expanded],
   () => {
     void mountCard()
   }
