@@ -10,6 +10,7 @@ import type {
 import { createLogger } from './plugin-logger'
 import { createInstanceStorage, createSharedStorage } from '../services/plugin-storage'
 import { defaultResolver } from '../services/app-paths'
+import { createFileService } from '../services/plugin-files'
 
 export interface CardContextHandle {
   ctx: CardContext
@@ -71,6 +72,8 @@ export function createCardContext(options: {
   /** 仅测试注入：默认按 pluginId + instanceId 现造，作用域在宿主侧绑定 */
   storage?: Storage
   sharedStorage?: Storage
+  /** 测试注入用；默认走真实 `invoke` */
+  invokeFn?: (command: string, args?: unknown, opts?: unknown) => Promise<unknown>
 }): CardContextHandle {
   const disposeHooks: (() => void)[] = []
   const resizeSubscribers = new Set<(size: CardSize) => void>()
@@ -100,6 +103,7 @@ export function createCardContext(options: {
       // 作用域绑在对象上：插件拿到就已经是本实例的，没法传错 instanceId
       storage: options.storage ?? createInstanceStorage(options.pluginId, options.instanceId),
       sharedStorage: options.sharedStorage ?? createSharedStorage(options.pluginId),
+      files: createFileService(options.pluginId, options.instanceId, options.invokeFn),
     },
     log,
     requestExpand:

@@ -58,6 +58,39 @@ export interface Storage {
   clear(): Promise<void>
 }
 
+/** 已复制进插件私有目录的文件（§8.5.3） */
+export interface PickedFile {
+  name: string
+  size: number
+  mime: string
+  url: string
+}
+
+export interface FileEntry {
+  name: string
+  size: number
+}
+
+export interface FileUsage {
+  bytes: number
+  limitBytes: number
+  fileCount: number
+}
+
+/**
+ * 媒体文件服务。`name` 由宿主生成，插件必须把它原样存进 storage；
+ * 自己拼文件名的会被当成"未引用"，清理时删掉（§8.5.3）。
+ */
+export interface FileService {
+  pick(opts?: { accept?: string[]; multiple?: boolean }): Promise<PickedFile[]>
+  save(blob: Blob, opts?: { ext?: string }): Promise<PickedFile>
+  /** 同步给 `<img src>` / `<video src>`；未初始化或路径越界时是空串 */
+  url(name: string): string
+  list(): Promise<FileEntry[]>
+  remove(name: string): Promise<void>
+  usage(): Promise<FileUsage>
+}
+
 /** `mount()` 收到的：一个卡片实例一份 */
 export interface CardContext {
   pluginId: string
@@ -71,7 +104,7 @@ export interface CardContext {
   onResize(cb: (size: CardSize) => void): () => void
   theme: ThemeAccess
   /** `storage` 已绑定本实例，作者不需要也不应该传 instanceId */
-  services: { storage: Storage; sharedStorage: Storage }
+  services: { storage: Storage; sharedStorage: Storage; files: FileService }
   /** 插件目录内资源的 URL。越界路径返回空串，插件自己决定怎么降级 */
   asset(path: string): string
   log: Logger

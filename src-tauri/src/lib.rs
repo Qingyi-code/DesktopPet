@@ -1,6 +1,7 @@
 mod click_through;
 mod layout;
 mod lifecycle;
+mod plugin_files;
 mod plugin_store;
 mod plugins;
 
@@ -23,6 +24,11 @@ pub fn run() {
             plugins::list_plugins,
             plugins::read_plugin_source,
             lifecycle::close_panel,
+            plugin_files::plugin_files_save,
+            plugin_files::plugin_files_list,
+            plugin_files::plugin_files_remove,
+            plugin_files::plugin_files_usage,
+            plugin_files::plugin_files_dir,
             plugin_store::plugin_storage_get,
             plugin_store::plugin_storage_set,
             plugin_store::plugin_storage_keys,

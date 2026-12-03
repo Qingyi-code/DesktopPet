@@ -726,6 +726,8 @@ await ctx.services.sharedStorage.set(KEY('unit'), 'celsius')
 
 **storage 只能存 JSON，装不下二进制。** 图片、音视频落成文件，storage 里只存文件名。
 
+**存名字时必须原样存 `save()` 返回的 `name`**，不要自己拼、不要改名。宿主靠"storage 里出现过的名字"判断哪些文件还在用；自己拼的文件会被当成未引用，清理时删掉。
+
 ```ts
 interface PickedFile {
   name: string      // 复制进私有目录后的文件名
