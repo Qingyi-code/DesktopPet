@@ -6,6 +6,11 @@ mod plugins;
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        // 单实例必须是第一个插件：晚于其他插件注册时，第二个实例的窗口已经建出来了
+        .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
+            // 第二次启动 = 用户想看到面板。只 focus 一个隐藏窗口等于什么都没发生
+            lifecycle::show_panel(app);
+        }))
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             click_through::set_pet_click_through,
