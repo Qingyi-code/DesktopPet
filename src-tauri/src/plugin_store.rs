@@ -100,6 +100,10 @@ impl PluginStore {
         self.bucket(scope).get(key).cloned()
     }
 
+    pub fn is_dirty(&self) -> bool {
+        self.dirty
+    }
+
     pub fn keys(&self, scope: &Scope) -> Vec<String> {
         self.bucket(scope).keys().cloned().collect()
     }
@@ -214,6 +218,216 @@ impl PluginStore {
 
 pub fn should_flush(ms_since_last_set: u128, ms_since_first_dirty: u128) -> bool {
     ms_since_last_set >= DEBOUNCE_MS || ms_since_first_dirty >= MAX_WAIT_MS
+}
+
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+use tauri::{Manager, State};
+
+struct Managed {
+    store: PluginStore,
+    last_set: Instant,
+    first_dirty: Option<Instant>,
+}
+
+/// 每个插件一份，按 pluginId 惰性创建。前端所有 get/set 都打到这里（§8.5.2）
+pub struct PluginManager {
+    root: PathBuf,
+    entries: Mutex<HashMap<String, Arc<Mutex<Managed>>>>,
+}
+
+fn scope_of(instance_id: Option<&str>) -> Scope {
+    match instance_id {
+        Some(id) if !id.is_empty() => Scope::Instance(id.to_string()),
+        _ => Scope::Shared,
+    }
+}
+
+impl PluginManager {
+    pub fn new(root: PathBuf) -> Self {
+        Self {
+            root,
+            entries: Mutex::new(HashMap::new()),
+        }
+    }
+
+    fn entry(&self, plugin_id: &str) -> Arc<Mutex<Managed>> {
+        let mut entries = self.entries.lock().unwrap();
+        entries
+            .entry(plugin_id.to_string())
+            .or_insert_with(|| {
+                let path = self.root.join(plugin_id).join("data.json");
+                Arc::new(Mutex::new(Managed {
+                    store: PluginStore::load(plugin_id, path),
+                    last_set: Instant::now(),
+                    first_dirty: None,
+                }))
+            })
+            .clone()
+    }
+
+    pub fn get(&self, plugin_id: &str, instance_id: Option<&str>, key: &str) -> Option<Value> {
+        let entry = self.entry(plugin_id);
+        let managed = entry.lock().unwrap();
+        managed.store.get(&scope_of(instance_id), key)
+    }
+
+    pub fn set(
+        &self,
+        plugin_id: &str,
+        instance_id: Option<&str>,
+        key: &str,
+        value: Option<Value>,
+    ) -> Result<(), StoreError> {
+        let entry = self.entry(plugin_id);
+        let mut managed = entry.lock().unwrap();
+        managed.store.set(&scope_of(instance_id), key, value)?;
+        let now = Instant::now();
+        managed.last_set = now;
+        if managed.first_dirty.is_none() {
+            managed.first_dirty = Some(now);
+        }
+        Ok(())
+    }
+
+    pub fn keys(&self, plugin_id: &str, instance_id: Option<&str>) -> Vec<String> {
+        let entry = self.entry(plugin_id);
+        let managed = entry.lock().unwrap();
+        managed.store.keys(&scope_of(instance_id))
+    }
+
+    pub fn clear(&self, plugin_id: &str, instance_id: Option<&str>) {
+        let entry = self.entry(plugin_id);
+        let mut managed = entry.lock().unwrap();
+        managed.store.clear(&scope_of(instance_id));
+        let now = Instant::now();
+        managed.last_set = now;
+        if managed.first_dirty.is_none() {
+            managed.first_dirty = Some(now);
+        }
+    }
+
+    pub fn flush(&self, plugin_id: &str) {
+        let entry = self.entry(plugin_id);
+        let mut managed = entry.lock().unwrap();
+        if let Err(err) = managed.store.flush() {
+            eprintln!("[{plugin_id}] 数据落盘失败: {err}");
+        } else {
+            managed.first_dirty = None;
+        }
+    }
+
+    pub fn flush_all(&self) {
+        let entries: Vec<_> = self.entries.lock().unwrap().values().cloned().collect();
+        for entry in entries {
+            let mut managed = entry.lock().unwrap();
+            if let Err(err) = managed.store.flush() {
+                eprintln!("数据落盘失败: {err}");
+            }
+        }
+    }
+
+    /// 后台线程每 100ms 调一次：到期就落盘。写失败重试一次，仍失败只记日志（§8.5.2）
+    pub fn tick(&self) {
+        let now = Instant::now();
+        let entries: Vec<_> = self.entries.lock().unwrap().values().cloned().collect();
+        for entry in entries {
+            let mut managed = entry.lock().unwrap();
+            if !managed.store.is_dirty() {
+                managed.first_dirty = None;
+                continue;
+            }
+            let since_last = now.duration_since(managed.last_set).as_millis();
+            let since_first = managed
+                .first_dirty
+                .map(|stamp| now.duration_since(stamp).as_millis())
+                .unwrap_or(0);
+            if !should_flush(since_last, since_first) {
+                continue;
+            }
+            if managed.store.flush().is_err() && managed.store.flush().is_err() {
+                eprintln!("插件数据无法保存：磁盘或权限问题");
+            }
+            managed.first_dirty = None;
+        }
+    }
+}
+
+const BAD_PLUGIN_ID: &str = "插件 id 不合法";
+
+fn check_id(plugin_id: &str) -> Result<(), String> {
+    if crate::plugins::is_safe_token(plugin_id) {
+        Ok(())
+    } else {
+        Err(BAD_PLUGIN_ID.to_string())
+    }
+}
+
+#[tauri::command]
+pub fn plugin_storage_get(
+    state: State<'_, PluginManager>,
+    plugin_id: String,
+    instance_id: Option<String>,
+    key: String,
+) -> Result<Option<Value>, String> {
+    check_id(&plugin_id)?;
+    Ok(state.get(&plugin_id, instance_id.as_deref(), &key))
+}
+
+#[tauri::command]
+pub fn plugin_storage_set(
+    state: State<'_, PluginManager>,
+    plugin_id: String,
+    instance_id: Option<String>,
+    key: String,
+    value: Option<Value>,
+) -> Result<(), String> {
+    check_id(&plugin_id)?;
+    state
+        .set(&plugin_id, instance_id.as_deref(), &key, value)
+        .map_err(|err| err.to_string())
+}
+
+#[tauri::command]
+pub fn plugin_storage_keys(
+    state: State<'_, PluginManager>,
+    plugin_id: String,
+    instance_id: Option<String>,
+) -> Result<Vec<String>, String> {
+    check_id(&plugin_id)?;
+    Ok(state.keys(&plugin_id, instance_id.as_deref()))
+}
+
+#[tauri::command]
+pub fn plugin_storage_clear(
+    state: State<'_, PluginManager>,
+    plugin_id: String,
+    instance_id: Option<String>,
+) -> Result<(), String> {
+    check_id(&plugin_id)?;
+    state.clear(&plugin_id, instance_id.as_deref());
+    Ok(())
+}
+
+#[tauri::command]
+pub fn plugin_storage_flush(
+    state: State<'_, PluginManager>,
+    plugin_id: String,
+) -> Result<(), String> {
+    check_id(&plugin_id)?;
+    state.flush(&plugin_id);
+    Ok(())
+}
+
+/// 后台落盘线程。没有它，`set` 之后要等到窗口关闭才落盘
+pub fn spawn_flusher(app: tauri::AppHandle) {
+    std::thread::spawn(move || loop {
+        std::thread::sleep(Duration::from_millis(100));
+        if let Some(manager) = app.try_state::<PluginManager>() {
+            manager.tick();
+        }
+    });
 }
 
 #[cfg(test)]
