@@ -638,6 +638,8 @@ const off = ctx.theme.onChange(() => {
 
 `ctx.services` 是插件能碰到的全部宿主能力，没有别的。
 
+**当前实现状态**：已经能用的是 `storage`、`sharedStorage`（见 8.1、8.2）。本节其余服务（`files`、`events`、`pet`、`notify`、`commands`、`audio`、`llm`）是已定稿的接口，随 M5 逐个落地；没落地之前 `ctx.services` 上就没有那个字段，取到的是 `undefined`，别写 `try/catch` 去猜——直接判断字段在不在。
+
 ### 8.1 `storage` — 实例级存储
 
 ```ts

@@ -21,9 +21,20 @@ export function activate(ctx) {
         'background:var(--dp-color-primary);color:var(--dp-color-on-primary)'
 
       let count = 0
+      // 实例级存储：重开应用数字还在，两个实例各算各的
+      card.services.storage
+        .get('count')
+        .then((saved) => {
+          if (typeof saved !== 'number') return
+          count = saved
+          button.textContent = `点了 ${count} 次`
+        })
+        .catch((err) => card.log.warn('读取计数失败', err))
+
       const onClick = () => {
         count += 1
         button.textContent = `点了 ${count} 次`
+        card.services.storage.set('count', count).catch((err) => card.log.warn('保存计数失败', err))
       }
       button.addEventListener('click', onClick)
 
