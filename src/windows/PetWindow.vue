@@ -7,12 +7,23 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from 'vue'
 import idleUrl from '../assets/pet/idle.svg'
+import { invoke } from '@tauri-apps/api/core'
 import { currentMonitor, getCurrentWindow, LogicalPosition } from '@tauri-apps/api/window'
 import { WebviewWindow } from '@tauri-apps/api/webviewWindow'
 import { classifyPointerGesture } from '../lib/gesture'
 import { PANEL_DEFAULT_SIZE, placePanelBeside } from '../lib/placement'
 
 const down = ref<{ x: number; y: number; pointerId: number } | null>(null)
+
+// 仅为 spike 验证而存在：M7 之前要么接进设置项，要么整段删除。
+// 监听器不清理——宠物窗口与进程同生命周期。不要在卡片代码里照抄这个模式。
+let clickThrough = false
+window.addEventListener('keydown', async (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 't') {
+    clickThrough = !clickThrough
+    await invoke('set_pet_click_through', { enabled: clickThrough })
+  }
+})
 
 function onPointerDown(e: PointerEvent) {
   down.value = { x: e.clientX, y: e.clientY, pointerId: e.pointerId }
