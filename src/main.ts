@@ -1,3 +1,4 @@
+import './styles/tokens.css'
 import { createApp } from 'vue'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import PetWindow from './windows/PetWindow.vue'

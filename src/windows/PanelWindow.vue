@@ -1,10 +1,17 @@
 <template>
   <div class="panel-root">
-    <header class="panel-titlebar" data-tauri-drag-region>
+    <header class="panel-header" data-tauri-drag-region>
       <span class="panel-title" data-tauri-drag-region>DesktopPet</span>
-      <button class="panel-close" aria-label="关闭" @click="hide">×</button>
+      <div class="panel-actions">
+        <button class="icon-btn" aria-label="添加卡片" data-testid="add-card">＋</button>
+        <button class="icon-btn" aria-label="编辑布局" data-testid="edit-layout">✎</button>
+        <button class="icon-btn" aria-label="设置" data-testid="open-settings">⚙</button>
+        <button class="icon-btn" aria-label="关闭" @click="hide">×</button>
+      </div>
     </header>
-    <main class="panel-body"></main>
+    <main class="panel-content">
+      <div class="panel-canvas"></div>
+    </main>
   </div>
 </template>
 
@@ -29,44 +36,77 @@ body,
   display: flex;
   flex-direction: column;
   height: 100vh;
-  background: #f7f7fa;
-  color: #1c1b1f;
+  background: var(--dp-color-surface);
+  color: var(--dp-color-on-surface);
   font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 
-.panel-titlebar {
+.panel-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 36px;
+  height: 40px;
+  flex: 0 0 40px;
   padding: 0 8px 0 16px;
-  flex: 0 0 36px;
   user-select: none;
   -webkit-user-select: none;
 }
 
 .panel-title {
   font-size: 13px;
+  font-weight: 600;
 }
 
-.panel-close {
+.panel-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.icon-btn {
   width: 28px;
   height: 28px;
+  display: grid;
+  place-items: center;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--dp-shape-radius-sm);
   background: transparent;
-  font-size: 18px;
-  line-height: 1;
-  color: inherit;
+  color: var(--dp-color-on-surface-variant);
+  font-size: 15px;
   cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
 }
 
-.panel-close:hover {
-  background: rgba(0, 0, 0, 0.08);
+.icon-btn:hover {
+  background: var(--dp-color-surface-container-high);
+  color: var(--dp-color-on-surface);
 }
 
-.panel-body {
+.panel-content {
   flex: 1;
-  overflow: auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.panel-content::-webkit-scrollbar {
+  width: 6px;
+}
+
+.panel-content::-webkit-scrollbar-thumb {
+  background: var(--dp-color-outline);
+  border-radius: 3px;
+}
+
+.panel-content::-webkit-scrollbar-thumb:hover {
+  background: var(--dp-color-on-surface-variant);
+}
+
+.panel-content::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.panel-canvas {
+  padding: 8px;
+  min-height: 100%;
 }
 </style>
