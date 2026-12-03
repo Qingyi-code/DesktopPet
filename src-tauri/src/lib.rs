@@ -1,6 +1,7 @@
 mod click_through;
 mod layout;
 mod lifecycle;
+mod notify;
 mod plugin_files;
 mod plugin_store;
 mod plugins;
@@ -16,6 +17,7 @@ pub fn run() {
             lifecycle::show_panel(app);
         }))
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             click_through::set_pet_click_through,
@@ -25,6 +27,7 @@ pub fn run() {
             plugins::list_plugins,
             plugins::read_plugin_source,
             lifecycle::close_panel,
+            notify::plugin_notify,
             plugin_files::plugin_files_pick,
             plugin_files::plugin_files_save,
             plugin_files::plugin_files_list,

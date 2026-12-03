@@ -133,7 +133,9 @@ import { applyUndo, beginRemove, findFirstFit, seedItems, toGridRects } from '..
 import type { UndoState } from '../lib/layout-ops'
 import { loadLayout, pruneWindows, saveLayout } from '../services/layout'
 import type { CardWindowRect } from '../services/layout'
+import { listen } from '@tauri-apps/api/event'
 import { loadPluginCatalog } from '../services/plugin-registry'
+import { NOTICE_EVENT } from '../services/plugin-notify'
 import { configurePluginRuntime, disposePluginRuntime } from '../services/plugin-runtime'
 import {
   closeAllCardWindows,
@@ -174,6 +176,7 @@ const editing = ref(false)
 const selectedId = ref<string | null>(null)
 const drawerOpen = ref(false)
 const notice = ref('')
+let unlistenNotice: (() => void) | null = null
 const newId = ref<string | null>(null)
 let newTimer: number | null = null
 
@@ -429,6 +432,13 @@ onMounted(() => {
     else next.delete(instanceId)
     expandedIds.value = next
   })
+
+  // 系统通知发不出去时插件服务的降级出口（§8.5 notify）
+  void listen<{ message: string }>(NOTICE_EVENT, (event) => {
+    notice.value = event.payload.message
+  }).then((off) => {
+    unlistenNotice = off
+  })
 })
 
 onBeforeUnmount(() => {
@@ -437,6 +447,8 @@ onBeforeUnmount(() => {
   unsubscribeWindows = null
   if (undoTimer !== null) window.clearTimeout(undoTimer)
   if (newTimer !== null) window.clearTimeout(newTimer)
+  unlistenNotice?.()
+  unlistenNotice = null
   // 应用真正退出时组件窗口一起销毁（§8.1）
   void closeAllCardWindows()
   // 面板卸载 = 插件全部卸载的时机（§8.4.2 第 6 条），blob URL 在这里回收

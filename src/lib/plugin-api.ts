@@ -104,10 +104,14 @@ export interface PetService {
   say(text: string, ms?: number): Promise<void>
 }
 
+/** 系统通知。返回 `false` 表示没送达（无权限/平台不支持），不是异常 */
+export type Notifier = (opts: { title: string; body: string }) => Promise<boolean>
+
 /** 插件级、实例级都能用的服务集合 */
 export interface PluginServices {
   events: EventBus
   pet: PetService
+  notify: Notifier
 }
 
 /** `mount()` 收到的：一个卡片实例一份 */
