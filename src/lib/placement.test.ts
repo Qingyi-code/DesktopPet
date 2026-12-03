@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { placePanelBeside } from './placement'
+import { PANEL_DEFAULT_SIZE, placePanelBeside, resolvePanelSize } from './placement'
 
 const screen = { x: 0, y: 0, width: 1920, height: 1080 }
 const panel = { width: 900, height: 640 }
@@ -27,5 +27,19 @@ describe('placePanelBeside', () => {
     const pos = placePanelBeside({ x: -1800, y: 100, width: 240, height: 240 }, panel, second)
     expect(pos.x).toBeGreaterThanOrEqual(-1920)
     expect(pos.x + panel.width).toBeLessThanOrEqual(0)
+  })
+})
+
+describe('resolvePanelSize', () => {
+  it('读到实际尺寸就按实际尺寸定位', () => {
+    expect(resolvePanelSize({ width: 1200, height: 800 })).toEqual({ width: 1200, height: 800 })
+  })
+
+  it('读不到尺寸时回落到默认尺寸', () => {
+    expect(resolvePanelSize(null)).toEqual(PANEL_DEFAULT_SIZE)
+  })
+
+  it('读到零尺寸时同样回落', () => {
+    expect(resolvePanelSize({ width: 0, height: 0 })).toEqual(PANEL_DEFAULT_SIZE)
   })
 })
