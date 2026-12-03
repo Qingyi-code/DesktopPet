@@ -160,13 +160,14 @@ configureCardWindows({
   get: (instanceId) => windows.value[instanceId],
   set: (instanceId, rect) => {
     windows.value = { ...windows.value, [instanceId]: rect }
-    persist()
+    // 布局还没读出来就落盘，会把 items 写成空数组，用户的卡片全没
+    if (ready) persist()
   },
   delete: (instanceId) => {
     const next = { ...windows.value }
     delete next[instanceId]
     windows.value = next
-    persist()
+    if (ready) persist()
   },
 })
 const layout = ref<RenderItem[]>([])

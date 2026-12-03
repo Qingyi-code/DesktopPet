@@ -21,7 +21,7 @@ import type { CardContextHandle } from '../lib/card-context'
 import type { CardSize, ExpandOptions, ExpandResult } from '../lib/plugin-api'
 import type { CardSpec } from '../lib/grid'
 import CardPlaceholder from './CardPlaceholder.vue'
-import { loadCardModule } from '../services/plugin-runtime'
+import { loadCardModule, resetPluginActivation } from '../services/plugin-runtime'
 import {
   isCardWindowExpanded,
   requestExpand as requestCardWindow,
@@ -174,6 +174,8 @@ async function focusExistingWindow(): Promise<void> {
 }
 
 function retryMount(): void {
+  const card = props.card
+  if (card) resetPluginActivation(card.pluginId)
   void mountCard()
 }
 

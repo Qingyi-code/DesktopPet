@@ -22,6 +22,15 @@ const activationErrors = new Map<string, string>()
 /** Phase A 不卸载插件（§8.4.2 第 6 条），blob URL 留到面板窗口销毁再回收 */
 const moduleUrls: string[] = []
 
+/**
+ * 丢掉某个插件的激活缓存。卡片上的"重试"必须先调它：
+ * 激活失败时缓存里存的是一个已 reject 的 Promise，不清掉的话重试只会立刻拿到同一个失败。
+ */
+export function resetPluginActivation(pluginId: string): void {
+  activations.delete(pluginId)
+  activationErrors.delete(pluginId)
+}
+
 export function configurePluginRuntime(next: PluginCatalog): void {
   catalog = next
   activations.clear()

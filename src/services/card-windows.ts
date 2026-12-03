@@ -74,7 +74,9 @@ export async function requestExpand(
   }
 
   const current = store
-  if (!canOpenCardWindow(current ? current.keys().length : open.size)) {
+  // 只能数**真的开着**的窗口。几何记忆里的键在关窗后仍然留着（下次要回到原位），
+  // 拿它当计数会让用户开开关关几张之后再也打不开新窗口
+  if (!canOpenCardWindow(open.size)) {
     return { ok: false, reason: 'too-many-windows' }
   }
 
