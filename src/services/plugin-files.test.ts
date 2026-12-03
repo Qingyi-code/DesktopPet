@@ -27,6 +27,21 @@ describe('createFileService', () => {
     expect(calls[0]).toBe('plugin_files_remove:a.png')
   })
 
+  it('pick 把 accept 原样交给后端，返回值直接透传', async () => {
+    const files = createFileService('p', 'i', async (cmd, args) => {
+      expect(cmd).toBe('plugin_files_pick')
+      expect(args).toMatchObject({
+        pluginId: 'p',
+        instanceId: 'i',
+        accept: ['image/*'],
+        multiple: true,
+      })
+      return [{ name: 'a.png', size: 1, mime: 'image/png', url: 'asset://a' }]
+    })
+    const picked = await files.pick({ accept: ['image/*'], multiple: true })
+    expect(picked[0].name).toBe('a.png')
+  })
+
   it('url 未初始化时是空串，越界名字也是空串', () => {
     const files = createFileService('p', 'i', async () => null)
     expect(files.url('a.png')).toBe('')

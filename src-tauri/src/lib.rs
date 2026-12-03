@@ -15,6 +15,7 @@ pub fn run() {
             // 第二次启动 = 用户想看到面板。只 focus 一个隐藏窗口等于什么都没发生
             lifecycle::show_panel(app);
         }))
+        .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             click_through::set_pet_click_through,
@@ -24,6 +25,7 @@ pub fn run() {
             plugins::list_plugins,
             plugins::read_plugin_source,
             lifecycle::close_panel,
+            plugin_files::plugin_files_pick,
             plugin_files::plugin_files_save,
             plugin_files::plugin_files_list,
             plugin_files::plugin_files_remove,

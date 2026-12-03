@@ -47,8 +47,15 @@ export function createFileService(
   })
 
   return {
-    async pick() {
-      throw new Error('pick 尚未实现')
+    async pick(opts) {
+      // 对话框在 Rust 侧弹，选完由宿主复制进私有目录（§8.5.3）
+      const saved = await invokeFn('plugin_files_pick', {
+        pluginId,
+        instanceId,
+        accept: opts?.accept ?? [],
+        multiple: opts?.multiple ?? false,
+      })
+      return (Array.isArray(saved) ? (saved as SavedFile[]) : []).map(toPicked)
     },
 
     async save(blob, opts) {

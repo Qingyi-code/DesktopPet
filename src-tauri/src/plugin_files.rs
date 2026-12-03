@@ -6,6 +6,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::ipc::{InvokeBody, Request};
 use tauri::Manager;
+use tauri_plugin_dialog::DialogExt;
 
 /// 单文件上限（§8.5.3）
 pub const FILE_MAX_BYTES: u64 = 50 * 1024 * 1024;
@@ -75,6 +76,41 @@ fn normalize_ext(ext: &str) -> String {
     } else {
         cleaned
     }
+}
+
+fn push_ext(out: &mut Vec<String>, ext: &str) {
+    let cleaned = ext.trim_start_matches('.').to_ascii_lowercase();
+    if cleaned.is_empty() || out.iter().any(|existing| existing == &cleaned) {
+        return;
+    }
+    out.push(cleaned);
+}
+
+/// 对话框只认扩展名，`image/*` 这类 MIME 通配必须在前端之外先展开（§8.5.3）
+pub fn accept_to_extensions(accept: &[String]) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for raw in accept {
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "image/*" => {
+                for ext in ["png", "jpg", "jpeg", "gif", "webp"] {
+                    push_ext(&mut out, ext);
+                }
+            }
+            "video/*" => {
+                for ext in ["mp4", "webm"] {
+                    push_ext(&mut out, ext);
+                }
+            }
+            "audio/*" => {
+                for ext in ["mp3", "wav"] {
+                    push_ext(&mut out, ext);
+                }
+            }
+            "" => {}
+            other => push_ext(&mut out, other),
+        }
+    }
+    out
 }
 
 pub fn mime_for(ext: &str) -> &'static str {
@@ -305,6 +341,60 @@ pub fn plugin_files_save(app: tauri::AppHandle, request: Request<'_>) -> Result<
     save_at(&dir, &instance_id, &ext, bytes)
 }
 
+/// 选中的文件由宿主复制进私有目录，不留对原路径的引用（§8.5.3）
+#[tauri::command]
+pub fn plugin_files_pick(
+    app: tauri::AppHandle,
+    plugin_id: String,
+    instance_id: String,
+    accept: Vec<String>,
+    multiple: bool,
+) -> Result<Vec<SavedFile>, String> {
+    checked_plugin_id(&plugin_id)?;
+    if !is_safe_segment(&instance_id) {
+        return Err("插件文件：实例 id 不合法".to_string());
+    }
+
+    let extensions = accept_to_extensions(&accept);
+    let mut dialog = app.dialog().file();
+    if !extensions.is_empty() {
+        let refs: Vec<&str> = extensions.iter().map(|ext| ext.as_str()).collect();
+        dialog = dialog.add_filter("可接受的文件", &refs);
+    }
+
+    let paths: Vec<std::path::PathBuf> = if multiple {
+        dialog
+            .blocking_pick_files()
+            .unwrap_or_default()
+            .into_iter()
+            .filter_map(|file| file.into_path().ok())
+            .collect()
+    } else {
+        dialog
+            .blocking_pick_file()
+            .and_then(|file| file.into_path().ok())
+            .into_iter()
+            .collect()
+    };
+
+    // 取消选择 = 空数组，不是错误
+    if paths.is_empty() {
+        return Ok(Vec::new());
+    }
+
+    let dir = files_dir(&app_root(&app)?, &plugin_id, &instance_id);
+    let mut saved = Vec::new();
+    for path in paths {
+        let ext = path
+            .extension()
+            .map(|value| value.to_string_lossy().to_string())
+            .unwrap_or_else(|| "bin".to_string());
+        let bytes = fs::read(&path).map_err(|err| format!("IO: 读取选中文件失败：{err}"))?;
+        saved.push(save_at(&dir, &instance_id, &ext, &bytes)?);
+    }
+    Ok(saved)
+}
+
 #[tauri::command]
 pub fn plugin_files_list(
     app: tauri::AppHandle,
@@ -426,6 +516,20 @@ mod tests {
         assert!(list_at(&d).unwrap().is_empty());
         // 删不存在的文件不是错误
         assert!(remove_at(&d, "inst_A", "nope.png").is_ok());
+    }
+
+    #[test]
+    fn accept_filters_use_extension_only() {
+        // "image/*" 这种 MIME 通配不能直接交给对话框，必须转成扩展名列表
+        assert_eq!(
+            accept_to_extensions(&["image/*".into(), ".mp4".into()]),
+            vec!["png", "jpg", "jpeg", "gif", "webp", "mp4"]
+        );
+        assert_eq!(
+            accept_to_extensions(&["video/*".into(), "MP4".into()]),
+            vec!["mp4", "webm"]
+        );
+        assert!(accept_to_extensions(&[]).is_empty());
     }
 
     #[test]
