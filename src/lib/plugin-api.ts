@@ -19,6 +19,16 @@ export interface CardSize {
   rows: number
 }
 
+export interface ExpandOptions {
+  width?: number
+  height?: number
+  title?: string
+}
+
+export type ExpandResult =
+  | { ok: true }
+  | { ok: false; reason: 'not-supported' | 'too-many-windows' | 'failed' }
+
 export interface ThemeAccess {
   /** 读宿主 token 的实际色值，如 `--dp-color-primary` → `#8AB4F8`。拿不到返回空串 */
   getColor(token: string): string
