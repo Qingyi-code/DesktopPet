@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core'
-import type { CardSpec, SizeSpec } from '../lib/grid'
-import { GRID_COLS } from '../lib/grid'
+import type { CardSpec, CardWindow, SizeSpec } from '../lib/grid'
+import { DEFAULT_CARD_WINDOW, GRID_COLS } from '../lib/grid'
 import type { PluginModule } from '../lib/plugin-api'
 import { BUILTIN_PLUGINS } from '../plugins/builtin'
 
@@ -14,11 +14,19 @@ export interface PluginManifest {
   contributes?: { cards?: ManifestCardDecl[] }
 }
 
+export interface ManifestWindowDecl {
+  defaultWidth?: number
+  defaultHeight?: number
+  minWidth?: number
+  minHeight?: number
+}
+
 export interface ManifestCardDecl {
   id: string
   title: string
   defaultSize?: string
   sizes: SizeSpec[]
+  window?: ManifestWindowDecl
 }
 
 /** Rust 侧 `ScannedPlugin` 的镜像 */
@@ -38,6 +46,35 @@ export interface PluginCatalog {
   filePluginIds: Set<string>
   /** 扫描期的告警：坏插件、被跳过的重名插件等。面板只 console，不弹窗 */
   warnings: string[]
+}
+
+function positiveInt(value: number | undefined): number | undefined {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return undefined
+  const rounded = Math.trunc(value)
+  return rounded > 0 ? rounded : undefined
+}
+
+/**
+ * 清单声明 → 实际窗口尺寸。**先夹取再交给窗口创建**：等窗口显示出来再纠正，
+ * 用户会先看到一个比最小尺寸还小的窗口再看着它跳一下。
+ */
+export function normalizeCardWindow(decl?: ManifestWindowDecl): CardWindow | undefined {
+  if (!decl) return undefined
+  const hasAny =
+    decl.defaultWidth !== undefined ||
+    decl.defaultHeight !== undefined ||
+    decl.minWidth !== undefined ||
+    decl.minHeight !== undefined
+  if (!hasAny) return undefined
+
+  const minWidth = positiveInt(decl.minWidth) ?? DEFAULT_CARD_WINDOW.minWidth
+  const minHeight = positiveInt(decl.minHeight) ?? DEFAULT_CARD_WINDOW.minHeight
+  return {
+    width: Math.max(positiveInt(decl.defaultWidth) ?? DEFAULT_CARD_WINDOW.width, minWidth),
+    height: Math.max(positiveInt(decl.defaultHeight) ?? DEFAULT_CARD_WINDOW.height, minHeight),
+    minWidth,
+    minHeight,
+  }
 }
 
 function normalizeSizes(sizes: SizeSpec[]): SizeSpec[] {
@@ -78,6 +115,7 @@ export function manifestToCards(manifest: PluginManifest): CardSpec[] {
       pluginName: manifest.name || manifest.id,
       defaultSizeId,
       sizes,
+      window: normalizeCardWindow(decl.window),
     })
   }
 

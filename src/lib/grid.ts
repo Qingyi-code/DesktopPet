@@ -8,6 +8,22 @@ export interface SizeSpec {
   label?: string
 }
 
+/** 组件窗口尺寸（§8.1）。坐标不在这里——那是窗口管理器的事 */
+export interface CardWindow {
+  width: number
+  height: number
+  minWidth: number
+  minHeight: number
+}
+
+/** §8.1 的缺省：640×480，最小 480×360。清单未声明时用它 */
+export const DEFAULT_CARD_WINDOW: CardWindow = {
+  width: 640,
+  height: 480,
+  minWidth: 480,
+  minHeight: 360,
+}
+
 export interface CardSpec {
   /**
    * 存储键，`layout.json` 里存的就是它。对宿主不透明：
@@ -23,6 +39,8 @@ export interface CardSpec {
   pluginName: string
   defaultSizeId: string
   sizes: SizeSpec[]
+  /** 声明了就能开组件窗口；没有则 `requestExpand()` 返回 not-supported */
+  window?: CardWindow
 }
 
 /** 存储态：只有档位与格坐标，不含像素 */

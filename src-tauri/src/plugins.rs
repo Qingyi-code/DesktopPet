@@ -20,6 +20,20 @@ pub struct SizeSpec {
     pub label: Option<String>,
 }
 
+/// 组件窗口的尺寸声明（§8.1）。四个字段全可选：只写一个也要能解析，缺的用宿主缺省补。
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct WindowDecl {
+    #[serde(default)]
+    pub default_width: Option<u32>,
+    #[serde(default)]
+    pub default_height: Option<u32>,
+    #[serde(default)]
+    pub min_width: Option<u32>,
+    #[serde(default)]
+    pub min_height: Option<u32>,
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct CardDecl {
@@ -29,6 +43,8 @@ pub struct CardDecl {
     pub default_size: Option<String>,
     #[serde(default)]
     pub sizes: Vec<SizeSpec>,
+    #[serde(default)]
+    pub window: Option<WindowDecl>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
@@ -414,5 +430,29 @@ mod tests {
         assert!(read_source_at(&root, "com.test.missing").is_err());
         assert_eq!(read_source_at(&root, "com.test.hello").unwrap(), "export const x = 1");
         fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn window_decl_is_parsed_through() {
+        let manifest: Manifest = serde_json::from_str(
+            r#"{
+                "id": "com.test.hello", "name": "Hello",
+                "contributes": { "cards": [{
+                    "id": "c", "title": "C", "sizes": [{ "id": "s", "w": 1, "h": 1 }],
+                    "window": { "defaultWidth": 700, "minHeight": 400 }
+                }]}
+            }"#,
+        )
+        .unwrap();
+        let window = manifest.contributes.unwrap().cards[0].window.clone().unwrap();
+        assert_eq!(window.default_width, Some(700));
+        assert_eq!(window.min_height, Some(400));
+        assert_eq!(window.default_height, None);
+    }
+
+    #[test]
+    fn window_decl_is_optional() {
+        let manifest: Manifest = serde_json::from_str(OK_MANIFEST).unwrap();
+        assert!(manifest.contributes.unwrap().cards[0].window.is_none());
     }
 }

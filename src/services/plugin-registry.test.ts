@@ -93,6 +93,29 @@ describe('manifestToCards', () => {
     expect(manifestToCards(manifest({ contributes: undefined }))).toEqual([])
   })
 
+  it('清单 window 声明映射成 CardSpec.window，按最小尺寸兜底', () => {
+    const [card] = manifestToCards(
+      manifest({
+        contributes: {
+          cards: [
+            {
+              id: 'c',
+              title: 'C',
+              sizes: [{ id: 's', w: 2, h: 2 }],
+              window: { defaultWidth: 300, minWidth: 480, defaultHeight: 700 },
+            },
+          ],
+        },
+      })
+    )
+    expect(card.window).toEqual({ width: 480, height: 700, minWidth: 480, minHeight: 360 })
+  })
+
+  it('没声明 window 时不产出该字段', () => {
+    const [card] = manifestToCards(manifest())
+    expect(card.window).toBeUndefined()
+  })
+
   it('缺 title 时用 cardId 顶上', () => {
     const [card] = manifestToCards(
       manifest({
