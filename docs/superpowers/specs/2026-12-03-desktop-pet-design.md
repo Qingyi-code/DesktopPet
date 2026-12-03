@@ -60,6 +60,7 @@
 
 - **双窗口（采纳）**：宠物窗口（小、透明、置顶）+ 面板窗口（常规窗口，跟随定位）。宠物动画帧率稳定，面板可以使用真正的窗口交互（阴影、拖拽、记忆位置），两个 webview 各司其职。代价是内存翻倍、跨窗口通信、面板无法做"从宠物身上长出来"的形变过渡。
 - **单窗口**：过渡动画更连贯、省内存，但面板展开要动态改窗口尺寸，贴边翻转、多显示器 DPI 切换全是坑，放弃。
+- **组件窗口（采纳，按需）**：见 §8.1。面板仍是默认宿主，但允许单个实例“转移”到自己的原生窗口，承载详情、长列表、视频这类网格装不下的内容。只有插件显式 `requestExpand()` 时才创建，不做“每个组件默认一个”——否则内存随卡片数线性增长。
 
 ### 6.3 插件接口形态：只支持 Vue / 框架无关
 
@@ -107,7 +108,8 @@
 
 - 跨窗口通信一律走 Tauri 事件（`emit` / `listen`），不共享 JS 状态。
 - 宠物窗口不加载任何插件。它只跑状态机和动画。
-- 面板窗口按需加载插件，是唯一的插件宿主。
+- 面板窗口按需加载插件，是**默认宿主**；组件窗口（§8.1）也能加载插件，但**同一个实例同一时刻只在一个窗口里 mount**——这是"存储可以不做并发仲裁"的前提。
+- 组件窗口带来多 webview 写同一份 `data.json` 的可能，所以存储下沉到 Rust 单一副本（§8.5.2），前端只发 RPC。
 - Rust 侧是唯一的"可信边界"：文件读写、密钥、网络代理、窗口控制都在这里。
 
 ## 8. 详细设计
@@ -131,6 +133,18 @@
 - 显示时机：首次由点击宠物或托盘菜单触发。定位规则：若存在上次位置则恢复；否则贴到宠物所在显示器的右侧，空间不足则翻到左侧。
 - 关闭行为：点关闭按钮 = 隐藏（`hide()`），不销毁，再次打开秒开。真正退出走托盘菜单或宠物右键菜单。
 - 两个视图：`#/panel`（网格）与 `#/settings`（设置），通过 hash 路由切换。
+
+**组件窗口 `card-<instanceId>`**
+
+给网格装不下的内容（详情、长列表、视频、编辑器）一个出口。由插件事先决定要不要用，宿主不主动开。
+
+- **触发**：组件在 `mount` 里调用 `ctx.requestExpand()`。一个实例最多一个窗口，`label` 固定为 `card-<instanceId>`；重复调用只 `setFocus()`，不重建、不叠窗。
+- **配置**：`decorations: true`（用系统标题栏，用户要能关）、`resizable: true`、`skipTaskbar: false`。初始尺寸取清单里的 `contributes.cards[].window`，缺省 640×480；最小 480×360。
+- **转移，不镜像**：窗口创建成功后，面板里该实例的卡片卸载并变成占位（§8.3.3）；窗口关闭时占位恢复，实例在卡片里重新 `mount`。全程同一个 `instanceId`、同一份存储、同一时刻只有一个 `mount`。
+- 不做镜像的理由：卡片继续跑、窗口再 `mount` 一份，等于两个计时器、两个输入框、两条写入路径。插件作者要为"我可能有分身"写防御代码，而用户看不到任何好处。
+- **不依附面板**：面板隐藏或关闭时组件窗口照常存在；应用真正退出时一起销毁。
+- **位置尺寸记忆**存在 `layout.json` 的 `windows` 段（`{ [instanceId]: { x, y, width, height } }`），与网格布局互不影响。多显示器下按窗口当前所在屏恢复。
+- **数量上限**：同时存在的组件窗口最多 8 个，超出的 `requestExpand()` 返回 `{ ok: false, reason: 'too-many-windows' }`，插件自己提示。不设上限会让用户开二十个 webview 把内存吃光。
 
 **应用存在形态**
 
@@ -255,7 +269,8 @@ rowHeight = colW                       ← 正方形的前提
 - 右上角出现删除按钮（`error` 实底 + 白色 ×）。点击立即删除、不弹确认框，但底部出现"已删除 · 撤销"条，停留 5 秒。
 - 显示网格辅助线与每张卡的尺寸标签（`3×2`）。
 - 顶部标题区变为"编辑布局 · 完成"。
-- 编辑态下锁定滚动（见上）。
+- **只在拖动手势进行期间锁滚动**（见上）。空闲的编辑态仍可滚动：先把视图滚到目标区域，再开始拖。
+- 不做“拖到边缘自动滚动”。插件的拖拽位置只由指针增量驱动、不读容器 `scrollTop`，容器一滚卡片就会朝指针反方向逃逸；自己写 `scrollBy` 只是换了触发者，脱钩的根因没变。
 
 **为什么单独做一个编辑态**，而不是"hover 出按钮 + 随时可拖"：
 
@@ -265,7 +280,7 @@ rowHeight = colW                       ← 正方形的前提
 
 代价是多一次点击才进编辑，但布局调整是低频操作，这个代价值得付。
 
-编辑态下支持键盘：方向键移动选中卡片 1 格，`Shift + 方向键` 改尺寸 1 格，`Delete` 删除。实现便宜，对精确对齐很有用。
+编辑态下支持键盘：方向键移动选中卡片 1 格，`Delete` 删除。**不支持 `Shift + 方向键` 改尺寸**——尺寸由 `sizeId` 决定，自由改一格会造出档位表里不存在的 `w`/`h`，与“没有拉伸手柄”自相矛盾；改尺寸只能用卡片底部那行档位控件。全局键盘监听必须先排除输入框焦点（抽屉里有搜索框），否则退格会删掉选中的卡片。
 
 #### 8.3.2 添加卡片实例的路径
 
@@ -291,6 +306,21 @@ rowHeight = colW                       ← 正方形的前提
 5. `w` 超过 8 列（插件写错）时夹到 8 并记 warning。
 
 **多档位的组件怎么添加**：抽屉里每一项仍然只出现一次。点击后直接以 `defaultSize` 添加，**不弹尺寸选择**——用户可以在编辑态里再换。这样添加是一步操作，不做二次打断。缩略图显示默认档位的方格比例，多档时在角落标一个小徽标（`3 档`）。
+
+#### 8.3.3 卡片的三种内容状态
+
+同一时刻只有一种，由宿主决定：
+
+| 状态 | 何时出现 | 谁画 |
+|---|---|---|
+| **正常** | 默认 | 插件的 `mount` 结果 |
+| **已开窗** | 该实例打开了组件窗口（§8.1） | 宿主：插件图标 + “已在独立窗口打开” + 一行“点击聚焦” |
+| **加载失败** | 插件加载失败或 `mount` 抛错 | 宿主：错误文案 + 重试按钮 |
+
+- 占位态**插件不参与**——它此时没有 `mount`，画不了任何东西。所以占位是宿主的固定版式，插件不能定制。
+- 点“已开窗”的占位卡片是**聚焦已有窗口**，不是重新 mount，也不是再开一个。
+- 卡片外观（圆角、底色、hover 升级）在三种状态下完全一致，只有内容区不同。这样用户不会因为卡片"看起来变了"而以为实例被替换。
+- 状态切换时卡片的 `instanceId`、网格坐标、档位都不变。
 
 ### 8.4 插件系统
 
@@ -357,7 +387,8 @@ rowHeight = colW                       ← 正方形的前提
           { "id": "small",  "w": 2, "h": 2, "label": "小" },
           { "id": "medium", "w": 3, "h": 4, "label": "中" },
           { "id": "large",  "w": 4, "h": 5, "label": "大" }
-        ]
+        ],
+        "window": { "defaultWidth": 640, "defaultHeight": 480, "minWidth": 480, "minHeight": 360 }
       }
     ],
     "commands": [
@@ -371,6 +402,7 @@ rowHeight = colW                       ← 正方形的前提
 - `id` 必须是反向域名式，全局唯一，作为存储命名空间的前缀。
 - Rust 侧校验：清单结构、`main` 路径不得逃出插件目录（拒绝 `..` 与绝对路径）、文件存在性、大小上限（单文件 8MB）。
 - 卡片的 `title` 只用在添加抽屉和设置页的列表里——**卡片本身没有标题栏**，界面上不显示它。
+- `window` 可选，声明组件窗口的初始与最小尺寸（§8.1）。不写就说明这个组件不需要独立窗口；此时 `ctx.requestExpand()` 调用返回 `{ ok: false, reason: 'not-supported' }`，宿主不报错也不弹窗。
 
 **卡片尺寸是离散档位，不是连续值。** `sizes[]` 每项是一个档位，`w`/`h` 是网格单位。
 
@@ -394,7 +426,7 @@ rowHeight = colW                       ← 正方形的前提
 3. 面板首次需要渲染某插件的卡片时，读取 `index.js` 源码。
 4. `new Blob([src], {type:'text/javascript'})` → `URL.createObjectURL` → `import(blobUrl)`。
 5. 调用 `mod.activate(ctx)`，得到 dispose 函数并缓存。同一插件的多个卡片实例共用一次 activate。
-6. 插件最后一个卡片实例被移除、且用户未禁用插件时，**不立即卸载**——保留到面板窗口关闭或设置里手动"重新加载"，避免频繁装卸。
+6. 插件最后一个卡片实例被移除、**且该插件没有存活的组件窗口**、且用户未禁用插件时，**不立即卸载**——保留到面板窗口关闭或设置里手动"重新加载"，避免频繁装卸。组件窗口各自持有独立的模块实例，不能因为面板里的卡片没了就 revoke 掉它正在用的 blob URL。
 7. 卸载：调 dispose → `URL.revokeObjectURL` → 清理该插件的 UI 与订阅。
 
 CSP 需放行 `blob:`（`script-src 'self' blob:`）。若将来插件体积超过阈值，改用自定义协议提供文件，但那需要先验证跨 origin 的模块加载（MIME + CORS），不在第一版范围。
@@ -439,6 +471,9 @@ export interface CardContext {
   instanceIndex: number              // 同 cardId 实例的序号，从 0 开始；编辑态角标和插件自标注用
   size: CardSize                     // mount 时的尺寸，之后由 onResize 推送新值
   onResize(cb: (size: CardSize) => void): () => void
+  requestExpand(opts?: { width?: number; height?: number; title?: string }): Promise<ExpandResult>
+  isExpanded: boolean                // 当前 mount 是否发生在组件窗口里
+  onExpandChanged(cb: (expanded: boolean) => void): () => void
   theme: ThemeAccess                 // 颜色 token 的 JS 通道，见 §8.4.4
   services: Services                 // 插件级服务全部可用，外加 storage（自动绑定本实例）
   asset(path: string): string        // 插件目录内资源的可访问 URL
@@ -449,7 +484,13 @@ export interface CardContext {
 export interface CardModule {
   mount(el: HTMLElement, ctx: CardContext): (() => void) | void
 }
+
+export type ExpandResult =
+  | { ok: true }
+  | { ok: false; reason: 'not-supported' | 'too-many-windows' | 'failed' }
 ```
+
+`requestExpand()` 只在卡片里调用有意义：在组件窗口里调它等价于聚焦自己。它返回的是"请求已被受理"，不是"用户已经看到"——窗口的创建与实例转移是异步的，插件不要在这之后立刻假设自己已经变大。
 
 **`el` 是什么**：宿主在卡片外框内 `attachShadow({mode:'open'})`，再往 shadow root 里放一个满尺寸的 `<div id="dp-card-root">`，传给插件 `mount` 的就是这个 div。所以插件的 DOM 天然在 Shadow DOM 里，样式天然隔离；插件往 `el` 里挂节点即可，**不要自己再 `attachShadow`**。
 
@@ -634,14 +675,15 @@ interface Storage {
 **运行时的落盘流程**：
 
 ```
-首次访问该插件
-  └─ 读 data.json（不存在则视为空）→ 整个文件进内存
-       └─ 之后所有 get/set 只改内存，不碰磁盘
+任一 webview 首次访问该插件
+  └─ Rust 的 PluginStore 读 data.json（不存在则视为空）→ 进 Rust 进程内存
+       └─ 之后前端 get/set 都是 RPC，只改这份唯一的内存副本
             └─ set 触发 400ms 防抖，到期后整份序列化
                  └─ 写 data.json.tmp → fsync → rename 覆盖 data.json
 ```
 
-- **单一写者**：只有面板窗口加载插件，宠物窗口不加载。所以同一份文件永远只有一个进程/一个 webview 在写，不需要文件锁，也不会出现两个实例互相覆盖。
+- **唯一写者是 Rust**：组件窗口（§8.1）引入后，同一插件的多个实例可能同时活在不同 webview 里。若每个 webview 各自持有一份内存副本，整份重写会互相覆盖。所以 `data.json` 的内存副本只有一份，住在 Rust 的 `PluginStore` 里；前端 `get`/`set` 都是 RPC，防抖、原子写、强制 flush 全部在 Rust 侧完成，前端不碰文件。
+- 这条顺带解决一个旧隐患：面板窗口隐藏或重载时前端的防抖计时器会丢，未落盘的写入就没了；下沉到 Rust 后不会。
 - **整份重写**，不做增量。1MB 上限下序列化 + 写入在 5ms 量级，不值得为增量付出复杂度。
 - **`maxWait` 3 秒**：防抖不是无限的。如果插件每 300ms 就 `set` 一次，防抖永远不触发，所以从第一次脏写入起最多等 3 秒就强制落盘一次。
 - **强制 flush 时机**：面板窗口关闭、应用退出、插件卸载、实例被删除。这四个点都同步等写入完成再继续。
@@ -932,9 +974,10 @@ await ctx.services.storage.set('lastShot', file.name)   // 必须原样存这个
 ### 8.9 文件与数据布局
 
 ```
-<appData>/DesktopPet/
+<appData>/<identifier>/          # macOS: ~/Library/Application Support/com.example.desktoppet/
   settings.json              # 宿主设置（不含密钥）
-  layout.json                # 面板网格布局
+  layout.json                # 面板网格布局 + 组件窗口的位置尺寸（windows 段）
+  layout.json.bad            # 布局文件损坏时的备份，只在解析失败后出现
   themes/<id>.json           # 用户自定义主题（可选，扫描加载；每份含明暗两套）
   plugins/<pluginId>/...
   plugin-data/<pluginId>/
@@ -959,7 +1002,7 @@ await ctx.services.storage.set('lastShot', file.name)   // 必须原样存这个
 1. **M1 骨架**：Tauri + Vue 工程，双窗口能起，透明宠物窗口显示一张静态图，点它打开面板。
 2. **M2 动画**：状态机 + GIF clip + 内置动画资源，点击/拖拽/待机切换可用。
 3. **M3 面板**：网格布局、布局持久化、宿主卡片外框。
-4. **M4 插件**：清单扫描、blob 加载、`ctx` API、内置样例插件（番茄钟）跑通。
+4. **M4 插件**：清单扫描、blob 加载、`ctx` API、内置样例插件（番茄钟）跑通；`requestExpand()` 与卡片占位态（§8.3.3）一并落地。
 5. **M5 服务**：storage / events / notify / pet / llm（含钥匙串与流式）。
 6. **M6 设置与主题**：设置界面全部分组、插件管理、开机自启、主题 JSON 加载与切换。
 7. **M7 发布**：三平台打包、未签名分发的安装说明、Linux 降级说明、关于页版本信息。签名与自动更新留到有证书时。
@@ -976,4 +1019,5 @@ await ctx.services.storage.set('lastShot', file.name)   // 必须原样存这个
 
 1. 最小 Tauri 工程：透明 + 无边框 + 置顶 + `startDragging` + `set_ignore_cursor_events`，在三平台各跑一次，记录实际表现。
 2. 面板窗口内 `import(blobUrl)` 加载一个导出了 `activate()` 的 ESM，并在这个模块里通过 `ctx.asset()` 加载一张图片，验证 CSP 放行、asset 协议与 Linux 兼容性。
-3. `grid-layout-plus` 在 12 列网格里做长短不一的矩形拖拽，验证压缩/碰撞行为是否可接受。
+3. `grid-layout-plus` 在 8 列网格里做长短不一的矩形拖拽，验证压缩/碰撞行为是否可接受。
+4. 组件窗口：同一个插件在两个 webview 里各 mount 一个实例，验证 `data.json` 经 Rust 单一副本读写时不会互相覆盖；并验证"关闭窗口 → 实例回到卡片重新 mount"这条转移路径不会漏掉 `dispose`。
