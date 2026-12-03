@@ -1,5 +1,6 @@
 mod click_through;
 mod layout;
+mod lifecycle;
 mod plugins;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
