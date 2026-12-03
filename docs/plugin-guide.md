@@ -662,7 +662,7 @@ await card.services.storage.clear()
 
 - 自动按 `instanceId` 隔离。两个番茄钟各存各的。
 - **值必须可 JSON 序列化**。函数、DOM 节点、循环引用会 reject。
-- `value` 传 `undefined` 等价于 `remove`。
+- `value` 传 `undefined` 等价于 `remove`。**读回来区分不出 `null` 和"没有这个 key"**，两者都是 `undefined`，所以别把 `null` 当"已清空"的标记，用 `keys()` 或另一个字段判断。
 - **`set` 立即生效**：连续 `set('a', 1)` 再 `get('a')` 拿到 1，不用等落盘（宿主是内存操作 + 400ms 防抖写文件）。
 - **配额**：单个值序列化后 ≤ 256KB，单插件 `data.json` 合计 ≤ 1MB。超了 reject 并给 `QUOTA_EXCEEDED`，绝不静默截断。
 - **删除组件实例后数据保留**（方便撤销和重新添加），卸载插件时才整份删除。长期用下来会堆积，用户可以在设置 → 插件里点"清理已删除实例的数据"。

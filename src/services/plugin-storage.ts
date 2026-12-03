@@ -12,6 +12,8 @@ function createStorage(pluginId: string, instanceId: string | undefined, invokeF
 
   return {
     async get<T = unknown>(key: string): Promise<T | undefined> {
+      // Rust 的 `Option<Value>` 把"没有这个 key"发成 null，所以 null 一律当缺失：
+      // 存过的 null 读回来也是 undefined，别拿 null 当哨兵值用
       const value = await invokeFn('plugin_storage_get', { pluginId, ...scope, key })
       return value === null || value === undefined ? undefined : (value as T)
     },

@@ -49,7 +49,7 @@ export interface Logger {
  * 实例级自动带 `instanceId`，插件级（`sharedStorage`）不带。
  */
 export interface Storage {
-  /** 无此 key 时返回 `undefined`；存过的 `null` 原样返回 */
+  /** 无此 key 时返回 `undefined`。存 `null` 读回来也是 `undefined`，别拿 null 当哨兵 */
   get<T = unknown>(key: string): Promise<T | undefined>
   /** 值必须可 JSON 序列化；传 `undefined` 等价于删除 */
   set(key: string, value: unknown): Promise<void>
