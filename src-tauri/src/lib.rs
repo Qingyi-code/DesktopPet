@@ -13,8 +13,16 @@ pub fn run() {
             layout::backup_layout,
             layout::save_layout,
             plugins::list_plugins,
-            plugins::read_plugin_source
+            plugins::read_plugin_source,
+            lifecycle::close_panel
         ])
+        .setup(|app| {
+            // 托盘建不起来不能让启动失败：降级为"关闭面板即退出"，并留下原因
+            if let Err(err) = lifecycle::build_tray(app.handle()) {
+                eprintln!("托盘创建失败，关闭面板将直接退出应用: {err}");
+            }
+            Ok(())
+        })
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

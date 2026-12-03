@@ -114,7 +114,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
-import { getCurrentWindow } from '@tauri-apps/api/window'
 import { GridLayout, GridItem } from 'grid-layout-plus'
 import AddCardDrawer from '../components/AddCardDrawer.vue'
 import CardFrame from '../components/CardFrame.vue'
@@ -444,8 +443,9 @@ onBeforeUnmount(() => {
   disposePluginRuntime()
 })
 
-function hide(): void {
-  getCurrentWindow().hide()
+async function hide(): Promise<void> {
+  // 有托盘时隐藏、没托盘时退出（§8.1）。判定在 Rust 侧，前端不猜
+  await invoke('close_panel').catch((err) => console.error('关闭面板失败', err))
 }
 </script>
 
