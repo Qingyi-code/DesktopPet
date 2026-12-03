@@ -3,6 +3,7 @@ import type { CardSpec } from '../lib/grid'
 import type { CardModule, PluginContext, PluginModule } from '../lib/plugin-api'
 import { createLogger } from '../lib/plugin-logger'
 import type { PluginCatalog } from './plugin-registry'
+import { createSharedStorage } from './plugin-storage'
 
 interface ActivatedPlugin {
   cards: Map<string, CardModule>
@@ -118,6 +119,8 @@ async function runActivate(
       }
       cards.set(id, card)
     },
+    // 插件级只给 sharedStorage：storage 必须绑 instanceId，放进 activate 就会串实例
+    services: { sharedStorage: createSharedStorage(pluginId) },
     log,
     // 插件卸载在 Phase A 还没有触发点（面板窗口与进程同生命周期），先收着
     onDispose(fn) {

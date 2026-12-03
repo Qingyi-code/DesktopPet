@@ -2,9 +2,9 @@
  * 插件与宿主之间的唯一契约。只有类型，没有实现——第三方照着这份文件写插件，
  * 宿主改实现不该改到这里（改了就是破坏性变更，得靠 `engines.pet` 挡）。
  *
- * 本期（M4 Phase A）刻意不含 `services` 与 `requestExpand()`：
- * 前者属于 M5 服务层，后者属于 Phase B 组件窗口。少一个真字段，
- * 好过一个"内存版 storage"让人以为数据存住了。
+ * `services` 目前只有存储（`storage` / `sharedStorage`）：其余服务（llm、files、
+ * audio…）等服务层落地再一个字段一个字段地加，不加占位——占位字段会让人以为
+ * 数据存住了、音频控制了。
  */
 
 export interface CardSize {
@@ -44,6 +44,20 @@ export interface Logger {
   error(message: string, ...rest: unknown[]): void
 }
 
+/**
+ * 插件存储（§8.5.2）。作用域绑在对象上，不绑在 key 上：
+ * 实例级自动带 `instanceId`，插件级（`sharedStorage`）不带。
+ */
+export interface Storage {
+  /** 无此 key 时返回 `undefined`；存过的 `null` 原样返回 */
+  get<T = unknown>(key: string): Promise<T | undefined>
+  /** 值必须可 JSON 序列化；传 `undefined` 等价于删除 */
+  set(key: string, value: unknown): Promise<void>
+  remove(key: string): Promise<void>
+  keys(): Promise<string[]>
+  clear(): Promise<void>
+}
+
 /** `mount()` 收到的：一个卡片实例一份 */
 export interface CardContext {
   pluginId: string
@@ -56,6 +70,8 @@ export interface CardContext {
   size: CardSize
   onResize(cb: (size: CardSize) => void): () => void
   theme: ThemeAccess
+  /** `storage` 已绑定本实例，作者不需要也不应该传 instanceId */
+  services: { storage: Storage; sharedStorage: Storage }
   log: Logger
   /**
    * 请求把本卡片转移到独立窗口（§8.1）。返回的是"请求已被受理"，
@@ -84,6 +100,8 @@ export interface PluginContext {
    * 不是 instanceId——同一类型可以被挂载多次。
    */
   registerCard(id: string, card: CardModule): void
+  /** 唯独没有 `storage`：它必须绑 instanceId，只在 CardContext 上 */
+  services: { sharedStorage: Storage }
   log: Logger
   onDispose(fn: () => void): void
 }

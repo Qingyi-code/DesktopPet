@@ -4,9 +4,11 @@ import type {
   ExpandOptions,
   ExpandResult,
   Logger,
+  Storage,
   ThemeAccess,
 } from './plugin-api'
 import { createLogger } from './plugin-logger'
+import { createInstanceStorage, createSharedStorage } from '../services/plugin-storage'
 
 export interface CardContextHandle {
   ctx: CardContext
@@ -65,6 +67,9 @@ export function createCardContext(options: {
   initialSize: CardSize
   isExpanded?: boolean
   requestExpand?: (opts?: ExpandOptions) => Promise<ExpandResult>
+  /** 仅测试注入：默认按 pluginId + instanceId 现造，作用域在宿主侧绑定 */
+  storage?: Storage
+  sharedStorage?: Storage
 }): CardContextHandle {
   const disposeHooks: (() => void)[] = []
   const resizeSubscribers = new Set<(size: CardSize) => void>()
@@ -84,6 +89,11 @@ export function createCardContext(options: {
       return () => resizeSubscribers.delete(cb)
     },
     theme: createThemeAccess((fn) => disposeHooks.push(fn)),
+    services: {
+      // 作用域绑在对象上：插件拿到就已经是本实例的，没法传错 instanceId
+      storage: options.storage ?? createInstanceStorage(options.pluginId, options.instanceId),
+      sharedStorage: options.sharedStorage ?? createSharedStorage(options.pluginId),
+    },
     log,
     requestExpand:
       options.requestExpand ??
