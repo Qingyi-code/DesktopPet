@@ -31,6 +31,9 @@ const activations = new Map<string, Promise<ActivatedPlugin | null>>()
 /** 失败原因留给卡片显示，用户看不到控制台 */
 const activationErrors = new Map<string, string>()
 
+/** 命令是窗口级的：id 写成 `pluginId:commandId` 就是为了跨插件唯一（§8.5） */
+const commandRegistry = createCommandRegistry()
+
 /** Phase A 不卸载插件（§8.4.2 第 6 条），blob URL 留到面板窗口销毁再回收 */
 const moduleUrls: string[] = []
 
@@ -47,12 +50,14 @@ export function configurePluginRuntime(next: PluginCatalog): void {
   catalog = next
   activations.clear()
   activationErrors.clear()
+  commandRegistry.clear()
 }
 
 export function disposePluginRuntime(): void {
   for (const url of moduleUrls) URL.revokeObjectURL(url)
   moduleUrls.length = 0
   activations.clear()
+  commandRegistry.clear()
   catalog = null
 }
 
@@ -121,12 +126,11 @@ async function runActivate(
   const cards = new Map<string, CardModule>()
   const disposeHooks: (() => void)[] = []
   const log = createLogger(pluginId)
-  const commands = createCommandRegistry()
   const services: PluginServices = {
     events: createEventBus(),
     pet: createPetService(),
     notify: createNotifier(),
-    commands,
+    commands: commandRegistry,
   }
 
   const ctx: PluginContext = {
@@ -140,7 +144,7 @@ async function runActivate(
       cards.set(id, card)
     },
     registerCommand(id, run) {
-      commands.register(pluginId, id, run)
+      commandRegistry.register(pluginId, id, run)
     },
     // 插件级只给 sharedStorage：storage 必须绑 instanceId，放进 activate 就会串实例
     services: { ...services, sharedStorage: createSharedStorage(pluginId) },

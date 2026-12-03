@@ -5,6 +5,8 @@ export interface CommandRegistry extends CommandService {
   register(pluginId: string, id: string, run: () => void | Promise<void>): void
   /** 插件卸载时调：命令随插件一起消失，不留下调不通的入口 */
   unregisterPlugin(pluginId: string): void
+  /** 窗口重载 / 目录重扫时调：注册表跟着激活缓存一起清空 */
+  clear(): void
   onWarning(cb: (message: string) => void): () => void
 }
 
@@ -52,6 +54,10 @@ export function createCommandRegistry(): CommandRegistry {
 
     list() {
       return [...commands.values()].map(({ pluginId, id, title }) => ({ pluginId, id, title }))
+    },
+
+    clear() {
+      commands.clear()
     },
 
     unregisterPlugin(pluginId) {

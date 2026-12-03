@@ -41,6 +41,14 @@ describe('createCommandRegistry', () => {
     await expect(reg.run('b:go')).resolves.toBeUndefined()
   })
 
+  it('clear 清空所有插件（窗口重载时用）', async () => {
+    const reg = createCommandRegistry()
+    reg.register('a', 'go', () => {})
+    reg.clear()
+    expect(reg.list()).toEqual([])
+    await expect(reg.run('a:go')).rejects.toThrow(/a:go/)
+  })
+
   it('list 带 pluginId、id 与标题，空 id 不注册', () => {
     const reg = createCommandRegistry()
     reg.register('p', 'focus', () => {})
