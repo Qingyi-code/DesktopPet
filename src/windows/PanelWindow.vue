@@ -5,7 +5,14 @@
         {{ editing ? '编辑布局 · 完成' : 'DesktopPet' }}
       </span>
       <div class="panel-actions">
-        <button class="icon-btn" aria-label="添加卡片" data-testid="add-card">＋</button>
+        <button
+          class="icon-btn"
+          aria-label="添加卡片"
+          data-testid="add-card"
+          @click="drawerOpen = true"
+        >
+          ＋
+        </button>
         <button
           class="icon-btn"
           :class="{ 'is-text': editing }"
@@ -21,7 +28,7 @@
     </header>
 
     <main class="panel-content" :class="{ 'is-editing': editing }" ref="scrollEl">
-      <div class="panel-canvas" ref="canvasEl">
+      <div class="panel-canvas" ref="canvasEl" @contextmenu.prevent="onCanvasContextMenu">
         <GridLayout
           v-model:layout="layout"
           :col-num="GRID_COLS"
@@ -47,7 +54,11 @@
             :min-h="1"
             @click.stop="selectInstance(item.i)"
           >
-            <div class="card-slot" :class="{ 'is-selected': selectedId === item.i }">
+            <div
+              class="card-slot"
+              :class="{ 'is-selected': selectedId === item.i, 'is-new': newId === item.i }"
+              :data-instance="item.i"
+            >
               <div v-if="editing" class="grid-guide"></div>
               <CardFrame :editing="editing">
                 <span class="dp-card-title">{{ titleOf(item.i) }}</span>
@@ -71,17 +82,30 @@
             </div>
           </GridItem>
         </GridLayout>
+
+        <div v-if="items.length === 0" class="empty-state">
+          <p class="empty-title">还没有卡片</p>
+          <button type="button" class="empty-action" @click="drawerOpen = true">添加卡片</button>
+        </div>
       </div>
     </main>
+
+    <AddCardDrawer
+      :open="drawerOpen"
+      :cards="DEMO_CARDS"
+      @close="drawerOpen = false"
+      @add="addCard"
+    />
 
     <UndoBar :visible="undoVisible" message="已删除" @undo="undoDelete" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { GridLayout, GridItem } from 'grid-layout-plus'
+import AddCardDrawer from '../components/AddCardDrawer.vue'
 import CardFrame from '../components/CardFrame.vue'
 import SizeSwitcher from '../components/SizeSwitcher.vue'
 import UndoBar from '../components/UndoBar.vue'
@@ -95,7 +119,7 @@ import {
   toRenderItems,
 } from '../lib/grid'
 import type { RenderItem, SizeSpec, StoredItem } from '../lib/grid'
-import { insertItem, removeItem, seedItems } from '../lib/layout-ops'
+import { findFirstFit, insertItem, removeItem, seedItems, toGridRects } from '../lib/layout-ops'
 import { loadLayout, saveLayout } from '../services/layout'
 import { useGridWidth } from './panel/useGridWidth'
 
@@ -108,6 +132,9 @@ const items = ref<StoredItem[]>([])
 const layout = ref<RenderItem[]>([])
 const editing = ref(false)
 const selectedId = ref<string | null>(null)
+const drawerOpen = ref(false)
+const newId = ref<string | null>(null)
+let newTimer: number | null = null
 
 const pendingUndo = ref<StoredItem | null>(null)
 const undoVisible = ref(false)
@@ -234,6 +261,41 @@ function undoDelete(): void {
   undoVisible.value = false
 }
 
+async function addCard(cardKey: string): Promise<void> {
+  const card = cardsByKey.get(cardKey)
+  if (!card) return
+
+  const size = resolveSize(card, card.defaultSizeId)
+  const pos = findFirstFit(toGridRects(items.value, DEMO_CARDS), { w: size.w, h: size.h })
+  const instanceId = `inst_${crypto.randomUUID().slice(0, 8)}`
+
+  items.value = [...items.value, { i: instanceId, cardKey, sizeId: card.defaultSizeId, ...pos }]
+  syncLayout()
+  persist()
+  await highlight(instanceId)
+}
+
+async function highlight(instanceId: string): Promise<void> {
+  newId.value = instanceId
+  await nextTick()
+  const el = canvasEl.value?.querySelector(`[data-instance="${instanceId}"]`)
+  el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+
+  if (newTimer !== null) window.clearTimeout(newTimer)
+  newTimer = window.setTimeout(() => {
+    newId.value = null
+    newTimer = null
+  }, 1200)
+}
+
+/** 只在空白处右键才开抽屉——点在卡片上应该留给卡片自己 */
+function onCanvasContextMenu(e: MouseEvent): void {
+  const target = e.target as HTMLElement | null
+  if (target === canvasEl.value || target?.classList.contains('vgl-layout')) {
+    drawerOpen.value = true
+  }
+}
+
 const ARROW_DELTA: Record<string, [number, number]> = {
   ArrowLeft: [-1, 0],
   ArrowRight: [1, 0],
@@ -310,6 +372,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('pointermove', onWindowPointerMove)
   stopAutoScroll()
   if (undoTimer !== null) window.clearTimeout(undoTimer)
+  if (newTimer !== null) window.clearTimeout(newTimer)
 })
 
 function hide(): void {
@@ -466,6 +529,36 @@ body,
   color: #fff;
   font-size: 13px;
   line-height: 1;
+  cursor: pointer;
+}
+
+.card-slot.is-new {
+  outline: 2px solid var(--dp-color-primary);
+  outline-offset: -2px;
+  border-radius: var(--dp-shape-radius-md);
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 80px 0;
+  color: var(--dp-color-on-surface-variant);
+}
+
+.empty-title {
+  margin: 0;
+  font-size: 13px;
+}
+
+.empty-action {
+  padding: 7px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--dp-color-primary);
+  color: var(--dp-color-on-primary);
+  font-size: 12px;
   cursor: pointer;
 }
 </style>
