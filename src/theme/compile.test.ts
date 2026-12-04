@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { compileTheme, resolveScheme, toCssVars } from './compile'
 import type { ThemeFile } from './types'
+import defaultThemeJson from './default.json'
 
 const builtin: ThemeFile = {
   $version: 1,
@@ -50,6 +51,30 @@ describe('compileTheme', () => {
     )
     expect(theme.schemes.light.colors.primary).toBe('#0B57D0')
     expect(theme.schemes.light.colors.surface).toBe('#fff')
+  })
+
+  it('成功色是合法 token，未知 token 被丢弃', () => {
+    const { theme, warnings } = compileTheme(
+      {
+        $version: 1,
+        id: 'x',
+        name: 'X',
+        schemes: {
+          light: { colors: { success: '#123456', 'not-a-token': '#fff' } },
+          dark: { colors: {} },
+        },
+      },
+      builtin
+    )
+    expect(theme.schemes.light.colors.success).toBe('#123456')
+    expect(theme.schemes.light.colors['not-a-token']).toBeUndefined()
+    expect(warnings.join()).toContain('not-a-token')
+  })
+
+  it('内置主题两套都带 success', () => {
+    const theme = defaultThemeJson as unknown as ThemeFile
+    expect(theme.schemes.light.colors.success).toBeTypeOf('string')
+    expect(theme.schemes.dark.colors.success).toBeTypeOf('string')
   })
 })
 

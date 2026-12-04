@@ -209,11 +209,11 @@ if (!ok) { /* 没送达 */ }
 
 `onChange` 只跟系统的明暗切换绑定，不会有"主题变体切换"的额外事件。
 
-宿主当前提供的 token（`src/styles/tokens.css`，共 16 个）：
+宿主当前提供的 token（`src/styles/tokens.css`，共 17 个）：
 
-颜色（13 个）：
+颜色（14 个）：
 
-`--dp-color-primary`、`--dp-color-on-primary`、`--dp-color-surface`、`--dp-color-on-surface`、`--dp-color-on-surface-variant`、`--dp-color-surface-container`、`--dp-color-surface-container-low`、`--dp-color-surface-container-lowest`、`--dp-color-surface-container-high`、`--dp-color-surface-container-highest`、`--dp-color-outline`、`--dp-color-outline-variant`、`--dp-color-error`
+`--dp-color-primary`、`--dp-color-on-primary`、`--dp-color-surface`、`--dp-color-on-surface`、`--dp-color-on-surface-variant`、`--dp-color-surface-container`、`--dp-color-surface-container-low`、`--dp-color-surface-container-lowest`、`--dp-color-surface-container-high`、`--dp-color-surface-container-highest`、`--dp-color-outline`、`--dp-color-outline-variant`、`--dp-color-error`、`--dp-color-success`
 
 形状（3 个）：
 

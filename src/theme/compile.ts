@@ -1,4 +1,5 @@
 import type { ColorMode } from '../services/settings'
+import { isColorToken, isShapeToken } from './tokens'
 import type { SchemeName, ThemeFile } from './types'
 
 const SCHEMES: SchemeName[] = ['light', 'dark']
@@ -7,10 +8,22 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-function stringRecord(raw: unknown): Record<string, string> {
+/**
+ * 只收白名单内的 key：主题文件来自用户/外部，未知 token 写进 CSS 变量
+ * 不会生效，但会悄悄留一份无效数据，所以直接丢弃并汇总成一条 warning。
+ */
+function tokenRecord(
+  raw: unknown,
+  isToken: (name: string) => boolean,
+  unknown: Set<string>
+): Record<string, string> {
   if (!isRecord(raw)) return {}
   const out: Record<string, string> = {}
   for (const [key, value] of Object.entries(raw)) {
+    if (!isToken(key)) {
+      unknown.add(key)
+      continue
+    }
     if (typeof value === 'string' && value !== '') out[key] = value
   }
   return out
@@ -36,6 +49,7 @@ export function compileTheme(
   if (!isRecord(raw.schemes)) return fallback(builtin, '缺少 schemes')
 
   const warnings: string[] = []
+  const unknown = new Set<string>()
   const schemes = {} as ThemeFile['schemes']
 
   for (const scheme of SCHEMES) {
@@ -46,15 +60,20 @@ export function compileTheme(
       continue
     }
     schemes[scheme] = {
-      colors: { ...builtin.schemes[scheme].colors, ...stringRecord(candidate.colors) },
+      colors: {
+        ...builtin.schemes[scheme].colors,
+        ...tokenRecord(candidate.colors, isColorToken, unknown),
+      },
     }
   }
 
   const name = typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim() : id
   const shape = {
     ...(builtin.shape ?? {}),
-    ...stringRecord(raw.shape),
+    ...tokenRecord(raw.shape, isShapeToken, unknown),
   }
+
+  if (unknown.size) warnings.push(`未知 token 已忽略：${[...unknown].join('、')}`)
 
   return {
     theme: { $version: 1, id, name, shape, schemes },

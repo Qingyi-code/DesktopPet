@@ -239,7 +239,7 @@ mount(el, card)            每个实例一次
 - 圆角只用 `--dp-shape-radius-sm` / `md` / `lg`。
 - canvas 场景用 `card.theme.getColor('primary')` 取实际色值，并订阅 `card.theme.onChange(cb)` 重绘。
 
-完整的 16 个 token 清单见 [`docs/plugin-api.md#theme`](plugin-api.md#theme)。
+完整的 17 个 token 清单见 [`docs/plugin-api.md#theme`](plugin-api.md#theme)。
 
 ---
 

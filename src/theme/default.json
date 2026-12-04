@@ -22,7 +22,8 @@
         "surface-container-highest": "#E1E8F2",
         "outline": "#78838F",
         "outline-variant": "#C9D2DE",
-        "error": "#B3261E"
+        "error": "#B3261E",
+        "success": "#2E6B45"
       }
     },
     "dark": {
@@ -39,7 +40,8 @@
         "surface-container-highest": "#2A3543",
         "outline": "#8C97A5",
         "outline-variant": "#3A4553",
-        "error": "#F2B8B5"
+        "error": "#F2B8B5",
+        "success": "#7FD0A0"
       }
     }
   }
