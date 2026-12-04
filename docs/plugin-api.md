@@ -134,7 +134,7 @@ if (!result.ok) {
 | `remove` | `(name: string) => Promise<void>` | 删一个文件 |
 | `usage` | `() => Promise<FileUsage>` | 整个插件的占用：`{ bytes, limitBytes, fileCount }` |
 
-`PickedFile` 是 `{ name, size, mime, url }`。**文件名由宿主生成**，插件必须把 `name` 原样存进 storage；自己拼文件名的会被当成"未被引用"的文件，清理时删掉。`url()` 只接受宿主给过的文件名，拼路径一律拿到空串。
+`PickedFile` 是 `{ name, size, mime, url }`。**文件名由宿主生成**，插件必须把 `name` 原样存进 storage；自己拼文件名的会被当成"未被引用"的文件，清理时删掉。`url()` 遇到 `..`、绝对路径或反斜杠返回空串。
 
 配额：单文件 50 MB，每个插件 200 MB（宿主侧校验，超了抛 `QUOTA_EXCEEDED`）。文件名与扩展名不保证与你选的文件一致。
 

@@ -174,7 +174,7 @@ mount(el, card)            每个实例一次
 
 - `activate` 全插件只跑一次。同一插件的两张卡片同时挂载时，第二次会等第一次跑完，不会激活两遍。
 - 实例状态（计时器、输入内容、滚动位置）必须放在 `mount` 里。放进 `activate` 闭包就是所有实例共享。
-- `mount` 的返回值可以是 `undefined`，也可以是清理函数；`ctx.onDispose` 等价，但返回值更不容易漏。
+- `mount` 的返回值可以是 `undefined`，也可以是清理函数；`card.onDispose(fn)` 等价，但返回值更不容易漏。
 - 删光所有实例**不会**卸载插件，激活成果一直留到关掉面板窗口或重新加载。所以别在 `activate` 里挂一个没人清理的定时器。
 - `activate` 抛错时，该插件的卡片显示失败原因与"重试"按钮；重试会丢掉激活缓存、重新跑一遍 `activate`。
 
@@ -188,11 +188,11 @@ mount(el, card)            每个实例一次
 
 ```js
 {
-  sizeId: 'medium',   // 当前档位 id
-  width: 215,         // 内容区 CSS 像素，实测值
-  height: 215,
-  cols: 3,            // 占几列
-  rows: 4             // 占几行
+  sizeId: 'small',    // 当前档位 id
+  width: 190,         // 内容区 CSS 像素，实测值
+  height: 190,
+  cols: 2,            // 占几列
+  rows: 2             // 占几行
 }
 ```
 
@@ -258,7 +258,7 @@ mount(el, card)            每个实例一次
 const saved = await card.services.storage.get('draft')
 
 // 写：值必须可 JSON 序列化；传 undefined 等价于删除
-await card.services.storage.set('draft', text)
+await card.services.storage.set('draft', input.value)
 ```
 
 几个容易踩的点：
@@ -281,7 +281,7 @@ await card.services.storage.set('draft', text)
 
 ```js
 const off = card.services.events.on('tick', (payload) => {
-  ctx.log.debug('收到', payload)
+  card.log.debug('收到', payload)
 })
 card.services.events.emit('tick', { left: 30 })
 off()   // 取消订阅；不取消的话在 mount 返回的清理函数里调
@@ -304,8 +304,11 @@ if (!ok) card.log.warn('通知没送达')
 **命令**：`run` 的 id 必须写全 `pluginId:commandId`，未注册会抛错；`list()` 能看到当前窗口里注册过的命令。
 
 ```js
+// activate 里注册
 ctx.registerCommand('start', () => { /* … */ })
-await ctx.services.commands.run('com.you.pomodoro:start')
+
+// 卡片里调（activate 里用 ctx.services.commands 也一样）
+await card.services.commands.run('com.you.pomodoro:start')
 ```
 
 命令没有界面入口，所以要么插件自己调，要么放在卡片按钮里。
