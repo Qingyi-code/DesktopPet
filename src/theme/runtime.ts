@@ -1,4 +1,6 @@
 import { resolveScheme, toCssVars } from './compile'
+import { currentOf } from './library'
+import { notifyScheme } from './scheme'
 import type { SchemeName, ThemeFile } from './types'
 import type { ColorMode, Settings } from '../services/settings'
 import defaultThemeJson from './default.json'
@@ -13,7 +15,7 @@ export interface ThemeTarget {
 }
 
 export interface ThemeRuntime {
-  apply(themeId: string, mode: ColorMode): SchemeName
+  apply(theme: ThemeFile, mode: ColorMode): SchemeName
   dispose(): void
 }
 
@@ -23,43 +25,43 @@ function documentTarget(): ThemeTarget | null {
 }
 
 export function createThemeRuntime(opts: {
-  builtin: ThemeFile
-  custom: ThemeFile[]
   systemDark: () => boolean
   root?: ThemeTarget
   onSchemeResolved?: (scheme: SchemeName) => void
 }): ThemeRuntime {
   const target = opts.root ?? documentTarget()
   const applied: string[] = []
-
-  const findTheme = (themeId: string): ThemeFile => {
-    const hit = opts.custom.find((theme) => theme.id === themeId)
-    if (hit) return hit
-    if (themeId !== opts.builtin.id) {
-      console.warn(`[theme] 找不到主题 ${themeId}，已回落默认`)
-    }
-    return opts.builtin
-  }
+  let signature = ''
 
   return {
-    apply(themeId, mode) {
-      const theme = findTheme(themeId)
+    apply(theme, mode) {
       const scheme = resolveScheme(mode, opts.systemDark())
-      if (!target) return scheme
-
       const vars = toCssVars(theme, scheme)
-      for (const [name, value] of Object.entries(vars)) {
-        target.style.setProperty(name, value)
-        if (!applied.includes(name)) applied.push(name)
-      }
-      // 上一套主题独有的变量要撤掉，否则会残留
-      for (const name of [...applied]) {
-        if (!(name in vars)) {
-          target.style.removeProperty(name)
-          applied.splice(applied.indexOf(name), 1)
+      const signatureOf = Object.keys(vars)
+        .sort()
+        .map((name) => `${name}=${vars[name]}`)
+        .join(';')
+      const next = `${scheme}|${signatureOf}`
+      // 广播是给插件重绘用的，只有真的变了才值得惊动它们
+      if (next === signature) return scheme
+      signature = next
+
+      if (target) {
+        for (const [name, value] of Object.entries(vars)) {
+          target.style.setProperty(name, value)
+          if (!applied.includes(name)) applied.push(name)
         }
+        // 上一套主题独有的变量要撤掉，否则会残留
+        for (const name of [...applied]) {
+          if (!(name in vars)) {
+            target.style.removeProperty(name)
+            applied.splice(applied.indexOf(name), 1)
+          }
+        }
+        target.dataset.scheme = scheme
       }
-      target.dataset.scheme = scheme
+
+      notifyScheme(scheme)
       opts.onSchemeResolved?.(scheme)
       return scheme
     },
@@ -70,6 +72,7 @@ export function createThemeRuntime(opts: {
         delete target.dataset.scheme
       }
       applied.length = 0
+      signature = ''
     },
   }
 }
@@ -84,18 +87,18 @@ export async function initThemeBridge(deps: {
   load: () => Promise<Settings>
   listen: (cb: () => void) => Promise<() => void>
   systemDark: () => boolean
-  custom?: ThemeFile[]
+  /** 系统明暗变化的订阅；不传就只在设置广播时重算 */
+  watchSystem?: (cb: () => void) => () => void
   root?: ThemeTarget
 }): Promise<{ runtime: ThemeRuntime; dispose: () => void }> {
+  const builtin = deps.builtin ?? (defaultThemeJson as unknown as ThemeFile)
   const runtime = createThemeRuntime({
-    builtin: deps.builtin ?? (defaultThemeJson as unknown as ThemeFile),
-    custom: deps.custom ?? [],
     systemDark: deps.systemDark,
     root: deps.root,
   })
 
   const applyFrom = (settings: Settings): void => {
-    runtime.apply(settings.general.themeId, settings.general.colorMode)
+    runtime.apply(currentOf(settings.general, builtin), settings.general.colorMode)
   }
 
   applyFrom(await deps.load())
@@ -106,10 +109,22 @@ export async function initThemeBridge(deps: {
     })
   })
 
+  // 只在"跟随系统"时响应：用户明确选了浅色/深色就别被系统切换推翻
+  const offSystem = deps.watchSystem?.(() => {
+    void deps.load()
+      .then((settings) => {
+        if (settings.general.colorMode === 'system') applyFrom(settings)
+      })
+      .catch((err) => {
+        console.warn('[theme] 系统明暗变化后重新读取设置失败，保持当前主题', err)
+      })
+  })
+
   return {
     runtime,
     dispose: () => {
       off()
+      offSystem?.()
       runtime.dispose()
     },
   }

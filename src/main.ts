@@ -21,6 +21,11 @@ await initThemeBridge({
   load: loadSettings,
   listen: (cb) => listen('dp://settings-changed', () => cb()).then((off) => off),
   systemDark: () => window.matchMedia('(prefers-color-scheme: dark)').matches,
+  watchSystem: (cb) => {
+    const query = window.matchMedia('(prefers-color-scheme: dark)')
+    query.addEventListener('change', cb)
+    return () => query.removeEventListener('change', cb)
+  },
 }).catch((err) => {
   console.warn('[theme] 初始化失败，沿用 CSS 里的默认配色', err)
 })
