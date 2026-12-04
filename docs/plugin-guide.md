@@ -946,8 +946,6 @@ export default {
     lib: { entry: 'src/index.js', formats: ['es'], fileName: () => 'index.js' },
     rollupOptions: {
       output: { inlineDynamicImports: true },
-      // 可选：想让产物更小，可以不打包 vue，由宿主提供
-      // external: ['vue'],
     },
   },
 }
@@ -957,7 +955,7 @@ export default {
 
 - **产物必须是单文件**，不能有 sibling chunk。宿主用 `import()` 加载一个 blob，多文件会 404。
 - 单文件大小上限 8MB。
-- `vue` 打不打包都行：自带更稳（不依赖宿主版本），不打包更小。若不打包，构建时加 `external: ['vue']`，运行时由宿主的 importmap 解析。
+- **框架必须打进产物**：宿主没有 importmap，`import 'vue'` 在 blob 模块里会直接失败，所以**不要**加 `external: ['vue']`。代价是产物体积（Vue 运行时约 100KB），换来的是写组件的手感。
 - **CSS 内联进 JS**：不要单独产出 `.css` 文件，宿主不会帮你加载。Vite 默认会把 SFC 的样式抽成独立文件，用 `build.cssCodeSplit: false` 加一个小插件把它 inject 进 DOM，或者在 `mount` 里手动创建 `<style>`（`el` 在 Shadow DOM 内，插进去就只作用于这张卡片）。
 - 打包完把 `dist/index.js` 和 `manifest.json`（连同 `icon.png` 等资源）一起放进插件目录。
 
