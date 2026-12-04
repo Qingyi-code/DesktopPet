@@ -169,11 +169,54 @@ fn load_manifest(dir: &Path) -> Result<Manifest, String> {
     serde_json::from_str(&text).map_err(|e| format!("manifest.json 解析失败: {e}"))
 }
 
+/// 校验并扫描单个插件目录。坏插件只贡献 `error`，不 panic。
+/// 安装时校验 staging 也走它——扫描与安装必须是同一套规则。
+pub fn scan_one(dir: &Path) -> ScannedPlugin {
+    let name = dir
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or_default()
+        .to_string();
+    if !is_safe_token(&name) {
+        return failed(&name, "目录名不是合法的插件 id".to_string());
+    }
+
+    let manifest = match load_manifest(dir) {
+        Ok(m) => m,
+        Err(err) => return failed(&name, err),
+    };
+
+    let (manifest, warnings) = match validate_manifest(manifest, &name) {
+        Ok(pair) => pair,
+        Err(err) => return failed(&name, err),
+    };
+
+    // main 缺省 index.js；声明了就要求文件真的在，免得等到前端 import 才炸
+    let main = manifest.main.clone().unwrap_or_else(|| "index.js".to_string());
+    if !is_safe_relative(&main) {
+        return failed(&name, format!("main「{}」必须是插件目录内的相对路径", main));
+    }
+    let source = dir.join(&main);
+    match fs::metadata(&source) {
+        Ok(meta) if meta.len() > MAX_SOURCE_BYTES => {
+            return failed(&name, format!("{} 超过 8MB 上限", main));
+        }
+        Ok(_) => {}
+        Err(_) => return failed(&name, format!("找不到入口文件 {}", main)),
+    }
+
+    ScannedPlugin {
+        dir: dir.to_string_lossy().to_string(),
+        manifest: Some(manifest),
+        warnings,
+        error: None,
+    }
+}
+
 /// 只读扫描，不执行任何插件代码（§8.4.2 第 1 步）。
 pub fn scan_at(root: &Path) -> Vec<ScannedPlugin> {
-    let mut out = Vec::new();
     let Ok(entries) = fs::read_dir(root) else {
-        return out; // 用户没装插件是常态，不建目录
+        return Vec::new(); // 用户没装插件是常态，不建目录
     };
 
     let mut dirs: Vec<PathBuf> = entries
@@ -183,61 +226,7 @@ pub fn scan_at(root: &Path) -> Vec<ScannedPlugin> {
         .collect();
     dirs.sort();
 
-    for dir in dirs {
-        let name = dir
-            .file_name()
-            .and_then(|n| n.to_str())
-            .unwrap_or_default()
-            .to_string();
-        if !is_safe_token(&name) {
-            out.push(failed(&name, "目录名不是合法的插件 id".to_string()));
-            continue;
-        }
-
-        let manifest = match load_manifest(&dir) {
-            Ok(m) => m,
-            Err(err) => {
-                out.push(failed(&name, err));
-                continue;
-            }
-        };
-
-        let (manifest, warnings) = match validate_manifest(manifest, &name) {
-            Ok(pair) => pair,
-            Err(err) => {
-                out.push(failed(&name, err));
-                continue;
-            }
-        };
-
-        // main 缺省 index.js；声明了就要求文件真的在，免得等到前端 import 才炸
-        let main = manifest.main.clone().unwrap_or_else(|| "index.js".to_string());
-        if !is_safe_relative(&main) {
-            out.push(failed(&name, format!("main「{}」必须是插件目录内的相对路径", main)));
-            continue;
-        }
-        let source = dir.join(&main);
-        match fs::metadata(&source) {
-            Ok(meta) if meta.len() > MAX_SOURCE_BYTES => {
-                out.push(failed(&name, format!("{} 超过 8MB 上限", main)));
-                continue;
-            }
-            Ok(_) => {}
-            Err(_) => {
-                out.push(failed(&name, format!("找不到入口文件 {}", main)));
-                continue;
-            }
-        }
-
-        out.push(ScannedPlugin {
-            dir: dir.to_string_lossy().to_string(),
-            manifest: Some(manifest),
-            warnings,
-            error: None,
-        });
-    }
-
-    out
+    dirs.iter().map(|dir| scan_one(dir)).collect()
 }
 
 /// 按 `pluginId` 读入口源码。路径越界一律拒绝，不返回部分内容。
@@ -454,5 +443,26 @@ mod tests {
     fn window_decl_is_optional() {
         let manifest: Manifest = serde_json::from_str(OK_MANIFEST).unwrap();
         assert!(manifest.contributes.unwrap().cards[0].window.is_none());
+    }
+
+    #[test]
+    fn scan_one_scans_a_single_plugin_dir() {
+        let root = tmp_root("scanone");
+        write_plugin(&root, "com.test.hello", OK_MANIFEST, "export function activate(){}");
+        let one = scan_one(&root.join("com.test.hello"));
+        assert!(one.error.is_none());
+        assert_eq!(one.manifest.as_ref().unwrap().id, "com.test.hello");
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn scan_one_rejects_unsafe_dir_name() {
+        let root = tmp_root("scanone-bad");
+        let dir = root.join(".hidden");
+        fs::create_dir_all(&dir).unwrap();
+        let one = scan_one(&dir);
+        assert!(one.manifest.is_none());
+        assert!(one.error.unwrap().contains("合法的插件 id"));
+        fs::remove_dir_all(&root).unwrap();
     }
 }
