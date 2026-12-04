@@ -2,7 +2,7 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "DesktopPet",
   "version": "0.1.0",
-  "identifier": "com.example.desktoppet",
+  "identifier": "com.qingyi.desktoppet",
   "build": {
     "beforeDevCommand": "pnpm dev",
     "devUrl": "http://localhost:1420",
@@ -56,7 +56,10 @@
     "active": true,
     "targets": "all",
     "shortDescription": "桌面宠物与功能面板",
+    "longDescription": "桌面宠物与可插拔卡片面板：点击互动、网格布局、插件扩展。",
+    "publisher": "DesktopPet contributors",
     "copyright": "© 2026 DesktopPet contributors",
+    "category": "Productivity",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

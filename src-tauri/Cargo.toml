@@ -1,8 +1,10 @@
 [package]
 name = "desktop-pet"
 version = "0.1.0"
-description = "A desktop pet that hosts plugin cards"
-authors = ["you"]
+description = "桌面宠物与功能面板"
+authors = ["DesktopPet contributors"]
+license = "MIT"
+repository = "https://github.com/qingyi/desktop-pet"
 edition = "2024"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
