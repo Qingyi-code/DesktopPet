@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { listPlugins, togglePlugin, uninstallPlugin } from './plugin-admin'
+import { listPlugins, togglePlugin, uninstallPlugin, installPlugin, installMessage } from './plugin-admin'
 import type { ScannedPlugin } from './plugin-registry'
 import { DEFAULT_SETTINGS } from './settings'
 
@@ -73,5 +73,28 @@ describe('uninstallPlugin', () => {
       })
     ).rejects.toThrow(/正在使用/)
     expect(notified).toBe(false)
+  })
+})
+
+describe('installPlugin', () => {
+  it('安装把覆盖标记原样带回来', async () => {
+    const calls: string[] = []
+    const outcome = await installPlugin({
+      invokeFn: async (cmd) => {
+        calls.push(cmd)
+        return { id: 'com.test.x', replaced: true }
+      },
+    })
+    expect(calls).toEqual(['plugin_install'])
+    expect(outcome).toEqual({ id: 'com.test.x', replaced: true })
+  })
+
+  it('新装与更新的提示文案不同', () => {
+    expect(installMessage({ id: 'com.test.x', replaced: false })).toBe(
+      '已安装 com.test.x，回面板添加卡片'
+    )
+    expect(installMessage({ id: 'com.test.x', replaced: true })).toBe(
+      '已更新 com.test.x，回面板即可看到新行为'
+    )
   })
 })

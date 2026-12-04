@@ -34,6 +34,7 @@ import { onMounted, ref } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { emit as emitEvent } from '@tauri-apps/api/event'
 import {
+  installMessage,
   installPlugin,
   listPlugins,
   PLUGINS_CHANGED_EVENT,
@@ -89,8 +90,9 @@ async function remove(plugin: InstalledPlugin): Promise<void> {
 
 async function install(): Promise<void> {
   try {
-    const id = await installPlugin()
-    error.value = `已安装 ${id}，重新加载后生效`
+    const outcome = await installPlugin()
+    error.value = installMessage(outcome)
+    resetPluginActivation(outcome.id)
     await emitEvent(PLUGINS_CHANGED_EVENT)
     await reload()
   } catch (err) {

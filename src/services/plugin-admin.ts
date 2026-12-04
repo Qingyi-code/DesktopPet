@@ -55,7 +55,19 @@ export async function uninstallPlugin(
   await deps.onRemoved?.(pluginId)
 }
 
+export interface InstallOutcome {
+  id: string
+  /** 覆盖了同 id 的旧版本时为 true，设置页据此说"更新"而不是"安装" */
+  replaced: boolean
+}
+
 /** 目录选择框在 Rust 侧弹；用户取消时后端返回 Err("已取消") */
-export async function installPlugin(deps: { invokeFn?: Invoker } = {}): Promise<string> {
-  return (await (deps.invokeFn ?? (invoke as Invoker))('plugin_install')) as string
+export async function installPlugin(deps: { invokeFn?: Invoker } = {}): Promise<InstallOutcome> {
+  return (await (deps.invokeFn ?? (invoke as Invoker))('plugin_install')) as InstallOutcome
+}
+
+export function installMessage(outcome: InstallOutcome): string {
+  return outcome.replaced
+    ? `已更新 ${outcome.id}，回面板即可看到新行为`
+    : `已安装 ${outcome.id}，回面板添加卡片`
 }
