@@ -26,6 +26,13 @@ describe('mergeSettings', () => {
     mergeSettings({ plugins: { disabled: ['a'] } })
     expect(DEFAULT_SETTINGS.plugins.disabled).toEqual([])
   })
+
+  it('旧设置缺主题字段时补默认值', () => {
+    const merged = mergeSettings({ general: { themeId: 'default' } })
+    expect(merged.general.themes).toEqual([])
+    expect(merged.general.currentTheme).toBeNull()
+    expect(merged.general.themeDirty).toBe(false)
+  })
 })
 
 describe('loadSettings / saveSettings', () => {

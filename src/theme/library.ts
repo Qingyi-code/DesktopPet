@@ -1,0 +1,188 @@
+import type { Settings } from '../services/settings'
+import { isShapeToken } from './tokens'
+import type { SchemeName, ThemeFile } from './types'
+
+export type General = Settings['general']
+
+const BUILTIN_ID = 'default'
+const CUSTOM_ID = /^custom-(\d+)$/
+const SCHEMES: SchemeName[] = ['light', 'dark']
+const SWATCH_TOKENS = ['primary', 'surface', 'surface-container-high', 'on-surface', 'error']
+
+function clone<T>(value: T): T {
+  return structuredClone(value)
+}
+
+export function findEntry(general: General, id: string): ThemeFile | undefined {
+  return general.themes.find((theme) => theme.id === id)
+}
+
+/** 当前编辑的底稿：没改过就是内置主题（深拷贝，调用方随便改）。 */
+export function currentOf(general: General, builtin: ThemeFile): ThemeFile {
+  return clone(general.currentTheme ?? builtin)
+}
+
+/** 默认主题整份打底，再用条目覆盖——只写几个色的主题也不会露出半边透明界面。 */
+export function effectiveOf(entry: ThemeFile, builtin: ThemeFile): ThemeFile {
+  const schemes = {} as ThemeFile['schemes']
+  for (const scheme of SCHEMES) {
+    schemes[scheme] = {
+      colors: {
+        ...builtin.schemes[scheme].colors,
+        ...(entry.schemes[scheme]?.colors ?? {}),
+      },
+    }
+  }
+  return {
+    $version: 1,
+    id: entry.id,
+    name: entry.name,
+    shape: { ...(builtin.shape ?? {}), ...(entry.shape ?? {}) },
+    schemes,
+  }
+}
+
+export function applyTheme(general: General, id: string, builtin: ThemeFile): General {
+  const entry = id === BUILTIN_ID ? undefined : findEntry(general, id)
+  if (!entry) {
+    return { ...general, themeId: BUILTIN_ID, currentTheme: null, themeDirty: false }
+  }
+  return {
+    ...general,
+    themeId: entry.id,
+    currentTheme: effectiveOf(entry, builtin),
+    themeDirty: false,
+  }
+}
+
+function writeToken(theme: ThemeFile, scheme: SchemeName, token: string, value: string): void {
+  if (isShapeToken(token)) {
+    theme.shape = { ...(theme.shape ?? {}), [token]: value }
+    return
+  }
+  theme.schemes[scheme].colors[token] = value
+}
+
+export function updateToken(
+  general: General,
+  scheme: SchemeName,
+  token: string,
+  value: string,
+  builtin: ThemeFile
+): General {
+  const theme = currentOf(general, builtin)
+  writeToken(theme, scheme, token, value)
+  return { ...general, currentTheme: theme, themeDirty: true }
+}
+
+export function resetToken(
+  general: General,
+  scheme: SchemeName,
+  token: string,
+  builtin: ThemeFile
+): General {
+  const theme = currentOf(general, builtin)
+  const fallback = isShapeToken(token)
+    ? builtin.shape?.[token]
+    : builtin.schemes[scheme].colors[token]
+  if (isShapeToken(token)) {
+    if (fallback === undefined) delete theme.shape?.[token]
+    else theme.shape = { ...(theme.shape ?? {}), [token]: fallback }
+  } else if (fallback === undefined) {
+    delete theme.schemes[scheme].colors[token]
+  } else {
+    theme.schemes[scheme].colors[token] = fallback
+  }
+  // 恢复也是一次编辑：不置脏会让"保存"按钮点不了，改动就丢了。
+  return { ...general, currentTheme: theme, themeDirty: true }
+}
+
+export function resetAll(general: General): General {
+  return { ...general, themeId: BUILTIN_ID, currentTheme: null, themeDirty: false }
+}
+
+function nextCustomId(themes: ThemeFile[]): string {
+  let max = 0
+  for (const theme of themes) {
+    const match = CUSTOM_ID.exec(theme.id)
+    if (match) max = Math.max(max, Number(match[1]))
+  }
+  return `custom-${max + 1}`
+}
+
+export function saveCurrent(
+  general: General,
+  name: string,
+  builtin: ThemeFile
+): { general: General; error?: string } {
+  const trimmed = name.trim()
+  if (!trimmed) return { general, error: '名称不能为空' }
+
+  const taken = general.themes.some(
+    (theme) => theme.id !== general.themeId && theme.name === trimmed
+  )
+  if (taken || trimmed === builtin.name) return { general, error: `已有同名主题：${trimmed}` }
+
+  const replacing = general.themeId !== BUILTIN_ID ? findEntry(general, general.themeId) : undefined
+  const id = replacing ? replacing.id : nextCustomId(general.themes)
+  const snapshot: ThemeFile = { ...currentOf(general, builtin), id, name: trimmed }
+  const themes = replacing
+    ? general.themes.map((theme) => (theme.id === id ? snapshot : theme))
+    : [...general.themes, snapshot]
+
+  return {
+    general: {
+      ...general,
+      themes,
+      themeId: id,
+      currentTheme: snapshot,
+      themeDirty: false,
+    },
+  }
+}
+
+export function deleteTheme(general: General, id: string): General {
+  const themes = general.themes.filter((theme) => theme.id !== id)
+  if (general.themeId !== id) return { ...general, themes }
+  // 配色留着，只是来源没了：用户可以马上另存回去，而不是白丢一次调色。
+  return { ...general, themes, themeId: BUILTIN_ID, themeDirty: true }
+}
+
+export function importTheme(general: General, entry: ThemeFile, builtin: ThemeFile): General {
+  const exists = general.themes.some((theme) => theme.id === entry.id)
+  const themes = exists
+    ? general.themes.map((theme) => (theme.id === entry.id ? entry : theme))
+    : [...general.themes, entry]
+  return {
+    ...general,
+    themes,
+    themeId: entry.id,
+    currentTheme: effectiveOf(entry, builtin),
+    themeDirty: false,
+  }
+}
+
+export function exportOf(general: General, id: string, builtin: ThemeFile): ThemeFile {
+  if (id === BUILTIN_ID) {
+    return { ...clone(builtin), id: 'custom-default', name: `${builtin.name}（自定义）` }
+  }
+  return effectiveOf(findEntry(general, id) ?? builtin, builtin)
+}
+
+export function serializeTheme(theme: ThemeFile): string {
+  return JSON.stringify(theme, null, 2) + '\n'
+}
+
+/** 文件名 → 主题 id：id 只收 `[A-Za-z0-9._-]`，全非法时返回空串由调用方兜底。 */
+export function themeSlug(fileName: string): string {
+  return fileName
+    .replace(/\.json$/i, '')
+    .replace(/[^A-Za-z0-9._-]+/g, '-')
+    .replace(/^[-.]+|[-.]+$/g, '')
+}
+
+export function swatchesOf(theme: ThemeFile): { light: string[]; dark: string[] } {
+  const pick = (scheme: SchemeName): string[] =>
+    SWATCH_TOKENS.map((token) => theme.schemes[scheme].colors[token] ?? '')
+  return { light: pick('light'), dark: pick('dark') }
+}

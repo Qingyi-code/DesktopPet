@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core'
+import type { ThemeFile } from '../theme/types'
 
 export type ColorMode = 'system' | 'light' | 'dark'
 
@@ -9,6 +10,9 @@ export interface Settings {
     colorMode: ColorMode
     themeId: string
     closePanel: 'hide' | 'quit'
+    themes: ThemeFile[]
+    currentTheme: ThemeFile | null
+    themeDirty: boolean
   }
   pet: {
     scale: number
@@ -44,6 +48,9 @@ export const DEFAULT_SETTINGS: Settings = {
     colorMode: 'system',
     themeId: 'default',
     closePanel: 'hide',
+    themes: [],
+    currentTheme: null,
+    themeDirty: false,
   },
   pet: {
     scale: 1,
