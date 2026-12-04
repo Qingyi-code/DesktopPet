@@ -364,7 +364,14 @@ async function importFile(): Promise<void> {
 }
 
 function openMenu(event: MouseEvent, theme: ThemeFile): void {
-  menu.value = { x: event.clientX, y: event.clientY, theme }
+  // 贴着窗口边缘右键时把菜单拉回可视区，否则会被裁掉一半
+  const width = 112
+  const height = 76
+  menu.value = {
+    x: Math.max(4, Math.min(event.clientX, window.innerWidth - width)),
+    y: Math.max(4, Math.min(event.clientY, window.innerHeight - height)),
+    theme,
+  }
   // 下一次点击（包括点菜单项）先由元素自己处理，再关闭菜单
   window.addEventListener('click', closeMenu, { once: true })
 }
