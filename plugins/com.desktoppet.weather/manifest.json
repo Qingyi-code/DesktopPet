@@ -1,0 +1,20 @@
+{
+  "id": "com.desktoppet.weather",
+  "name": "天气",
+  "version": "0.1.0",
+  "main": "index.js",
+  "contributes": {
+    "cards": [
+      {
+        "id": "weather",
+        "title": "天气",
+        "defaultSize": "wide",
+        "sizes": [
+          { "id": "wide", "w": 2, "h": 2, "label": "宽" },
+          { "id": "tall", "w": 2, "h": 3, "label": "高" }
+        ],
+        "window": { "defaultWidth": 520, "defaultHeight": 420, "minWidth": 320, "minHeight": 260 }
+      }
+    ]
+  }
+}
