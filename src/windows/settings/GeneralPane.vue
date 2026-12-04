@@ -19,7 +19,7 @@
     <div class="row">
       <span class="row-label">界面语言</span>
       <div class="choices">
-        <select class="select" disabled>
+        <select class="dp-select" disabled>
           <option>简体中文</option>
         </select>
         <span class="hint">英文翻译未完成，先置灰</span>
@@ -76,15 +76,6 @@ function update(patch: SettingsPatch): void {
   align-items: center;
   gap: 4px;
   cursor: pointer;
-}
-
-.select {
-  border: 1px solid var(--dp-color-outline-variant, #c9d2de);
-  border-radius: var(--dp-shape-radius-sm, 8px);
-  padding: 4px 8px;
-  font-size: 12px;
-  background: var(--dp-color-surface-container-lowest, #fff);
-  color: inherit;
 }
 
 .hint {

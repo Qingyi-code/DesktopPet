@@ -3,6 +3,7 @@
     <div class="row">
       <span class="row-label">缩放</span>
       <input
+        class="dp-number"
         type="number"
         min="0.5"
         max="2"
@@ -43,6 +44,7 @@
     <div class="row">
       <span class="row-label">待机间隔</span>
       <input
+        class="dp-number"
         type="number"
         min="1000"
         max="60000"
@@ -53,6 +55,7 @@
       />
       <span>至</span>
       <input
+        class="dp-number"
         type="number"
         min="1000"
         max="60000"
@@ -67,6 +70,7 @@
     <div class="row">
       <span class="row-label">位置</span>
       <select
+        class="dp-select"
         :value="settings.pet.positionMode"
         @change="
           update({
@@ -174,17 +178,4 @@ defineExpose({ clickThroughSupported })
 .hint {
   font-size: 11px;
   opacity: 0.55;
-}
-input,
-select {
-  border: 1px solid var(--dp-color-outline-variant, #c9d2de);
-  border-radius: var(--dp-shape-radius-sm, 8px);
-  padding: 3px 6px;
-  font-size: 12px;
-  background: var(--dp-color-surface-container-lowest, #fff);
-  color: inherit;
-}
-input[type='number'] {
-  width: 72px;
-}
-</style>
+}</style>

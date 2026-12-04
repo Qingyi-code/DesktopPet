@@ -3,6 +3,7 @@
     <div class="row">
       <span class="row-label">卡片透明度</span>
       <input
+        class="dp-number"
         type="number"
         min="0.3"
         max="1"
@@ -27,7 +28,7 @@
 
     <div class="row">
       <span class="row-label">布局</span>
-      <button type="button" class="danger" @click="resetLayout">重置布局</button>
+      <button type="button" class="dp-btn danger" @click="resetLayout">重置布局</button>
       <span class="hint">卡片位置会全部清空，实例数据保留</span>
     </div>
 
@@ -91,29 +92,7 @@ async function resetLayout(): Promise<void> {
 .hint {
   font-size: 11px;
   opacity: 0.55;
-}
-input {
-  border: 1px solid var(--dp-color-outline-variant, #c9d2de);
-  border-radius: var(--dp-shape-radius-sm, 8px);
-  padding: 3px 6px;
-  font-size: 12px;
-  background: var(--dp-color-surface-container-lowest, #fff);
-  color: inherit;
-  width: 72px;
-}
-button {
-  border: 1px solid var(--dp-color-outline-variant, #c9d2de);
-  border-radius: var(--dp-shape-radius-sm, 8px);
-  padding: 3px 8px;
-  font-size: 11px;
-  cursor: pointer;
-  color: inherit;
-  background: var(--dp-color-surface-container, #f1f4f9);
-}
-button.danger {
-  color: var(--dp-color-error, #b3261e);
-}
-.message {
-  color: #2c7a4b;
+}.message {
+  color: var(--dp-color-success, #2e6b45);
 }
 </style>

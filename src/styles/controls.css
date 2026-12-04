@@ -1,0 +1,78 @@
+/*
+ * 设置页的原生控件统一走这份样式：浏览器自带的 select / number / radio / range
+ * 在深色主题下还是浅色，只靠 token 改不了它们，得显式声明 color-scheme。
+ */
+:root {
+  color-scheme: light;
+}
+
+:root[data-scheme='dark'] {
+  color-scheme: dark;
+}
+
+.dp-select,
+.dp-input,
+.dp-number {
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--dp-color-outline-variant, #c9d2de);
+  border-radius: var(--dp-shape-radius-sm, 8px);
+  background-color: var(--dp-color-surface-container-lowest, #fff);
+  color: var(--dp-color-on-surface, #10161e);
+  font-size: 12px;
+}
+
+.dp-select {
+  appearance: none;
+  padding-right: 26px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2378838F' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  background-size: 10px 6px;
+}
+
+/* 深色下箭头换个浅灰：同一张 data URI 里的颜色取不到 CSS 变量 */
+:root[data-scheme='dark'] .dp-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238C97A5' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+.dp-number {
+  width: 72px;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.dp-number::-webkit-outer-spin-button,
+.dp-number::-webkit-inner-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+.dp-radio,
+.dp-range {
+  accent-color: var(--dp-color-primary, #0b57d0);
+}
+
+.dp-btn {
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--dp-color-outline-variant, #c9d2de);
+  border-radius: var(--dp-shape-radius-sm, 8px);
+  background: var(--dp-color-surface-container-high, #e9eef6);
+  color: var(--dp-color-on-surface, #10161e);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.dp-btn:hover:not(:disabled) {
+  background: var(--dp-color-surface-container-highest, #e1e8f2);
+}
+
+.dp-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.dp-btn.danger {
+  color: var(--dp-color-error, #b3261e);
+}

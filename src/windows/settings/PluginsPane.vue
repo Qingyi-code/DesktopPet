@@ -13,15 +13,15 @@
         </div>
       </div>
       <div class="actions">
-        <button type="button" @click="toggle(plugin)">{{ plugin.enabled ? '禁用' : '启用' }}</button>
-        <button type="button" @click="reloadRuntime(plugin)">重新加载</button>
-        <button type="button" class="danger" @click="remove(plugin)">卸载</button>
+        <button type="button" class="dp-btn" @click="toggle(plugin)">{{ plugin.enabled ? '禁用' : '启用' }}</button>
+        <button type="button" class="dp-btn" @click="reloadRuntime(plugin)">重新加载</button>
+        <button type="button" class="dp-btn danger" @click="remove(plugin)">卸载</button>
       </div>
     </div>
 
     <p v-if="plugins.length === 0" class="empty">还没有安装磁盘插件</p>
 
-    <button type="button" class="install" data-testid="install-plugin" @click="install">
+    <button type="button" class="dp-btn install" data-testid="install-plugin" @click="install">
       从目录安装…
     </button>
     <p class="hint">本版本只接受目录；`.petplugin` 压缩包尚未支持。</p>
@@ -144,7 +144,7 @@ async function install(): Promise<void> {
 }
 
 .ok {
-  color: #2c7a4b;
+  color: var(--dp-color-success, #2e6b45);
 }
 
 .off {
@@ -157,21 +157,7 @@ async function install(): Promise<void> {
   flex: 0 0 auto;
 }
 
-button {
-  border: 1px solid var(--dp-color-outline-variant, #c9d2de);
-  border-radius: var(--dp-shape-radius-sm, 8px);
-  padding: 3px 8px;
-  font-size: 11px;
-  cursor: pointer;
-  background: var(--dp-color-surface-container, #f1f4f9);
-  color: inherit;
-}
-
-button.danger {
-  color: var(--dp-color-error, #b3261e);
-}
-
-button.install {
+.install {
   align-self: flex-start;
 }
 

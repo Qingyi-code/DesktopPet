@@ -14,7 +14,7 @@
     </div>
     <div class="row">
       <span class="row-label">日志</span>
-      <button type="button" @click="openLogs">打开日志目录</button>
+      <button type="button" class="dp-btn" @click="openLogs">打开日志目录</button>
     </div>
     <div class="row">
       <span class="row-label">更新</span>
@@ -72,17 +72,7 @@ async function openLogs(): Promise<void> {
 .hint {
   font-size: 11px;
   opacity: 0.55;
-}
-button {
-  border: 1px solid var(--dp-color-outline-variant, #c9d2de);
-  border-radius: var(--dp-shape-radius-sm, 8px);
-  padding: 3px 8px;
-  font-size: 11px;
-  cursor: pointer;
-  color: inherit;
-  background: var(--dp-color-surface-container, #f1f4f9);
-}
-.message {
+}.message {
   color: var(--dp-color-error, #b3261e);
 }
 </style>
