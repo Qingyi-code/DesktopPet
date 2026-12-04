@@ -2,6 +2,9 @@ import { invoke } from '@tauri-apps/api/core'
 import type { ScannedPlugin } from './plugin-registry'
 import type { Settings } from './settings'
 
+/** 插件目录发生变化时广播；普通设置变更不该重建激活缓存与命令注册表 */
+export const PLUGINS_CHANGED_EVENT = 'dp://plugins-changed'
+
 export interface InstalledPlugin {
   id: string
   name: string

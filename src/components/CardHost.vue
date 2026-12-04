@@ -3,7 +3,7 @@
     <CardPlaceholder
       v-if="placeholder"
       :state="placeholder"
-      :title="card?.title ?? ''"
+      :title="card?.title ?? '卡片不可用'"
       :message="failureMessage"
       @focus="focusExistingWindow"
       @retry="retryMount"
@@ -83,7 +83,14 @@ function teardown(): void {
 async function mountCard(): Promise<void> {
   teardown()
   const card = props.card
-  if (!card || !hostEl.value) {
+  if (!card) {
+    // 布局条目还在，但插件已经从目录里消失：占位提示，不把旧条目标成正常卡片
+    placeholder.value = 'failed'
+    failureMessage.value = '插件已卸载'
+    useFallback.value = false
+    return
+  }
+  if (!hostEl.value) {
     placeholder.value = null
     useFallback.value = true
     return

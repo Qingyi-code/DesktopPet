@@ -32,9 +32,11 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
+import { emit as emitEvent } from '@tauri-apps/api/event'
 import {
   installPlugin,
   listPlugins,
+  PLUGINS_CHANGED_EVENT,
   togglePlugin,
   uninstallPlugin,
 } from '../../services/plugin-admin'
@@ -60,9 +62,10 @@ async function reload(): Promise<void> {
 
 onMounted(reload)
 
-function toggle(plugin: InstalledPlugin): void {
-  emit('update', togglePlugin(props.settings, plugin.id, !plugin.enabled))
-  void reload()
+async function toggle(plugin: InstalledPlugin): Promise<void> {
+  await emit('update', togglePlugin(props.settings, plugin.id, !plugin.enabled))
+  await emitEvent(PLUGINS_CHANGED_EVENT)
+  await reload()
 }
 
 function reloadRuntime(plugin: InstalledPlugin): void {
@@ -74,11 +77,10 @@ async function remove(plugin: InstalledPlugin): Promise<void> {
   if (!window.confirm(`卸载插件「${plugin.name}」？它的数据会一起删除。`)) return
   try {
     await uninstallPlugin(plugin.id, {
-      onRemoved: (id) => {
-        emit('update', togglePlugin(props.settings, id, true))
-      },
+      onRemoved: (id) => emit('update', togglePlugin(props.settings, id, true)),
     })
     resetPluginActivation(plugin.id)
+    await emitEvent(PLUGINS_CHANGED_EVENT)
     await reload()
   } catch (err) {
     error.value = `卸载失败：${String(err)}`
@@ -89,6 +91,7 @@ async function install(): Promise<void> {
   try {
     const id = await installPlugin()
     error.value = `已安装 ${id}，重新加载后生效`
+    await emitEvent(PLUGINS_CHANGED_EVENT)
     await reload()
   } catch (err) {
     if (String(err).includes('已取消')) return

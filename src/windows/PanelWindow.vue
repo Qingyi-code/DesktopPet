@@ -131,6 +131,7 @@ import CardFrame from '../components/CardFrame.vue'
 import CardHost from '../components/CardHost.vue'
 import UndoBar from '../components/UndoBar.vue'
 import SettingsPage from './settings/SettingsPage.vue'
+import { SETTINGS_CHANGED_EVENT } from './settings/useSettings'
 import {
   GRID_COLS,
   GRID_MARGIN,
@@ -150,6 +151,7 @@ import { loadSettings } from '../services/settings'
 import type { Settings } from '../services/settings'
 import type { CardWindowRect } from '../services/layout'
 import { listen } from '@tauri-apps/api/event'
+import { PLUGINS_CHANGED_EVENT } from '../services/plugin-admin'
 import { loadPluginCatalog } from '../services/plugin-registry'
 import { NOTICE_EVENT } from '../services/plugin-notify'
 import { configurePluginRuntime, disposePluginRuntime } from '../services/plugin-runtime'
@@ -195,6 +197,7 @@ const notice = ref('')
 let unlistenNotice: (() => void) | null = null
 let unlistenOpenSettings: (() => void) | null = null
 let unlistenSettingsChanged: (() => void) | null = null
+let unlistenPluginsChanged: (() => void) | null = null
 let unlistenLayoutReset: (() => void) | null = null
 
 // 设置页住在面板窗口里，靠 hash 切换视图（§8.6）
@@ -278,8 +281,8 @@ function onLayoutReset(): void {
   void closeAllCardWindows()
 }
 
-onMounted(async () => {
-  // 先有卡片目录，才有播种与 w/h 解析的依据；顺序反了首启会播种出一张空布局
+/** 启动时与设置变更后走同一条路：卡片目录不能留在卸载前的状态 */
+async function refreshFromSettings(): Promise<void> {
   try {
     const settings = await loadSettings()
     applyPanelSettings(settings)
@@ -293,6 +296,11 @@ onMounted(async () => {
     console.error('加载插件目录失败', err)
     cards.value = []
   }
+}
+
+onMounted(async () => {
+  // 先有卡片目录，才有播种与 w/h 解析的依据；顺序反了首启会播种出一张空布局
+  await refreshFromSettings()
 
   try {
     const result = await loadLayout()
@@ -503,12 +511,18 @@ onMounted(() => {
     unlistenOpenSettings = off
   })
 
-  void listen('dp://settings-changed', () => {
+  void listen(SETTINGS_CHANGED_EVENT, () => {
     void loadSettings()
       .then(applyPanelSettings)
       .catch((err) => console.warn('[panel] 重新读取设置失败，保留当前卡片外观', err))
   }).then((off) => {
     unlistenSettingsChanged = off
+  })
+
+  void listen(PLUGINS_CHANGED_EVENT, () => {
+    void refreshFromSettings()
+  }).then((off) => {
+    unlistenPluginsChanged = off
   })
 
   void listen('dp://layout-reset', onLayoutReset).then((off) => {
@@ -529,6 +543,8 @@ onBeforeUnmount(() => {
   unlistenOpenSettings = null
   unlistenSettingsChanged?.()
   unlistenSettingsChanged = null
+  unlistenPluginsChanged?.()
+  unlistenPluginsChanged = null
   unlistenLayoutReset?.()
   unlistenLayoutReset = null
   // 应用真正退出时组件窗口一起销毁（§8.1）
