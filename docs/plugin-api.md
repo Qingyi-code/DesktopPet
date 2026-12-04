@@ -204,10 +204,10 @@ if (!ok) { /* 没送达 */ }
 | 方法 | 签名 | 语义 |
 | --- | --- | --- |
 | `getColor` | `(token: string) => string` | 读宿主 token 的实际色值。传 `'--dp-color-primary'` 或简写 `'primary'` 都行；拿不到返回空串 |
-| `scheme` | `() => 'light' \| 'dark'` | 当前明暗 |
-| `onChange` | `(cb: () => void) => () => void` | 明暗变化时触发，供 canvas 重绘；返回取消订阅 |
+| `scheme` | `() => 'light' \| 'dark'` | 当前生效的明暗（用户强制浅/深色时与系统无关） |
+| `onChange` | `(cb: () => void) => () => void` | 明暗或主题变化时触发，供 canvas 重绘；返回取消订阅 |
 
-`onChange` 只跟系统的明暗切换绑定，不会有"主题变体切换"的额外事件。
+`onChange` 在换主题、换明暗、以及"跟随系统"时系统切换这三个场景都会触发；同一套主题重复应用不会重复触发。回调里调 `getColor` 拿到的已经是新主题的色值。
 
 宿主当前提供的 token（`src/styles/tokens.css`，共 17 个）：
 

@@ -19,6 +19,7 @@ import { createEventBus } from '../services/events'
 import { createPetService } from '../services/pet-service'
 import { createNotifier } from '../services/plugin-notify'
 import { createCommandRegistry } from '../services/plugin-commands'
+import { readScheme, subscribeScheme } from '../theme/scheme'
 
 export interface CardContextHandle {
   ctx: CardContext
@@ -33,8 +34,13 @@ export interface CardContextHandle {
 const DARK_QUERY = '(prefers-color-scheme: dark)'
 
 function createThemeAccess(onDispose: (fn: () => void) => void): ThemeAccess {
-  const media = window.matchMedia(DARK_QUERY)
   const subscribers = new Set<() => void>()
+  // 懒创建：无 DOM 的环境里构造卡片上下文不该因为 matchMedia 抛错
+  let media: MediaQueryList | undefined
+  const systemDark = (): boolean => {
+    media ??= window.matchMedia(DARK_QUERY)
+    return media.matches
+  }
 
   const notify = (): void => {
     subscribers.forEach((cb) => {
@@ -46,9 +52,9 @@ function createThemeAccess(onDispose: (fn: () => void) => void): ThemeAccess {
     })
   }
 
-  media.addEventListener('change', notify)
+  const off = subscribeScheme(notify)
   onDispose(() => {
-    media.removeEventListener('change', notify)
+    off()
     subscribers.clear()
   })
 
@@ -60,7 +66,7 @@ function createThemeAccess(onDispose: (fn: () => void) => void): ThemeAccess {
       return value.trim()
     },
     scheme() {
-      return media.matches ? 'dark' : 'light'
+      return readScheme(systemDark)
     },
     onChange(cb) {
       subscribers.add(cb)
