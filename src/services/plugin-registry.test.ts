@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyDisabled, manifestToCards } from './plugin-registry'
+import { applyDisabled, loadPluginCatalog, manifestToCards } from './plugin-registry'
 import type { PluginManifest } from './plugin-registry'
 
 function manifest(overrides: Partial<PluginManifest> = {}): PluginManifest {
@@ -142,5 +142,13 @@ describe('manifestToCards', () => {
       })
     )
     expect(card.title).toBe('only-id')
+  })
+})
+
+describe('loadPluginCatalog', () => {
+  it('没有内置插件时，非 Tauri 环境只留告警不留卡片', async () => {
+    const catalog = await loadPluginCatalog()
+    expect(catalog.cards).toEqual([])
+    expect(catalog.warnings.length).toBeGreaterThan(0)
   })
 })
