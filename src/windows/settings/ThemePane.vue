@@ -49,6 +49,23 @@
     </section>
 
     <section class="section">
+      <div class="mode-row">
+        <span class="mode-label">明暗</span>
+        <label v-for="mode in MODES" :key="mode.id" class="choice">
+          <input
+            type="radio"
+            class="dp-radio"
+            name="color-mode"
+            :value="mode.id"
+            :checked="settings.general.colorMode === mode.id"
+            @change="setMode(mode.id)"
+          />
+          {{ mode.label }}
+        </label>
+      </div>
+    </section>
+
+    <section class="section">
       <div class="section-head">
         <h3 class="section-title">配色</h3>
         <div class="head-actions">
@@ -163,14 +180,23 @@ import { parseThemeFile } from '../../theme/compile'
 import { COLOR_TOKENS, SHAPE_TOKENS } from '../../theme/tokens'
 import type { SchemeName, ThemeFile } from '../../theme/types'
 import { exportThemeFile, importThemeFile } from '../../services/theme-admin'
-import type { Settings, SettingsPatch } from '../../services/settings'
+import type { ColorMode, Settings, SettingsPatch } from '../../services/settings'
 
-const props = defineProps<{ settings: Settings }>()
-const emit = defineEmits<{ update: [patch: SettingsPatch] }>()
+const props = defineProps<{
+  settings: Settings
+  /** 与 `useSettings().update` 同一个函数：只有 await 成功才敢提示"已保存" */
+  apply: (patch: SettingsPatch) => Promise<void>
+}>()
 
 const builtin = defaultThemeJson as unknown as ThemeFile
 
 const SCHEMES: Array<{ id: SchemeName; label: string }> = [
+  { id: 'light', label: '浅色' },
+  { id: 'dark', label: '深色' },
+]
+
+const MODES: Array<{ id: ColorMode; label: string }> = [
+  { id: 'system', label: '跟随系统' },
   { id: 'light', label: '浅色' },
   { id: 'dark', label: '深色' },
 ]
@@ -264,11 +290,31 @@ function keyOf(token: string): string {
   return `${editScheme.value}:${token}`
 }
 
-function pick(theme: ThemeFile): void {
+/** 写设置是异步落盘的：成功才提示，失败把原因留在页内（useSettings 已回滚界面）。 */
+async function commit(patch: SettingsPatch, success?: string): Promise<boolean> {
+  try {
+    await props.apply(patch)
+    if (success) notice.value = success
+    return true
+  } catch (err) {
+    notice.value = `保存失败：${err instanceof Error ? err.message : String(err)}`
+    return false
+  }
+}
+
+async function pick(theme: ThemeFile): Promise<void> {
   if (theme.id === general.value.themeId) return
   if (general.value.themeDirty && !window.confirm('当前修改未保存，继续会覆盖')) return
-  emit('update', { general: applyTheme(general.value, theme.id, builtin) })
-  notice.value = `已切换到「${theme.name}」`
+  const ok = await commit(
+    { general: applyTheme(general.value, theme.id, builtin) },
+    `已切换到「${theme.name}」`
+  )
+  if (ok) saveOpen.value = false
+}
+
+function setMode(mode: ColorMode): void {
+  if (mode === general.value.colorMode) return
+  void commit({ general: { colorMode: mode } })
 }
 
 function commitColor(token: string, event: Event): void {
@@ -279,7 +325,7 @@ function commitColor(token: string, event: Event): void {
   }
   delete invalid[keyOf(token)]
   if (value === colorOf(token)) return
-  emit('update', {
+  void commit({
     general: updateToken(general.value, editScheme.value, token, value, builtin),
   })
 }
@@ -293,22 +339,22 @@ function commitShape(token: string, event: Event): void {
   }
   delete invalid[keyOf(token)]
   if (value === shapeOf(token)) return
-  emit('update', {
+  void commit({
     general: updateToken(general.value, editScheme.value, token, value, builtin),
   })
 }
 
 function resetOne(token: string): void {
   delete invalid[keyOf(token)]
-  emit('update', {
+  void commit({
     general: resetToken(general.value, editScheme.value, token, builtin),
   })
 }
 
-function resetEverything(): void {
+async function resetEverything(): Promise<void> {
   for (const key of Object.keys(invalid)) delete invalid[key]
-  emit('update', { general: resetAll(general.value) })
-  notice.value = '已恢复默认配色'
+  const ok = await commit({ general: resetAll(general.value) }, '已恢复默认配色')
+  if (ok) saveOpen.value = false
 }
 
 function startSave(): void {
@@ -318,15 +364,14 @@ function startSave(): void {
   saveOpen.value = true
 }
 
-function confirmSave(): void {
+async function confirmSave(): Promise<void> {
   const saved = saveCurrent(general.value, saveName.value, builtin)
   if (saved.error) {
     saveError.value = saved.error
     return
   }
-  emit('update', { general: saved.general })
-  saveOpen.value = false
-  notice.value = '已保存到主题库'
+  const ok = await commit({ general: saved.general }, '已保存到主题库')
+  if (ok) saveOpen.value = false
 }
 
 async function importFile(): Promise<void> {
@@ -356,8 +401,11 @@ async function importFile(): Promise<void> {
       }
     }
 
-    emit('update', { general: importTheme(general.value, parsed.theme, builtin) })
-    notice.value = `已导入「${parsed.theme.name}」`
+    const ok = await commit(
+      { general: importTheme(general.value, parsed.theme, builtin) },
+      `已导入「${parsed.theme.name}」`
+    )
+    if (ok) saveOpen.value = false
   } catch (err) {
     notice.value = err instanceof Error ? err.message : String(err)
   }
@@ -391,12 +439,15 @@ async function exportTheme(theme: ThemeFile): Promise<void> {
   }
 }
 
-function removeTheme(theme: ThemeFile): void {
+async function removeTheme(theme: ThemeFile): Promise<void> {
   closeMenu()
   if (theme.id === 'default') return
   if (!window.confirm(`删除主题「${theme.name}」？当前配色会保留。`)) return
-  emit('update', { general: deleteTheme(general.value, theme.id) })
-  notice.value = `已删除「${theme.name}」，配色已保留`
+  const ok = await commit(
+    { general: deleteTheme(general.value, theme.id) },
+    `已删除「${theme.name}」，配色已保留`
+  )
+  if (ok) saveOpen.value = false
 }
 
 onUnmounted(() => {
@@ -424,6 +475,23 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.mode-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mode-label {
+  opacity: 0.7;
+}
+
+.choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
 }
 
 .section-head {

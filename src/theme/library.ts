@@ -16,23 +16,41 @@ function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function isTheme(value: unknown): value is ThemeFile {
+  return isRecord(value) && typeof value.id === 'string' && isRecord(value.schemes)
+}
+
 export function findEntry(general: General, id: string): ThemeFile | undefined {
+  if (!Array.isArray(general.themes)) return undefined
   return general.themes.find((theme) => theme.id === id)
 }
 
 /** 当前编辑的底稿：没改过就是内置主题（深拷贝，调用方随便改）。 */
 export function currentOf(general: General, builtin: ThemeFile): ThemeFile {
-  return clone(general.currentTheme ?? builtin)
+  const candidate: unknown = general.currentTheme
+  if (!isTheme(candidate)) {
+    if (candidate !== null && candidate !== undefined) {
+      console.warn('[theme] 当前主题快照结构损坏，已回落默认')
+    }
+    return clone(builtin)
+  }
+  return clone(candidate)
 }
 
 /** 默认主题整份打底，再用条目覆盖——只写几个色的主题也不会露出半边透明界面。 */
 export function effectiveOf(entry: ThemeFile, builtin: ThemeFile): ThemeFile {
   const schemes = {} as ThemeFile['schemes']
   for (const scheme of SCHEMES) {
+    const own = entry.schemes?.[scheme]
+    const colors = isRecord(own) && isRecord(own.colors) ? own.colors : {}
     schemes[scheme] = {
       colors: {
         ...builtin.schemes[scheme].colors,
-        ...(entry.schemes[scheme]?.colors ?? {}),
+        ...(colors as Record<string, string>),
       },
     }
   }
@@ -126,7 +144,9 @@ export function saveCurrent(
   )
   if (taken || trimmed === builtin.name) return { general, error: `已有同名主题：${trimmed}` }
 
-  const replacing = general.themeId !== BUILTIN_ID ? findEntry(general, general.themeId) : undefined
+  // 来源是默认、或快照丢了（损坏设置），都只能新建：拿内置快照去覆盖库条目会丢数据
+  const fromDefault = general.themeId === BUILTIN_ID || general.currentTheme === null
+  const replacing = fromDefault ? undefined : findEntry(general, general.themeId)
   const id = replacing ? replacing.id : nextCustomId(general.themes)
   const snapshot: ThemeFile = { ...currentOf(general, builtin), id, name: trimmed }
   const themes = replacing

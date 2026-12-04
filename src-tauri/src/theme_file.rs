@@ -31,6 +31,19 @@ pub fn json_file_name(name: &str) -> String {
     }
 }
 
+/// 先看 metadata 再读内容：误选几百 MB 的文件时不该先把整个文件读进内存再拒绝。
+/// 读完再按实际字节数查一次，挡住两次调用之间文件变大的情况。
+pub fn read_theme_text(path: &std::path::Path) -> Result<String, String> {
+    let len = fs::metadata(path)
+        .map_err(|err| format!("读取主题文件失败：{err}"))?
+        .len();
+    check_size(len as usize)?;
+
+    let bytes = fs::read(path).map_err(|err| format!("读取主题文件失败：{err}"))?;
+    check_size(bytes.len())?;
+    String::from_utf8(bytes).map_err(|_| "主题文件不是 UTF-8 文本".to_string())
+}
+
 /// 必须异步：`blocking_pick_file` 会一直占着调用线程，放在主线程上会和 macOS 的
 /// run loop 互锁，点一下"导入"整个应用就不动了。
 #[tauri::command(async)]
@@ -47,10 +60,7 @@ pub fn theme_import(app: tauri::AppHandle) -> Result<Option<PickedTheme>, String
     };
 
     let path = file.into_path().map_err(|err| err.to_string())?;
-    let bytes = fs::read(&path).map_err(|err| format!("读取主题文件失败：{err}"))?;
-    check_size(bytes.len())?;
-    let contents =
-        String::from_utf8(bytes).map_err(|_| "主题文件不是 UTF-8 文本".to_string())?;
+    let contents = read_theme_text(&path)?;
     let name = path
         .file_name()
         .map(|name| name.to_string_lossy().into_owned())
@@ -99,6 +109,35 @@ mod tests {
     fn export_name_gets_json_suffix_once() {
         assert_eq!(json_file_name("午夜"), "午夜.json");
         assert_eq!(json_file_name("a.json"), "a.json");
+    }
+
+    fn temp_file(tag: &str, bytes: &[u8]) -> std::path::PathBuf {
+        let path = std::env::temp_dir().join(format!(
+            "dp-theme-{}-{tag}.json",
+            std::process::id()
+        ));
+        fs::write(&path, bytes).unwrap();
+        path
+    }
+
+    #[test]
+    fn oversized_file_is_rejected_before_decoding() {
+        let path = temp_file("big", &vec![b'{'; MAX_THEME_BYTES as usize + 1]);
+        let err = read_theme_text(&path).unwrap_err();
+        let _ = fs::remove_file(&path);
+        assert!(err.contains("256 KB"), "{err}");
+
+        let path = temp_file("small", br#"{"id":"x"}"#);
+        assert_eq!(read_theme_text(&path).unwrap(), r#"{"id":"x"}"#);
+        let _ = fs::remove_file(&path);
+    }
+
+    #[test]
+    fn non_utf8_file_is_rejected() {
+        let path = temp_file("bad-utf8", &[0xff, 0xfe]);
+        let err = read_theme_text(&path).unwrap_err();
+        let _ = fs::remove_file(&path);
+        assert!(err.contains("UTF-8"), "{err}");
     }
 
     #[test]

@@ -99,7 +99,16 @@ export function mergeSettings(raw: unknown): Settings {
     }
   }
   if (!isRecord(parsed)) return structuredClone(DEFAULT_SETTINGS)
-  return mergeRecord(parsed, DEFAULT_SETTINGS as unknown as Record<string, unknown>) as unknown as Settings
+  const merged = mergeRecord(parsed, DEFAULT_SETTINGS as unknown as Record<string, unknown>)
+  // 手工改过 / 旧版本写坏的 settings.json 可能把 general 弄成非对象：
+  // 主题库只接受数组、当前快照只接受对象，否则设置页读主题时直接崩。
+  if (!isRecord(merged.general)) merged.general = structuredClone(DEFAULT_SETTINGS.general)
+  const general = merged.general as Record<string, unknown>
+  general.themes = Array.isArray(general.themes)
+    ? general.themes.filter((theme) => isRecord(theme) && typeof theme.id === 'string')
+    : []
+  if (!isRecord(general.currentTheme)) general.currentTheme = null
+  return merged as unknown as Settings
 }
 
 export async function loadSettings(invokeFn: Invoker = invoke as Invoker): Promise<Settings> {

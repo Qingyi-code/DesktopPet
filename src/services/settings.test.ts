@@ -33,6 +33,16 @@ describe('mergeSettings', () => {
     expect(merged.general.currentTheme).toBeNull()
     expect(merged.general.themeDirty).toBe(false)
   })
+
+  it('损坏的主题字段被纠正成空库与默认快照', () => {
+    const merged = mergeSettings({ general: { themes: 'oops', currentTheme: 42 } })
+    expect(merged.general.themes).toEqual([])
+    expect(merged.general.currentTheme).toBeNull()
+
+    const brokenGeneral = mergeSettings({ general: 'oops' })
+    expect(brokenGeneral.general.themes).toEqual([])
+    expect(brokenGeneral.general.themeId).toBe('default')
+  })
 })
 
 describe('loadSettings / saveSettings', () => {

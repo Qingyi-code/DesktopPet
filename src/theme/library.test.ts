@@ -5,6 +5,7 @@ import {
   applyTheme,
   currentOf,
   deleteTheme,
+  effectiveOf,
   exportOf,
   resetToken,
   saveCurrent,
@@ -129,5 +130,34 @@ describe('主题库', () => {
     const saved = saveCurrent(edited, 'A', builtin)
     expect(saved.error).toBeUndefined()
     expect(saved.general.themes[0].schemes.light.colors.surface).toBe('#000')
+  })
+
+  it('损坏的当前快照回落默认主题', () => {
+    const general = {
+      ...withThemes([]),
+      currentTheme: { id: 'x' } as unknown as ThemeFile,
+    }
+    expect(currentOf(general, builtin)).toEqual(builtin)
+  })
+
+  it('条目缺 scheme 或缺 schemes 时用内置主题补全', () => {
+    const half = { $version: 1, id: 'half', name: '半', schemes: {} } as ThemeFile
+    expect(effectiveOf(half, builtin).schemes.light.colors).toEqual(builtin.schemes.light.colors)
+    expect(effectiveOf(half, builtin).schemes.dark.colors).toEqual(builtin.schemes.dark.colors)
+
+    const broken = { $version: 1, id: 'broken', name: 'B' } as unknown as ThemeFile
+    expect(effectiveOf(broken, builtin).schemes.light.colors).toEqual(builtin.schemes.light.colors)
+  })
+
+  it('来源指向库条目但快照丢失时保存新建而不是覆盖', () => {
+    const saved = saveCurrent(
+      updateToken(withThemes([]), 'light', 'surface', '#000', builtin),
+      'A',
+      builtin
+    ).general
+    const lost = { ...saved, currentTheme: null }
+    const next = saveCurrent(lost, 'B', builtin)
+    expect(next.general.themes.map((theme) => theme.id)).toEqual(['custom-1', 'custom-2'])
+    expect(next.general.themeId).toBe('custom-2')
   })
 })

@@ -25,7 +25,7 @@
       <section class="settings-pane" :data-testid="`settings-pane-${active}`">
         <h2 class="pane-title">{{ activeLabel }}</h2>
         <GeneralPane v-if="active === 'general'" :settings="settings" @update="update" />
-        <ThemePane v-else-if="active === 'theme'" :settings="settings" @update="update" />
+        <ThemePane v-else-if="active === 'theme'" :settings="settings" :apply="update" />
         <PetPane v-else-if="active === 'pet'" :settings="settings" @update="update" />
         <PanelPane v-else-if="active === 'panel'" :settings="settings" @update="update" />
         <PluginsPane v-else-if="active === 'plugins'" :settings="settings" @update="update" />
