@@ -1,5 +1,8 @@
 <template>
   <div class="panel-root">
+    <SettingsPage v-if="route === 'settings'" @back="go('panel')" />
+
+    <template v-else>
     <header class="panel-header" data-tauri-drag-region>
       <span class="panel-title" data-tauri-drag-region>
         {{ editing ? '编辑布局 · 完成' : 'DesktopPet' }}
@@ -22,7 +25,14 @@
         >
           {{ editing ? '完成' : '✎' }}
         </button>
-        <button class="icon-btn" aria-label="设置" data-testid="open-settings">⚙</button>
+        <button
+          class="icon-btn"
+          aria-label="设置"
+          data-testid="open-settings"
+          @click="go('settings')"
+        >
+          ⚙
+        </button>
         <button class="icon-btn" aria-label="关闭" @click="hide">×</button>
       </div>
     </header>
@@ -108,6 +118,7 @@
     />
 
     <UndoBar :visible="undoVisible" message="已删除" @undo="undoDelete" />
+    </template>
   </div>
 </template>
 
@@ -119,6 +130,7 @@ import AddCardDrawer from '../components/AddCardDrawer.vue'
 import CardFrame from '../components/CardFrame.vue'
 import CardHost from '../components/CardHost.vue'
 import UndoBar from '../components/UndoBar.vue'
+import SettingsPage from './settings/SettingsPage.vue'
 import {
   GRID_COLS,
   GRID_MARGIN,
@@ -131,6 +143,8 @@ import type { CardSpec, RenderItem, StoredItem } from '../lib/grid'
 import { shouldIgnoreKeyTarget } from '../lib/keyboard'
 import { applyUndo, beginRemove, findFirstFit, seedItems, toGridRects } from '../lib/layout-ops'
 import type { UndoState } from '../lib/layout-ops'
+import { parseRoute, toHash } from '../lib/route'
+import type { Route } from '../lib/route'
 import { loadLayout, pruneWindows, saveLayout } from '../services/layout'
 import type { CardWindowRect } from '../services/layout'
 import { listen } from '@tauri-apps/api/event'
@@ -177,6 +191,19 @@ const selectedId = ref<string | null>(null)
 const drawerOpen = ref(false)
 const notice = ref('')
 let unlistenNotice: (() => void) | null = null
+let unlistenSettings: (() => void) | null = null
+
+// 设置页住在面板窗口里，靠 hash 切换视图（§8.6）
+const route = ref<Route>(parseRoute(location.hash))
+
+function go(next: Route): void {
+  route.value = next
+  if (location.hash !== toHash(next)) location.hash = toHash(next)
+}
+
+function onHashChange(): void {
+  route.value = parseRoute(location.hash)
+}
 const newId = ref<string | null>(null)
 let newTimer: number | null = null
 
@@ -433,22 +460,34 @@ onMounted(() => {
     expandedIds.value = next
   })
 
+  window.addEventListener('hashchange', onHashChange)
+
   // 系统通知发不出去时插件服务的降级出口（§8.5 notify）
   void listen<{ message: string }>(NOTICE_EVENT, (event) => {
     notice.value = event.payload.message
   }).then((off) => {
     unlistenNotice = off
   })
+
+  // 托盘"设置"：Rust 先把面板叫出来，再发这条事件
+  void listen('dp://open-settings', () => {
+    go('settings')
+  }).then((off) => {
+    unlistenSettings = off
+  })
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeyDown)
+  window.removeEventListener('hashchange', onHashChange)
   unsubscribeWindows?.()
   unsubscribeWindows = null
   if (undoTimer !== null) window.clearTimeout(undoTimer)
   if (newTimer !== null) window.clearTimeout(newTimer)
   unlistenNotice?.()
   unlistenNotice = null
+  unlistenSettings?.()
+  unlistenSettings = null
   // 应用真正退出时组件窗口一起销毁（§8.1）
   void closeAllCardWindows()
   // 面板卸载 = 插件全部卸载的时机（§8.4.2 第 6 条），blob URL 在这里回收
