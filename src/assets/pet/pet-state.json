@@ -1,0 +1,52 @@
+{
+  "initial": "idle",
+  "states": {
+    "idle": {
+      "clip": "idle",
+      "loop": true,
+      "priority": 0,
+      "interruptible": true
+    },
+    "idle_b": {
+      "clip": "idle_b",
+      "loop": true,
+      "priority": 0,
+      "interruptible": true
+    },
+    "happy": {
+      "clip": "happy",
+      "loop": false,
+      "priority": 2,
+      "next": "idle",
+      "interruptible": true,
+      "durationMs": 1200
+    },
+    "drag": {
+      "clip": "drag",
+      "loop": true,
+      "priority": 3,
+      "interruptible": false
+    },
+    "click": {
+      "clip": "click",
+      "loop": false,
+      "priority": 2,
+      "next": "idle",
+      "interruptible": false,
+      "durationMs": 900
+    }
+  },
+  "rules": [
+    { "from": "idle", "trigger": "click", "to": "click" },
+    { "from": "idle_b", "trigger": "click", "to": "click" },
+    { "from": "idle", "trigger": "drag_start", "to": "drag" },
+    { "from": "idle_b", "trigger": "drag_start", "to": "drag" },
+    { "from": "drag", "trigger": "drag_end", "to": "idle" },
+    { "from": "idle", "trigger": "panel_open", "to": "happy" },
+    { "from": "idle_b", "trigger": "panel_open", "to": "happy" }
+  ],
+  "idleRotate": {
+    "everyMs": [8000, 15000],
+    "sequence": ["idle", "idle_b"]
+  }
+}
