@@ -1,0 +1,21 @@
+{
+  "id": "com.desktoppet.notes",
+  "name": "随手记",
+  "version": "0.1.0",
+  "main": "index.js",
+  "contributes": {
+    "cards": [
+      {
+        "id": "note",
+        "title": "随手记",
+        "defaultSize": "medium",
+        "sizes": [
+          { "id": "small", "w": 2, "h": 2, "label": "小" },
+          { "id": "medium", "w": 2, "h": 3, "label": "中" },
+          { "id": "large", "w": 3, "h": 3, "label": "大" }
+        ],
+        "window": { "defaultWidth": 520, "defaultHeight": 420, "minWidth": 320, "minHeight": 260 }
+      }
+    ]
+  }
+}
