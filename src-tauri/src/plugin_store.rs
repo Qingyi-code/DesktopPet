@@ -21,6 +21,8 @@ pub enum Scope {
 pub enum StoreError {
     QuotaExceeded { key: String, limit: usize },
     Io(String),
+    /// 插件已卸载：迟到的写入不能再把刚删掉的数据目录建回来
+    Gone,
 }
 
 impl std::fmt::Display for StoreError {
@@ -30,6 +32,7 @@ impl std::fmt::Display for StoreError {
                 write!(f, "QUOTA_EXCEEDED: key {} 超过 {} 字节", key, limit)
             }
             StoreError::Io(message) => write!(f, "IO: {message}"),
+            StoreError::Gone => write!(f, "GONE: 插件已卸载"),
         }
     }
 }
@@ -220,7 +223,7 @@ pub fn should_flush(ms_since_last_set: u128, ms_since_first_dirty: u128) -> bool
     ms_since_last_set >= DEBOUNCE_MS || ms_since_first_dirty >= MAX_WAIT_MS
 }
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tauri::{Manager, State};
@@ -235,6 +238,8 @@ struct Managed {
 pub struct PluginManager {
     root: PathBuf,
     entries: Mutex<HashMap<String, Arc<Mutex<Managed>>>>,
+    /// 卸载过、还没重新装上的插件：迟到的写入一律拒绝，否则会把删掉的数据目录写回来
+    gone: Mutex<HashSet<String>>,
 }
 
 fn scope_of(instance_id: Option<&str>) -> Scope {
@@ -249,7 +254,12 @@ impl PluginManager {
         Self {
             root,
             entries: Mutex::new(HashMap::new()),
+            gone: Mutex::new(HashSet::new()),
         }
+    }
+
+    fn is_gone(&self, plugin_id: &str) -> bool {
+        self.gone.lock().unwrap().contains(plugin_id)
     }
 
     fn entry(&self, plugin_id: &str) -> Arc<Mutex<Managed>> {
@@ -280,6 +290,9 @@ impl PluginManager {
         key: &str,
         value: Option<Value>,
     ) -> Result<(), StoreError> {
+        if self.is_gone(plugin_id) {
+            return Err(StoreError::Gone);
+        }
         let entry = self.entry(plugin_id);
         let mut managed = entry.lock().unwrap();
         managed.store.set(&scope_of(instance_id), key, value)?;
@@ -298,6 +311,9 @@ impl PluginManager {
     }
 
     pub fn clear(&self, plugin_id: &str, instance_id: Option<&str>) {
+        if self.is_gone(plugin_id) {
+            return;
+        }
         let entry = self.entry(plugin_id);
         let mut managed = entry.lock().unwrap();
         managed.store.clear(&scope_of(instance_id));
@@ -320,8 +336,15 @@ impl PluginManager {
 
     /// 卸载插件时把内存里的那份丢掉：不摘掉缓存，后台 flusher 会把刚删的数据目录重建出来，
     /// 重装后读到的还是旧的。这里不落盘——目录随后就要删。
+    /// 同时记下"已卸载"：还在跑的卡片窗口直到被销毁前都可能写一次，那些写入必须失败。
     pub fn forget(&self, plugin_id: &str) {
         self.entries.lock().unwrap().remove(plugin_id);
+        self.gone.lock().unwrap().insert(plugin_id.to_string());
+    }
+
+    /// 插件重新装上，解除上面的封锁
+    pub fn admit(&self, plugin_id: &str) {
+        self.gone.lock().unwrap().remove(plugin_id);
     }
 
     pub fn flush_all(&self) {
@@ -588,5 +611,28 @@ mod tests {
         manager.tick();
         manager.flush_all();
         assert!(!root.join("p").exists());
+    }
+
+    #[test]
+    fn writes_after_uninstall_are_rejected_until_admitted() {
+        let root = temp_path().parent().unwrap().to_path_buf();
+        let manager = PluginManager::new(root.clone());
+        manager.set("p", Some("i1"), "k", Some(Value::from(1))).unwrap();
+        manager.flush("p");
+
+        // 卸载：摘缓存 + 删目录，此后迟到的写入不能把目录建回来
+        manager.forget("p");
+        fs::remove_dir_all(root.join("p")).unwrap();
+        assert!(manager.set("p", Some("i1"), "k", Some(Value::from(2))).is_err());
+        manager.tick();
+        manager.flush_all();
+        assert!(!root.join("p").exists());
+
+        // 重新装上：放行
+        manager.admit("p");
+        manager.set("p", Some("i1"), "k", Some(Value::from(3))).unwrap();
+        manager.flush("p");
+        assert!(root.join("p/data.json").exists());
+        let _ = fs::remove_dir_all(&root);
     }
 }

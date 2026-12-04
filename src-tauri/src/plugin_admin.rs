@@ -141,7 +141,13 @@ pub fn plugin_install(app: tauri::AppHandle) -> Result<InstallOutcome, String> {
     let picked: PathBuf = folder.into_path().map_err(|err| err.to_string())?;
     let root = app.path().app_data_dir().map_err(|err| err.to_string())?;
     let staging = root.join("plugin-staging");
-    install_from(&picked, &crate::plugins::plugins_root(&root), &staging)
+    let outcome = install_from(&picked, &crate::plugins::plugins_root(&root), &staging)?;
+
+    // 重新装上了：解除卸载时的写入封锁
+    if let Some(manager) = app.try_state::<crate::plugin_store::PluginManager>() {
+        manager.admit(&outcome.id);
+    }
+    Ok(outcome)
 }
 
 #[cfg(test)]
