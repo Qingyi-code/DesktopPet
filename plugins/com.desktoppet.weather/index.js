@@ -68,6 +68,15 @@ export function describeWeather(code) {
   return WEATHER_CODES[code] ?? { label: '未知', glyph: '?' }
 }
 
+/**
+ * 两种状态各块是否可见。用显式开关而不是 `hidden` 属性：这几块自己写了
+ * `display: flex`，作者样式会盖掉浏览器给 `[hidden]` 的 `display: none`。
+ */
+export function visibleBlocks(state) {
+  if (state === 'form') return { head: false, form: true, main: false, meta: false }
+  return { head: true, form: false, main: true, meta: true }
+}
+
 export function formatTemperature(celsius) {
   // -0 的字符串形式是 "0"，这里再兜一层，避免出现 "-0°"
   const rounded = Math.round(celsius)
@@ -108,11 +117,15 @@ const weatherCard = {
     head.className = 'wx-head'
     const cityText = document.createElement('span')
     cityText.className = 'wx-city'
+    const editBtn = document.createElement('button')
+    editBtn.type = 'button'
+    editBtn.className = 'wx-btn'
+    editBtn.textContent = '改城市'
     const refreshBtn = document.createElement('button')
     refreshBtn.type = 'button'
     refreshBtn.className = 'wx-btn'
     refreshBtn.textContent = '刷新'
-    head.append(cityText, refreshBtn)
+    head.append(cityText, editBtn, refreshBtn)
 
     const form = document.createElement('div')
     form.className = 'wx-form'
@@ -158,19 +171,21 @@ const weatherCard = {
       submitBtn.disabled = value
     }
 
+    const applyBlocks = (state) => {
+      const visible = visibleBlocks(state)
+      head.style.display = visible.head ? '' : 'none'
+      form.style.display = visible.form ? '' : 'none'
+      main.style.display = visible.main ? '' : 'none'
+      meta.style.display = visible.meta ? '' : 'none'
+    }
+
     const showForm = (message) => {
-      head.hidden = true
-      form.hidden = false
-      main.hidden = true
-      meta.hidden = true
+      applyBlocks('form')
       foot.textContent = message ?? ''
     }
 
     const showBody = (message) => {
-      head.hidden = false
-      form.hidden = true
-      main.hidden = false
-      meta.hidden = false
+      applyBlocks('body')
       foot.textContent = message ?? ''
     }
 
@@ -214,6 +229,7 @@ const weatherCard = {
         const current = data.current ?? {}
         const daily = data.daily ?? {}
         const snapshot = {
+          cityName: city.name,
           temperature: current.temperature_2m,
           code: current.weather_code,
           humidity: current.relative_humidity_2m,
@@ -231,7 +247,7 @@ const weatherCard = {
       } catch (err) {
         if (disposed) return
         ctx.log.warn('取天气失败', err)
-        if (last) paint(last, '更新失败')
+        if (last && last.cityName === city.name) paint(last, '更新失败')
         else showBody('取不到天气，检查网络后重试')
       } finally {
         if (!disposed) setBusy(false)
@@ -256,6 +272,8 @@ const weatherCard = {
           latitude: hit.latitude,
           longitude: hit.longitude,
         }
+        // 先落城市名：接下来的预报请求要是失败，卡片上也得知道问的是哪个城市
+        cityText.textContent = city.name
         ctx.services.storage
           .set('city', city)
           .catch((err) => ctx.log.warn('保存城市失败', err))
@@ -276,11 +294,17 @@ const weatherCard = {
     const onSubmit = () => {
       void submitCity()
     }
+    const onEditCity = () => {
+      input.value = city ? city.name : ''
+      showForm('')
+      input.focus()
+    }
     const onKeyDown = (event) => {
       if (event.key === 'Enter') void submitCity()
     }
 
     refreshBtn.addEventListener('click', onRefresh)
+    editBtn.addEventListener('click', onEditCity)
     submitBtn.addEventListener('click', onSubmit)
     input.addEventListener('keydown', onKeyDown)
 
@@ -291,7 +315,8 @@ const weatherCard = {
       if (savedLast && typeof savedLast.temperature === 'number') last = savedLast
       if (savedCity && typeof savedCity.latitude === 'number') {
         city = savedCity
-        if (last) paint(last, '更新于 ' + clockLabel(last.at))
+        if (last && last.cityName === city.name) paint(last)
+        else cityText.textContent = city.name
         await refresh()
       } else {
         showForm(last ? '' : '先填一个城市')
@@ -308,6 +333,7 @@ const weatherCard = {
       window.clearInterval(timer)
       if (inflight) inflight.abort()
       refreshBtn.removeEventListener('click', onRefresh)
+      editBtn.removeEventListener('click', onEditCity)
       submitBtn.removeEventListener('click', onSubmit)
       input.removeEventListener('keydown', onKeyDown)
     }

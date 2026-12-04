@@ -4,6 +4,7 @@ import {
   buildGeocodeUrl,
   describeWeather,
   formatTemperature,
+  visibleBlocks,
 } from '../../plugins/com.desktoppet.weather/index.js'
 
 describe('天气插件', () => {
@@ -31,5 +32,10 @@ describe('天气插件', () => {
         '&current=temperature_2m,weather_code,relative_humidity_2m,wind_speed_10m' +
         '&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1'
     )
+  })
+
+  it('表单态只留输入，数据态只留天气内容', () => {
+    expect(visibleBlocks('form')).toEqual({ head: false, form: true, main: false, meta: false })
+    expect(visibleBlocks('body')).toEqual({ head: true, form: false, main: true, meta: true })
   })
 })
