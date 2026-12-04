@@ -11,6 +11,13 @@ const docs = import.meta.glob('../../docs/*.md', {
 /** 只要 key，不执行模块：src/main.ts 之类被 eager 导入会真的跑起来 */
 const repoFiles = import.meta.glob('../../{src,plugins,docs,examples}/**/*')
 
+/** 相对说明符会被 Vite 规范化（`../../src/lib/x` → `../lib/x`），统一成绝对 URL 再比 */
+function hrefOf(relativePath: string): string {
+  return new URL(relativePath, import.meta.url).href
+}
+
+const repoHrefs = new Set(Object.keys(repoFiles).map(hrefOf))
+
 const manifests = import.meta.glob('../../plugins/*/manifest.json', {
   eager: true,
   import: 'default',
@@ -57,14 +64,13 @@ describe('插件文档必须与代码一致', () => {
   })
 
   it('引用的仓库内文件路径都存在', () => {
-    const keys = Object.keys(repoFiles)
     const missing: string[] = []
     for (const [path, text] of Object.entries(docs)) {
       for (const m of text.matchAll(/`((?:src|plugins|docs|examples)\/[A-Za-z0-9_./-]+)`/g)) {
-        const target = `../../${m[1]}`
+        const href = hrefOf(`../../${m[1]}`)
         const exists = m[1].endsWith('/')
-          ? keys.some((key) => key.startsWith(target))
-          : target in repoFiles
+          ? [...repoHrefs].some((file) => file.startsWith(href))
+          : repoHrefs.has(href)
         if (!exists) missing.push(`${path}: ${m[1]}`)
       }
     }
