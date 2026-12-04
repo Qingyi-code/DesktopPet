@@ -2,6 +2,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 /// 前缀比较不能只看 `starts_with` 字符串：`/a/plugins-other` 也以 `/a/plugins` 开头
+#[allow(dead_code)] // 目录边界判定的契约，当前由 admin_path_guard 直接检查 Component
 pub fn is_inside(parent: &Path, child: &Path) -> bool {
     child != parent && child.starts_with(parent)
 }

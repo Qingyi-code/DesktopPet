@@ -15,12 +15,25 @@
 import { onBeforeUnmount, ref } from 'vue'
 import idleUrl from '../assets/pet/idle.svg'
 import { invoke } from '@tauri-apps/api/core'
-import { listen } from '@tauri-apps/api/event'
-import { currentMonitor, getCurrentWindow, PhysicalPosition } from '@tauri-apps/api/window'
+import { emitTo, listen } from '@tauri-apps/api/event'
+import {
+  currentMonitor,
+  getCurrentWindow,
+  PhysicalPosition,
+  PhysicalSize,
+} from '@tauri-apps/api/window'
 import { WebviewWindow } from '@tauri-apps/api/webviewWindow'
 import { GestureTracker } from '../lib/gesture-tracker'
+import { petWindowSize } from '../lib/pet-settings'
 import { placePanelBeside, resolvePanelSize } from '../lib/placement'
-import { PET_PLAY_EVENT, PET_SAY_EVENT } from '../services/pet-service'
+import {
+  CLICK_THROUGH_QUERY_EVENT,
+  CLICK_THROUGH_SUPPORT_EVENT,
+  PET_PLAY_EVENT,
+  PET_SAY_EVENT,
+} from '../services/pet-service'
+import { loadSettings } from '../services/settings'
+import type { Settings } from '../services/settings'
 
 const tracker = new GestureTracker()
 
@@ -51,15 +64,52 @@ listen<{ state: string }>(PET_PLAY_EVENT, (event) => {
   .then((off) => unlisteners.push(off))
   .catch((err) => console.error('[pet] 监听 pet-play 失败', err))
 
-// 仅为 spike 验证而存在：M7 之前要么接进设置项，要么整段删除。
-// 监听器不清理——宠物窗口与进程同生命周期。不要在卡片代码里照抄这个模式。
-let clickThrough = false
-window.addEventListener('keydown', async (e) => {
-  if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 't') {
-    clickThrough = !clickThrough
-    await invoke('set_pet_click_through', { enabled: clickThrough })
+let clickThroughSupported = true
+
+/** 缩放只改窗口尺寸；CSS 变量留给动画状态机读，不再叠一层 transform 造成二次放大 */
+async function applySettings(settings: Settings): Promise<void> {
+  const side = petWindowSize(settings.pet.scale)
+  document.getElementById('app')?.style.setProperty('--dp-pet-scale', String(settings.pet.scale))
+
+  const win = getCurrentWindow()
+  await win
+    .setSize(new PhysicalSize(side, side))
+    .catch((err) => console.warn('[pet] 设置缩放失败', err))
+  await win
+    .setAlwaysOnTop(settings.pet.alwaysOnTop)
+    .catch((err) => console.warn('[pet] 设置置顶失败', err))
+
+  try {
+    await invoke('set_pet_click_through', { enabled: settings.pet.clickThrough })
+    clickThroughSupported = true
+  } catch (err) {
+    clickThroughSupported = false
+    console.warn('[pet] 当前平台不支持点击穿透', err)
   }
+  await emitTo('panel', CLICK_THROUGH_SUPPORT_EVENT, { supported: clickThroughSupported }).catch(
+    () => undefined
+  )
+}
+
+function loadAndApply(): Promise<void> {
+  return loadSettings()
+    .then(applySettings)
+    .catch((err) => console.warn('[pet] 读取设置失败，沿用当前外观', err))
+}
+
+void loadAndApply()
+
+void listen('dp://settings-changed', () => {
+  void loadAndApply()
 })
+  .then((off) => unlisteners.push(off))
+  .catch((err) => console.error('[pet] 监听设置变化失败', err))
+
+void listen(CLICK_THROUGH_QUERY_EVENT, () =>
+  emitTo('panel', CLICK_THROUGH_SUPPORT_EVENT, { supported: clickThroughSupported })
+)
+  .then((off) => unlisteners.push(off))
+  .catch((err) => console.error('[pet] 监听点击穿透查询失败', err))
 
 function onPointerDown(e: PointerEvent) {
   tracker.start({ x: e.clientX, y: e.clientY, pointerId: e.pointerId })

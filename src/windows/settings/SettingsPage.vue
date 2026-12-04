@@ -25,8 +25,10 @@
       <section class="settings-pane" :data-testid="`settings-pane-${active}`">
         <h2 class="pane-title">{{ activeLabel }}</h2>
         <GeneralPane v-if="active === 'general'" :settings="settings" @update="update" />
+        <PetPane v-else-if="active === 'pet'" :settings="settings" @update="update" />
+        <PanelPane v-else-if="active === 'panel'" :settings="settings" @update="update" />
         <PluginsPane v-else-if="active === 'plugins'" :settings="settings" @update="update" />
-        <p v-else class="pane-placeholder">{{ activeLabel }}分组还在施工中</p>
+        <AboutPane v-else-if="active === 'about'" />
       </section>
     </div>
   </div>
@@ -34,7 +36,10 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import AboutPane from './AboutPane.vue'
 import GeneralPane from './GeneralPane.vue'
+import PanelPane from './PanelPane.vue'
+import PetPane from './PetPane.vue'
 import PluginsPane from './PluginsPane.vue'
 import { useSettings } from './useSettings'
 

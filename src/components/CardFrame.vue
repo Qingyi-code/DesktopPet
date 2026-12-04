@@ -20,7 +20,13 @@ defineProps<{
   border-radius: var(--dp-shape-radius-md);
   background: var(--dp-color-surface-container);
   overflow: hidden;
-  transition: background 140ms ease;
+  opacity: var(--dp-card-opacity, 1);
+  transition: background 140ms ease, opacity 140ms ease;
+}
+
+/* 面板设置写到 html 根上：值为 block/none，供无影 DOM 的宿主标题使用 */
+.dp-card .dp-card-title {
+  display: var(--dp-card-show-title, block);
 }
 
 .dp-card:hover {

@@ -5,16 +5,20 @@
   "windows": ["pet", "panel"],
   "permissions": [
     "core:default",
+    "core:app:default",
     "core:window:allow-show",
     "core:window:allow-hide",
     "core:window:allow-is-visible",
     "core:window:allow-set-focus",
     "core:window:allow-start-dragging",
     "core:window:allow-set-position",
+    "core:window:allow-set-size",
+    "core:window:allow-set-always-on-top",
     "core:window:allow-current-monitor",
     "core:window:allow-outer-position",
     "core:window:allow-outer-size",
     "core:window:allow-scale-factor",
-    "opener:default"
+    "opener:default",
+    "opener:allow-open-path"
   ]
 }

@@ -147,6 +147,7 @@ import { parseRoute, toHash } from '../lib/route'
 import type { Route } from '../lib/route'
 import { loadLayout, pruneWindows, saveLayout } from '../services/layout'
 import { loadSettings } from '../services/settings'
+import type { Settings } from '../services/settings'
 import type { CardWindowRect } from '../services/layout'
 import { listen } from '@tauri-apps/api/event'
 import { loadPluginCatalog } from '../services/plugin-registry'
@@ -192,7 +193,9 @@ const selectedId = ref<string | null>(null)
 const drawerOpen = ref(false)
 const notice = ref('')
 let unlistenNotice: (() => void) | null = null
-let unlistenSettings: (() => void) | null = null
+let unlistenOpenSettings: (() => void) | null = null
+let unlistenSettingsChanged: (() => void) | null = null
+let unlistenLayoutReset: (() => void) | null = null
 
 // 设置页住在面板窗口里，靠 hash 切换视图（§8.6）
 const route = ref<Route>(parseRoute(location.hash))
@@ -254,10 +257,32 @@ function syncLayout(): void {
   layout.value = toRenderItems(items.value, cards.value)
 }
 
+/** 卡片外观由面板窗口统一写到根元素，CardFrame 只负责读 CSS 变量 */
+function applyPanelSettings(settings: Settings): void {
+  const raw = Number(settings.panel.cardOpacity)
+  const opacity = Number.isFinite(raw) ? Math.min(1, Math.max(0.3, raw)) : 1
+  const root = document.documentElement
+  root.style.setProperty('--dp-card-opacity', String(opacity))
+  root.style.setProperty('--dp-card-show-title', settings.panel.showCardTitle ? 'block' : 'none')
+}
+
+/** 设置页写盘后广播；这里同步内存布局，不靠刷新页面或切 hash */
+function onLayoutReset(): void {
+  items.value = []
+  windows.value = {}
+  expandedIds.value = new Set()
+  selectedId.value = null
+  exitEditing()
+  syncLayout()
+  persist()
+  void closeAllCardWindows()
+}
+
 onMounted(async () => {
   // 先有卡片目录，才有播种与 w/h 解析的依据；顺序反了首启会播种出一张空布局
   try {
     const settings = await loadSettings()
+    applyPanelSettings(settings)
     const catalog = await loadPluginCatalog(settings.plugins.disabled)
     cards.value = catalog.cards
     configurePluginRuntime(catalog)
@@ -475,7 +500,19 @@ onMounted(() => {
   void listen('dp://open-settings', () => {
     go('settings')
   }).then((off) => {
-    unlistenSettings = off
+    unlistenOpenSettings = off
+  })
+
+  void listen('dp://settings-changed', () => {
+    void loadSettings()
+      .then(applyPanelSettings)
+      .catch((err) => console.warn('[panel] 重新读取设置失败，保留当前卡片外观', err))
+  }).then((off) => {
+    unlistenSettingsChanged = off
+  })
+
+  void listen('dp://layout-reset', onLayoutReset).then((off) => {
+    unlistenLayoutReset = off
   })
 })
 
@@ -488,8 +525,12 @@ onBeforeUnmount(() => {
   if (newTimer !== null) window.clearTimeout(newTimer)
   unlistenNotice?.()
   unlistenNotice = null
-  unlistenSettings?.()
-  unlistenSettings = null
+  unlistenOpenSettings?.()
+  unlistenOpenSettings = null
+  unlistenSettingsChanged?.()
+  unlistenSettingsChanged = null
+  unlistenLayoutReset?.()
+  unlistenLayoutReset = null
   // 应用真正退出时组件窗口一起销毁（§8.1）
   void closeAllCardWindows()
   // 面板卸载 = 插件全部卸载的时机（§8.4.2 第 6 条），blob URL 在这里回收

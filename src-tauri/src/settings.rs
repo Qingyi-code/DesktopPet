@@ -14,6 +14,7 @@ pub fn is_usable(raw: &Value) -> bool {
     raw.is_object()
 }
 
+#[allow(dead_code)] // 合并规则的契约，默认值表在前端，Rust 只在单测里验证规则
 fn merge_object(raw: &Map<String, Value>, defaults: &Map<String, Value>) -> Map<String, Value> {
     let mut merged = raw.clone();
     for (key, default_value) in defaults {
@@ -35,6 +36,7 @@ fn merge_object(raw: &Map<String, Value>, defaults: &Map<String, Value>) -> Map<
 }
 
 /// 默认值只在缺失时补：文件里写了 `null` 是"用户/旧版本明确写的"，不覆盖
+#[allow(dead_code)] // 同上：合并规则的契约
 pub fn merge_defaults(raw: &Value, defaults: &Value) -> Value {
     match (raw.as_object(), defaults.as_object()) {
         (Some(raw_map), Some(default_map)) => Value::Object(merge_object(raw_map, default_map)),

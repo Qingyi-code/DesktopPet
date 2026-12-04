@@ -3,6 +3,9 @@ import type { PetService } from '../lib/plugin-api'
 
 export const PET_PLAY_EVENT = 'dp://pet-play'
 export const PET_SAY_EVENT = 'dp://pet-say'
+/** 设置页询问点击穿透是否可用；只有宠物窗口调用过系统 API 才知道 */
+export const CLICK_THROUGH_QUERY_EVENT = 'dp://click-through-query'
+export const CLICK_THROUGH_SUPPORT_EVENT = 'dp://click-through-support'
 
 type Emitter = (target: string, event: string, payload: unknown) => Promise<void>
 

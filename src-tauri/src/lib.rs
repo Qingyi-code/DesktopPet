@@ -1,6 +1,7 @@
 mod click_through;
 mod layout;
 mod lifecycle;
+mod log_dir;
 mod notify;
 mod plugin_admin;
 mod plugin_files;
@@ -40,6 +41,7 @@ pub fn run() {
             plugin_files::plugin_files_dir,
             settings::load_settings,
             settings::save_settings,
+            log_dir::open_log_dir,
             plugin_store::plugin_storage_get,
             plugin_store::plugin_storage_set,
             plugin_store::plugin_storage_keys,
