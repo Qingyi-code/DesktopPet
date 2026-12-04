@@ -14,10 +14,12 @@
 
 | 阶段 | 次数 | 说明 |
 | --- | --- | --- |
-| 模块加载 | 每个插件一次 | 只认命名导出 `activate`，或 `export default { activate }`；两者都没有就是坏插件，卡片显示失败与重试按钮 |
-| `activate(ctx)` | 每个插件一次 | 同一插件的多张卡片同时挂载时，第二次挂载会等第一次跑完，不会激活两遍 |
+| 模块加载 | 每个 webview 一次 | 只认命名导出 `activate`，或 `export default { activate }`；两者都没有就是坏插件，卡片显示失败与重试按钮 |
+| `activate(ctx)` | 每个 webview 一次 | 面板窗口一次，每个独立卡片窗口各一次；同一窗口里多张卡片同时挂载时，第二次会等第一次跑完，不会激活两遍 |
 | `ctx.registerCard(id, module)` | 每个卡片类型一次 | 重复登记同 id：后一个覆盖前一个 |
-| `module.mount(el, ctx)` | 每个卡片实例一次 | 删除卡片、关闭独立窗口、切到别的卡片时卸载 |
+| `module.mount(el, ctx)` | 每个卡片实例一次 | 删除卡片、关闭独立窗口时卸载 |
+
+"每个 webview 一次"是这一节最要紧的一句：面板与每个独立卡片窗口是两个（多个）webview，各自重新加载插件源码、各自跑一遍 `activate`，也就各自持有自己的闭包、[事件总线](#events)和命令注册表。**跨窗口要共享的状态放 `sharedStorage`，不要指望 `activate` 里的变量在窗口之间同步。**
 
 `activate` 的返回值如果是函数，会被当作插件级清理函数收下；`ctx.onDispose(fn)` 同理。当前宿主没有"卸载某个插件"的时机（插件随面板窗口存活），**这些回调不会被调用**——要清理定时器、订阅，写在 `mount` 返回的函数里。
 
@@ -89,15 +91,18 @@ interface CardSize {
 `requestExpand`：
 
 ```js
-const result = await ctx.requestExpand({ width: 480, height: 360, title: '番茄钟' })
+const result = await card.requestExpand({ width: 480, height: 360, title: '番茄钟' })
 if (!result.ok) {
-  // 'not-supported'：宿主没接窗口管理器，或实例已经在窗口里
+  // 'not-supported'：这张卡片的清单里没有 window 声明（写 window: {} 也算没有），
+  //                  或宿主没接窗口管理器
   // 'too-many-windows'：同时打开的卡片窗口到达上限
   // 'failed'：创建失败
 }
 ```
 
-返回 `{ ok: true }` 只代表请求被受理（已经在独立窗口里时代表聚焦自己），窗口创建是异步的；`isExpanded` 与 `onExpandChanged` 才是事实。
+**要能开窗，清单里必须给这张卡片写 `window`**（四个字段写一个就够）；没写时永远是 `not-supported`。
+
+返回 `{ ok: true }` 只代表请求被受理：已经在这个实例的独立窗口里时，它只做聚焦；窗口创建是异步的，`isExpanded` 与 `onExpandChanged` 才是事实。
 
 ## Storage
 
@@ -121,6 +126,7 @@ if (!result.ok) {
 
 写入由 Rust 侧落盘并做 400ms 防抖（一直写时最多等 3 秒），所以 `set` 的 Promise 完成不代表已经写进磁盘，但之后 `get` 一定读得到。插件被卸载后迟到的写入会被拒绝（`GONE: 插件已卸载`），不会把刚删掉的数据目录建回来。
 
+<a id="files"></a>
 ## FileService
 
 `CardContext.services.files`，绑当前 `instanceId`。文件本体在宿主目录里，插件只拿到文件名与 URL。
@@ -136,7 +142,7 @@ if (!result.ok) {
 
 `PickedFile` 是 `{ name, size, mime, url }`。**文件名由宿主生成**，插件必须把 `name` 原样存进 storage；自己拼文件名的会被当成"未被引用"的文件，清理时删掉。`url()` 遇到 `..`、绝对路径或反斜杠返回空串。
 
-配额：单文件 50 MB，每个插件 200 MB（宿主侧校验，超了抛 `QUOTA_EXCEEDED`）。文件名与扩展名不保证与你选的文件一致。
+配额：单文件 50 MB，**每个实例 200 MB**（宿主按 `instanceId` 的目录统计，超了抛 `QUOTA_EXCEEDED`）。`usage()` 汇总的是整个插件：`bytes` 是全部实例之和，所以多开几个实例时它可能大于 `limitBytes`。文件名与扩展名不保证与你选的文件一致。
 
 ## 其余服务
 
@@ -151,7 +157,7 @@ if (!result.ok) {
 | `off` | `(channel: string, cb: (payload: unknown) => void) => void` |
 | `emit` | `(channel: string, payload?: unknown) => void` |
 
-同一插件的所有卡片共用一份（`activate` 时创建），所以卡片之间可以用它通信。**不跨窗口**：面板与独立卡片窗口是两个 webview，共用一个总线只会让人误以为事件过去了；跨窗口用 `pet` 或命令。订阅者抛错会被捕获并记 `error` 日志，不影响其它订阅者；回调里取消订阅不影响本轮派发。
+同一插件的所有卡片共用一份（`activate` 时创建），所以同一个窗口里的卡片可以用它互相通信。**不跨窗口**：面板与独立卡片窗口是两个 webview，各有一份总线；跨窗口只能走 [`pet`](#pet) 或宿主事件，命令注册表同样不跨窗口。订阅者抛错会被捕获并记 `error` 日志，不影响其它订阅者；回调里取消订阅不影响本轮派发。
 
 <a id="pet"></a>
 ### PetService（`services.pet`）
@@ -168,10 +174,17 @@ if (!result.ok) {
 
 ```js
 const ok = await ctx.services.notify({ title: '番茄钟', body: '休息一下' })
-if (!ok) { /* 没送达：无权限、平台不支持，或标题与正文都是空白 */ }
+if (!ok) { /* 没送达 */ }
 ```
 
-返回 `false` 表示没送达，**不抛异常**。没送达时宿主会在面板里显示一条降级提示；怎么补救（比如在卡片里自己渲染一条）由插件决定。
+返回 `false` 表示没送达（无权限、平台不支持），此时宿主会在面板里显示一条降级提示；怎么补救（比如在卡片里自己渲染一条）由插件决定。
+
+两种失败**会以 rejection 出现**，不是 `false`：
+
+- 标题超过 120 字符、正文超过 500 字符，宿主直接拒绝（`QUOTA_EXCEEDED`），也不弹降级提示。把用户输入塞进正文前先截断。
+- 宿主调用失败（IPC 异常）。
+
+标题与正文都为空时前端直接返回 `false`，同样不发降级提示。
 
 <a id="commands"></a>
 ### CommandService（`services.commands`）
@@ -181,8 +194,9 @@ if (!ok) { /* 没送达：无权限、平台不支持，或标题与正文都是
 | `run` | `(id: string) => Promise<void>` | `id` 必须写成 `'pluginId:commandId'`；未注册时抛 `命令未注册：…` |
 | `list` | `() => CommandEntry[]` | 当前窗口里注册过的命令，`{ pluginId, id, title }`，`title` 缺省等于 `id` |
 
-命令是窗口级的注册表：插件调 `registerCommand` 之后，同一窗口里的任何插件都能 `run` 它。宿主界面**没有命令入口**——没有命令面板，也没有宠物右键菜单；清单里的 `contributes.commands` 前端读不到（宿主只解析 `contributes.cards`），命令只有被显式调用才执行。所以命令要配一个卡片按钮之类的触发点，否则用户永远碰不到它。
+命令是窗口级的注册表：插件调 `registerCommand` 之后，同一个窗口里的任何插件都能 `run` 它。**每个 webview 一份**——面板里注册的命令，在独立卡片窗口里 `run` 会报"命令未注册"；要两边都能用，就在两边各自 `activate` 时都注册（它们本来就会各跑一遍）。宿主界面**没有命令入口**——没有命令面板，也没有宠物右键菜单；清单里的 `contributes.commands` 前端读不到（宿主只解析 `contributes.cards`），命令只有被显式调用才执行。所以命令要配一个卡片按钮之类的触发点，否则用户永远碰不到它。
 
+<a id="theme"></a>
 ## ThemeAccess
 
 `CardContext.theme`。

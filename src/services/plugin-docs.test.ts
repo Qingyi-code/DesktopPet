@@ -37,18 +37,86 @@ const apiCode = Object.values(apiSource)[0]
   .replace(/\/\*[\s\S]*?\*\//g, '')
   .replace(/\/\/.*$/gm, '')
 
+function interfaceBlock(name: string): string {
+  const match = apiCode.match(new RegExp(`export interface ${name} \\{[\\s\\S]*?\\n\\}`))
+  if (!match) throw new Error(`plugin-api.ts 里没有 interface ${name}`)
+  return match[0]
+}
+
+/** 只看两格缩进那一层，`services: PluginServices & { … }` 的内联成员另算 */
+function membersIn(block: string): Set<string> {
+  const members = new Set<string>()
+  for (const m of block.matchAll(/^\s{2}(?:readonly\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*[?:(]/gm)) {
+    members.add(m[1])
+  }
+  return members
+}
+
+function inlineMembers(block: string, field: string): string[] {
+  const inline = block.match(new RegExp(`${field}: PluginServices & \\{([^}]*)\\}`))
+  return inline ? [...inline[1].matchAll(/([A-Za-z_][A-Za-z0-9_]*)\s*:/g)].map((m) => m[1]) : []
+}
+
+const pluginCtx = membersIn(interfaceBlock('PluginContext'))
+const cardCtx = membersIn(interfaceBlock('CardContext'))
+const sharedServices = membersIn(interfaceBlock('PluginServices'))
+const pluginServices = new Set([
+  ...sharedServices,
+  ...inlineMembers(interfaceBlock('PluginContext'), 'services'),
+])
+const cardServices = new Set([
+  ...sharedServices,
+  ...inlineMembers(interfaceBlock('CardContext'), 'services'),
+])
+const anyServices = new Set([...pluginServices, ...cardServices])
+
+/** `ctx.` 是插件级上下文，`card.` 是卡片级；光秃秃的 `services.` 分不清，按并集放行 */
+function unknownMembers(path: string, text: string): string[] {
+  const bad: string[] = []
+  const check = (member: string, allowed: Set<string>): void => {
+    if (!allowed.has(member)) bad.push(`${path}: ${member}`)
+  }
+
+  for (const m of text.matchAll(/(?=\b(ctx|card)\.services\.([A-Za-z_][A-Za-z0-9_]*))/g)) {
+    check(m[2], m[1] === 'card' ? cardServices : pluginServices)
+  }
+  for (const m of text.matchAll(/(?=\b(ctx|card)\.([A-Za-z_][A-Za-z0-9_]*))/g)) {
+    check(m[2], m[1] === 'card' ? cardCtx : pluginCtx)
+  }
+  for (const m of text.matchAll(/(?=\bservices\.([A-Za-z_][A-Za-z0-9_]*))/g)) {
+    check(m[1], anyServices)
+  }
+  return [...new Set(bad)]
+}
+
+function slugOf(heading: string): string {
+  return heading
+    .replace(/[`*_]/g, '')
+    .toLowerCase()
+    .replace(/[^\w\u4e00-\u9fa5 -]/g, '')
+    .trim()
+    .replace(/\s+/g, '-')
+}
+
+const docsByName = new Map(
+  Object.entries(docs).map(([path, text]) => [path.split('/').pop() ?? path, text])
+)
+
 const FORBIDDEN = ['@dp/plugin-api', 'defineVueCard', 'Application Support/DesktopPet']
 
 describe('插件文档必须与代码一致', () => {
-  it('ctx 与 services 只提真实存在的成员', () => {
-    const missing: string[] = []
-    for (const [path, text] of Object.entries(docs)) {
-      // 前瞻匹配：`ctx.services.audio` 要同时验 `services` 和 `audio`，普通全局匹配会跳过后者
-      for (const m of text.matchAll(/(?=\b(?:ctx|services)\.([A-Za-z_][A-Za-z0-9_]*))/g)) {
-        if (!new RegExp(`\\b${m[1]}\\b`).test(apiCode)) missing.push(`${path}: ${m[1]}`)
-      }
-    }
+  it('ctx / card / services 只提该上下文真实存在的成员', () => {
+    const missing = Object.entries(docs).flatMap(([path, text]) => unknownMembers(path, text))
     expect([...new Set(missing)]).toEqual([])
+  })
+
+  it('成员检查能区分插件级与卡片级上下文', () => {
+    expect(unknownMembers('x', 'ctx.storage')).toEqual(['x: storage'])
+    expect(unknownMembers('x', 'ctx.services.storage')).toEqual(['x: storage'])
+    expect(unknownMembers('x', 'card.storage')).toEqual(['x: storage'])
+    expect(unknownMembers('x', 'card.services.storage')).toEqual([])
+    expect(unknownMembers('x', 'ctx.services.sharedStorage')).toEqual([])
+    expect(unknownMembers('x', 'ctx.services.audio')).toEqual(['x: audio'])
   })
 
   it('安装路径按 identifier 写，没有过时说法', () => {
@@ -72,6 +140,32 @@ describe('插件文档必须与代码一致', () => {
           ? [...repoHrefs].some((file) => file.startsWith(href))
           : repoHrefs.has(href)
         if (!exists) missing.push(`${path}: ${m[1]}`)
+      }
+    }
+    expect(missing).toEqual([])
+  })
+
+  it('文档之间的锚点链接都能落到标题或显式 id 上', () => {
+    const missing: string[] = []
+    for (const [path, text] of Object.entries(docs)) {
+      const refs = [
+        ...text.matchAll(/`(?:docs\/)?([\w.-]+\.md)#([\w\u4e00-\u9fa5-]+)`/g),
+        ...text.matchAll(/\]\((?:docs\/)?([\w.-]+\.md)#([\w\u4e00-\u9fa5-]+)\)/g),
+      ]
+      for (const m of refs) {
+        const target = docsByName.get(m[1])
+        if (!target) {
+          missing.push(`${path}: 没有 ${m[1]}`)
+          continue
+        }
+        const hasId = new RegExp(`id=["']${m[2]}["']`).test(target)
+        const hasHeading = target
+          .split('\n')
+          .some(
+            (line) =>
+              /^#{1,6} /.test(line) && slugOf(line.replace(/^#{1,6} /, '')) === m[2]
+          )
+        if (!hasId && !hasHeading) missing.push(`${path}: ${m[1]}#${m[2]}`)
       }
     }
     expect(missing).toEqual([])

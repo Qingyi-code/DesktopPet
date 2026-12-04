@@ -55,7 +55,7 @@ mkdir -p ~/Library/Application\ Support/com.qingyi.desktoppet/plugins/com.you.he
 com.you.hello/
   manifest.json
   index.js
-  icon.png        ← 可选，走 ctx.asset('icon.png') 用
+  icon.png        ← 可选，走 card.asset('icon.png') 用
 ```
 
 - 目录名必须等于清单里的 `id`，只允许字母、数字、`.`、`_`、`-`，且不能以点开头。宿主按目录名认插件。
@@ -95,7 +95,7 @@ com.you.hello/
 | `version` | 否 | 插件自己的版本，会原样传给 `ctx.version`，缺省 `'0.0.0'` |
 | `main` | 否 | 插件目录内的相对路径，缺省 `index.js`；绝对路径与 `..` 会被拒绝 |
 | `engines.pet` | 否 | 兼容的宿主版本范围。**目前只是元信息，不做校验** |
-| `contributes.cards[]` | 否 | 提供的组件类型，见下 |
+| `contributes.cards[]` | 是 | 至少一张可用卡片；缺整段 `contributes` 或某张卡 `sizes` 为空，安装/扫描直接失败 |
 
 其它字段（`author`、`description`、`icon` 之类）不会报错，但也不会显示——宿主不读它们。
 
@@ -117,11 +117,11 @@ com.you.hello/
 
 - `id` 对应 `registerCard(id, module)` 的 `id`，不是实例 id。同一个类型可以被添加多次。
 - `w`/`h` 是网格单位：`w` 会被夹到 1–8，`h` 至少 1。
-- `sizes` 为空或 id 为空的卡片会被直接丢弃——渲染一张查不到尺寸的卡片没有意义。
+- `sizes` 里每档的 `id` 不能为空；某张卡 `sizes: []` 会让**整个插件安装/扫描失败**（宿主校验报"卡片没有声明 sizes"），不是只丢这一张。卡片 `id` 为空、或所有档位 `id` 都为空的卡片会被前端丢弃。
 - `defaultSize` 必须是某个档位的 `id`，写错或漏写时取第一档。
 - `label` 只是给人读的描述，**界面上不显示**；添加抽屉里每档一律标 `w×h`。
 - `title` 只出现在添加抽屉与设置页的插件列表里，卡片本身没有标题栏。
-- `window` 是独立窗口的尺寸声明，四个字段都可选，缺的用宿主缺省（640×480，最小 480×360）补；只有插件调用 `requestExpand` 才会用上。
+- `window` 是独立窗口的尺寸声明，四个字段都可选，缺的用宿主缺省（640×480，最小 480×360）补。**只有写了 `window`（至少一个字段）的卡片才能开窗**：没写（或写 `window: {}`）时 `requestExpand` 返回 `not-supported`。
 
 **档位 id 发布后不要改、不要删**：用户的布局存的是档位 id。删掉某一档，用这一档的卡片会回落成 `defaultSize`，用户会看到一个自己没选过的尺寸。
 
@@ -138,6 +138,8 @@ ctx.registerCommand('pomodoro.start', () => { /* … */ })
 ```
 
 调用时 id 要写全：`services.commands.run('com.you.pomodoro:pomodoro.start')`。
+
+**命令要配一张可用卡片。** 只有命令声明、没有卡片的插件会被整个跳过（`activate` 根本不运行），命令自然也注册不上；而且注册表是每个窗口一份，独立卡片窗口里要再注册一遍。
 
 ---
 
@@ -172,10 +174,10 @@ ctx.registerCard(...)      每个组件类型一次
 mount(el, card)            每个实例一次
 ```
 
-- `activate` 全插件只跑一次。同一插件的两张卡片同时挂载时，第二次会等第一次跑完，不会激活两遍。
-- 实例状态（计时器、输入内容、滚动位置）必须放在 `mount` 里。放进 `activate` 闭包就是所有实例共享。
+- `activate` 每个 webview 只跑一次，不是全插件一次：面板窗口跑一次，每个独立卡片窗口各自再跑一次。跨窗口要共享的状态放 `sharedStorage`，别放在 `activate` 闭包里。
+- 实例状态（计时器、输入内容、滚动位置）必须放在 `mount` 里。放进 `activate` 闭包就是同一窗口内所有实例共享。
 - `mount` 的返回值可以是 `undefined`，也可以是清理函数；`card.onDispose(fn)` 等价，但返回值更不容易漏。
-- 删光所有实例**不会**卸载插件，激活成果一直留到关掉面板窗口或重新加载。所以别在 `activate` 里挂一个没人清理的定时器。
+- 删光所有实例**不会**卸载插件，激活成果一直留到关掉这个窗口或重新加载。所以别在 `activate` 里挂一个没人清理的定时器。
 - `activate` 抛错时，该插件的卡片显示失败原因与"重试"按钮；重试会丢掉激活缓存、重新跑一遍 `activate`。
 
 `activate` 的返回值如果是函数，以及 `ctx.onDispose(fn)` 注册的回调，当前**不会被调用**——宿主还没有"卸载插件"这个时机。清理逻辑老实写在 `mount` 的返回值里。
@@ -265,7 +267,7 @@ await card.services.storage.set('draft', input.value)
 
 - 没有这个 key 时 `get` 返回 `undefined`；**存过 `null` 读回来也是 `undefined`**，别拿 `null` 当哨兵。
 - 配额：单值 256 KB，同一插件的所有实例 + 共享合计 1 MB，超了报 `QUOTA_EXCEEDED`。
-- 二进制不要进 storage。用 `files.save(blob, { ext })` 或 `files.pick()`，单文件 50 MB、每插件 200 MB。
+- 二进制不要进 storage。用 `files.save(blob, { ext })` 或 `files.pick()`，单文件 50 MB、每个实例 200 MB；`files.usage()` 汇总整个插件，多实例时 `bytes` 可能超过 `limitBytes`。
 - 文件名由宿主生成。把返回的 `name` 原样存起来，显示图片时用 `files.url(name)`（同步，拿不到时是空串），别自己拼路径。
 - **卸载插件会删掉它的全部数据**；覆盖安装（同 id 重装）保留数据。
 
@@ -294,7 +296,7 @@ await card.services.pet.play('happy')          // 状态名由宠物窗口的状
 await card.services.pet.say('休息一下', 3000)   // 第二个参数是毫秒，缺省 4000
 ```
 
-**系统通知**：返回 `false` 表示没送达（无权限、平台不支持、标题与正文都为空），不抛异常。
+**系统通知**：返回 `false` 表示没送达（无权限、平台不支持），不抛异常；标题与正文都为空时直接 `false`。标题超过 120 字符、正文超过 500 字符会被宿主拒绝，Promise 以 `QUOTA_EXCEEDED` 拒绝；IPC 失败也会 reject。把用户输入塞进正文前先截断。
 
 ```js
 const ok = await card.services.notify({ title: '番茄钟', body: '25 分钟专注完成' })
@@ -375,9 +377,9 @@ export default {
 |---|---|
 | 只能是前端 JS | 做不到原生能力；要用 Rust 得改宿主 |
 | 单文件产物 | 不支持多 chunk、动态 import 分包 |
-| 资源必须走 `ctx.asset()` | 相对路径在 blob 模块里没有 base URL，`new Image().src = './a.png'` 拿不到文件 |
+| 资源必须走 `card.asset()` | 相对路径在 blob 模块里没有 base URL，`new Image().src = './a.png'` 拿不到文件 |
 | 不能用宿主组件库 | 视觉统一靠 CSS 变量，不靠共享组件 |
-| storage 存不了二进制 | 图片/音视频走 `files`，单文件 50 MB、每插件 200 MB |
+| storage 存不了二进制 | 图片/音视频走 `files`，单文件 50 MB、每实例 200 MB |
 | 只能访问自己的文件目录 | 读不到磁盘任意路径；`pick()` 是唯一入口，拿到的还是副本 |
 | 不能存密钥 | 插件拿不到系统钥匙串，敏感值让用户自己填 |
 | 命令没有界面入口 | 只能由插件或卡片按钮通过 `commands.run` 触发 |
@@ -391,7 +393,7 @@ export default {
 你在 Shadow DOM 里，外部样式表管不到。样式要插进 `el` 内部（`el.append(styleEl)`）。
 
 **图片加载失败？**
-插件目录里的资源用 `ctx.asset('icon.png')`、`card.asset('icon.png')`；用户选的文件用 `files.url(name)`。相对路径在 blob 模块里必然失败。
+插件目录里的资源用 `card.asset('icon.png')`；用户选的文件用 `files.url(name)`。相对路径在 blob 模块里必然失败。
 
 **两个实例互相干扰？**
 实例状态写进 `activate` 闭包了，或者挂在 `CardModule` 上（`this.timer`）。挪到 `mount` 的局部变量里。

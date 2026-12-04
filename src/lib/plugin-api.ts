@@ -91,7 +91,7 @@ export interface FileService {
   usage(): Promise<FileUsage>
 }
 
-/** 窗口内事件总线（§8.5）。跨窗口通信用 `pet` 服务或专门的命令，不在这里 */
+/** 窗口内事件总线（§8.5）。跨窗口只能走 `pet` 或宿主事件；`commands` 也不跨窗口 */
 export interface EventBus {
   on(channel: string, cb: (payload: unknown) => void): () => void
   off(channel: string, cb: (payload: unknown) => void): void
