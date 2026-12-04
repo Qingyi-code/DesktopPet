@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { manifestToCards } from './plugin-registry'
+import { applyDisabled, manifestToCards } from './plugin-registry'
 import type { PluginManifest } from './plugin-registry'
 
 function manifest(overrides: Partial<PluginManifest> = {}): PluginManifest {
@@ -23,6 +23,25 @@ function manifest(overrides: Partial<PluginManifest> = {}): PluginManifest {
     ...overrides,
   }
 }
+
+describe('applyDisabled', () => {
+  it('禁用插件后卡片、版本、源码标记一起消失', () => {
+    const catalog = {
+      cards: manifestToCards(manifest()),
+      commands: [{ pluginId: 'com.test.pomodoro', id: 'go', title: 'Go' }],
+      builtinModules: new Map<string, never>(),
+      versions: new Map([['com.test.pomodoro', '1.0.0']]),
+      filePluginIds: new Set(['com.test.pomodoro']),
+      warnings: [],
+    }
+    const next = applyDisabled(catalog as never, ['com.test.pomodoro']) as typeof catalog
+    expect(next.cards).toEqual([])
+    expect(next.commands).toEqual([])
+    expect(next.versions.size).toBe(0)
+    expect(next.filePluginIds.size).toBe(0)
+    expect(catalog.cards.length).toBe(1)
+  })
+})
 
 describe('manifestToCards', () => {
   it('把清单映射成带插件身份的卡片', () => {

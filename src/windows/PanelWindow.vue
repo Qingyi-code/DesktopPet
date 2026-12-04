@@ -146,6 +146,7 @@ import type { UndoState } from '../lib/layout-ops'
 import { parseRoute, toHash } from '../lib/route'
 import type { Route } from '../lib/route'
 import { loadLayout, pruneWindows, saveLayout } from '../services/layout'
+import { loadSettings } from '../services/settings'
 import type { CardWindowRect } from '../services/layout'
 import { listen } from '@tauri-apps/api/event'
 import { loadPluginCatalog } from '../services/plugin-registry'
@@ -256,7 +257,8 @@ function syncLayout(): void {
 onMounted(async () => {
   // 先有卡片目录，才有播种与 w/h 解析的依据；顺序反了首启会播种出一张空布局
   try {
-    const catalog = await loadPluginCatalog()
+    const settings = await loadSettings()
+    const catalog = await loadPluginCatalog(settings.plugins.disabled)
     cards.value = catalog.cards
     configurePluginRuntime(catalog)
     if (catalog.warnings.length > 0) {

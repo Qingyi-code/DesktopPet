@@ -2,6 +2,7 @@ mod click_through;
 mod layout;
 mod lifecycle;
 mod notify;
+mod plugin_admin;
 mod plugin_files;
 mod plugin_store;
 mod plugins;
@@ -27,6 +28,8 @@ pub fn run() {
             layout::save_layout,
             plugins::list_plugins,
             plugins::read_plugin_source,
+            plugin_admin::plugin_install,
+            plugin_admin::plugin_uninstall,
             lifecycle::close_panel,
             notify::plugin_notify,
             plugin_files::plugin_files_pick,

@@ -164,7 +164,25 @@ function registerBuiltins(catalog: PluginCatalog): void {
   }
 }
 
-export async function loadPluginCatalog(): Promise<PluginCatalog> {
+/** 禁用是设置页的开关：连声明的命令一起去掉，别留下点不开的入口 */
+export function applyDisabled(catalog: PluginCatalog, disabled: string[]): PluginCatalog {
+  const off = new Set(disabled)
+  if (off.size === 0) return catalog
+
+  const without = <T>(map: Map<string, T>): Map<string, T> =>
+    new Map([...map].filter(([id]) => !off.has(id)))
+
+  return {
+    ...catalog,
+    cards: catalog.cards.filter((card) => !off.has(card.pluginId)),
+    commands: catalog.commands.filter((command) => !off.has(command.pluginId)),
+    builtinModules: without(catalog.builtinModules),
+    versions: without(catalog.versions),
+    filePluginIds: new Set([...catalog.filePluginIds].filter((id) => !off.has(id))),
+  }
+}
+
+export async function loadPluginCatalog(disabled: string[] = []): Promise<PluginCatalog> {
   const catalog = emptyCatalog()
   registerBuiltins(catalog)
 
@@ -174,9 +192,10 @@ export async function loadPluginCatalog(): Promise<PluginCatalog> {
   } catch (err) {
     // 非 Tauri 环境（浏览器里跑 vite）拿不到命令，退回只有内置插件的状态
     catalog.warnings.push(`读取插件目录失败：${String(err)}`)
-    return catalog
+    return applyDisabled(catalog, disabled)
   }
 
+  const off = new Set(disabled)
   const taken = new Set(catalog.cards.map((card) => card.pluginId))
 
   for (const entry of scanned) {
@@ -203,6 +222,10 @@ export async function loadPluginCatalog(): Promise<PluginCatalog> {
     taken.add(manifest.id)
     catalog.filePluginIds.add(manifest.id)
     catalog.versions.set(manifest.id, manifest.version ?? '0.0.0')
+    if (off.has(manifest.id)) {
+      taken.delete(manifest.id)
+      continue
+    }
     catalog.cards.push(...cards)
     for (const command of manifest.contributes?.commands ?? []) {
       if (!command.id) continue
@@ -214,5 +237,5 @@ export async function loadPluginCatalog(): Promise<PluginCatalog> {
     }
   }
 
-  return catalog
+  return applyDisabled(catalog, disabled)
 }

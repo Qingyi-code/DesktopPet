@@ -25,6 +25,7 @@
       <section class="settings-pane" :data-testid="`settings-pane-${active}`">
         <h2 class="pane-title">{{ activeLabel }}</h2>
         <GeneralPane v-if="active === 'general'" :settings="settings" @update="update" />
+        <PluginsPane v-else-if="active === 'plugins'" :settings="settings" @update="update" />
         <p v-else class="pane-placeholder">{{ activeLabel }}分组还在施工中</p>
       </section>
     </div>
@@ -34,6 +35,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import GeneralPane from './GeneralPane.vue'
+import PluginsPane from './PluginsPane.vue'
 import { useSettings } from './useSettings'
 
 type TabId = 'general' | 'pet' | 'panel' | 'plugins' | 'about'
