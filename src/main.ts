@@ -1,8 +1,11 @@
 import './styles/tokens.css'
 import { createApp } from 'vue'
+import { listen } from '@tauri-apps/api/event'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { instanceIdFromLabel } from './lib/card-window'
 import { initAppPaths } from './services/app-paths'
+import { loadSettings } from './services/settings'
+import { initThemeBridge } from './theme/runtime'
 import PetWindow from './windows/PetWindow.vue'
 import CardWindow from './windows/CardWindow.vue'
 import PanelWindow from './windows/PanelWindow.vue'
@@ -12,6 +15,15 @@ const cardInstanceId = instanceIdFromLabel(label)
 
 // ctx.asset() 是同步签名，根目录必须在这之前缓存好
 await initAppPaths()
+
+// 主题先落地再挂载：否则会先闪一帧默认配色
+await initThemeBridge({
+  load: loadSettings,
+  listen: (cb) => listen('dp://settings-changed', () => cb()).then((off) => off),
+  systemDark: () => window.matchMedia('(prefers-color-scheme: dark)').matches,
+}).catch((err) => {
+  console.warn('[theme] 初始化失败，沿用 CSS 里的默认配色', err)
+})
 
 if (label === 'pet') {
   createApp(PetWindow).mount('#app')

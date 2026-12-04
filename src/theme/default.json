@@ -1,0 +1,46 @@
+{
+  "$version": 1,
+  "id": "default",
+  "name": "默认",
+  "shape": {
+    "radius-sm": "8px",
+    "radius-md": "14px",
+    "radius-lg": "20px"
+  },
+  "schemes": {
+    "light": {
+      "colors": {
+        "primary": "#0B57D0",
+        "on-primary": "#FFFFFF",
+        "surface": "#FBFCFF",
+        "on-surface": "#10161E",
+        "on-surface-variant": "#5F6B7A",
+        "surface-container-lowest": "#FFFFFF",
+        "surface-container-low": "#F7F9FC",
+        "surface-container": "#F1F4F9",
+        "surface-container-high": "#E9EEF6",
+        "surface-container-highest": "#E1E8F2",
+        "outline": "#78838F",
+        "outline-variant": "#C9D2DE",
+        "error": "#B3261E"
+      }
+    },
+    "dark": {
+      "colors": {
+        "primary": "#8AB4F8",
+        "on-primary": "#0A1A33",
+        "surface": "#10161E",
+        "on-surface": "#E3E8EF",
+        "on-surface-variant": "#A8B3C2",
+        "surface-container-lowest": "#0B1017",
+        "surface-container-low": "#151C26",
+        "surface-container": "#1A222C",
+        "surface-container-high": "#222C38",
+        "surface-container-highest": "#2A3543",
+        "outline": "#8C97A5",
+        "outline-variant": "#3A4553",
+        "error": "#F2B8B5"
+      }
+    }
+  }
+}
