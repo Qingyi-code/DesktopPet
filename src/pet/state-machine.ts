@@ -87,7 +87,7 @@ function normalizeRules(
       (rule): rule is { from: string; trigger: string; to: string } =>
         typeof rule.from === 'string' &&
         typeof rule.trigger === 'string' &&
-        typeof rule.trigger !== '' &&
+        rule.trigger !== '' &&
         typeof rule.to === 'string' &&
         rule.from in states &&
         rule.to in states

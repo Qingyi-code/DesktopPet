@@ -10,6 +10,7 @@ export class PetAnimator {
   private currentId: string | null = null
   private currentClip: AnimationClip | null = null
   private offEnd: (() => void) | null = null
+  private endTimer: ReturnType<typeof setTimeout> | null = null
   private warningCount = 0
 
   constructor(
@@ -63,15 +64,25 @@ export class PetAnimator {
 
     this.offEnd?.()
     this.offEnd = null
+    if (this.endTimer !== null) clearTimeout(this.endTimer)
+    this.endTimer = null
     this.currentClip?.stop()
     this.currentClip = clip
     this.currentId = stateId
 
     if (!state.loop) {
       const next = state.next ?? this.config.initial
-      this.offEnd = clip.onEnd(() => {
-        if (this.currentClip === clip) this.play(next)
-      })
+      if (clip.durationMs !== null) {
+        this.offEnd = clip.onEnd(() => {
+          if (this.currentClip === clip) this.play(next)
+        })
+      } else if (state.durationMs !== undefined) {
+        // 占位 clip 没有 durationMs；非循环状态仍必须能被状态配置的时长结束
+        this.endTimer = setTimeout(() => {
+          this.endTimer = null
+          if (this.currentClip === clip && this.currentId === stateId) this.play(next)
+        }, state.durationMs)
+      }
     }
     clip.play()
     this.onStateChange(stateId)
@@ -80,6 +91,8 @@ export class PetAnimator {
   stop(): void {
     this.offEnd?.()
     this.offEnd = null
+    if (this.endTimer !== null) clearTimeout(this.endTimer)
+    this.endTimer = null
     this.currentClip?.stop()
     this.currentClip = null
   }
