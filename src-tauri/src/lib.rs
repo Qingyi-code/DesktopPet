@@ -8,6 +8,7 @@ mod plugin_files;
 mod plugin_store;
 mod plugins;
 mod settings;
+mod theme_file;
 
 use tauri::Manager;
 
@@ -41,6 +42,8 @@ pub fn run() {
             plugin_files::plugin_files_dir,
             settings::load_settings,
             settings::save_settings,
+            theme_file::theme_import,
+            theme_file::theme_export,
             log_dir::open_log_dir,
             plugin_store::plugin_storage_get,
             plugin_store::plugin_storage_set,
