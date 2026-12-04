@@ -24,7 +24,8 @@
 
       <section class="settings-pane" :data-testid="`settings-pane-${active}`">
         <h2 class="pane-title">{{ activeLabel }}</h2>
-        <p class="pane-placeholder">{{ activeLabel }}分组还在施工中</p>
+        <GeneralPane v-if="active === 'general'" :settings="settings" @update="update" />
+        <p v-else class="pane-placeholder">{{ activeLabel }}分组还在施工中</p>
       </section>
     </div>
   </div>
@@ -32,6 +33,8 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import GeneralPane from './GeneralPane.vue'
+import { useSettings } from './useSettings'
 
 type TabId = 'general' | 'pet' | 'panel' | 'plugins' | 'about'
 
@@ -53,6 +56,7 @@ const props = withDefaults(defineProps<{ initialTab?: TabId }>(), { initialTab: 
 const emit = defineEmits<{ back: [] }>()
 
 const active = ref<TabId>(props.initialTab)
+const { settings, update } = useSettings()
 const activeLabel = computed(() => TABS.find((tab) => tab.id === active.value)?.label ?? '通用')
 </script>
 

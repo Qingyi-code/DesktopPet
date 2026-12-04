@@ -111,16 +111,39 @@ pub fn build_tray(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
-/// 面板的"关闭"按钮（§8.1）：有托盘时隐藏，没托盘时退出。
+/// 关闭面板 = 隐藏还是退出（§8.6「关闭面板时的行为」）。
+/// 没托盘时一律退出：否则用户既看不到面板也没有退出入口。
+pub fn should_quit_on_close(has_tray: bool, close_behavior: Option<&str>) -> bool {
+    if !has_tray {
+        return true;
+    }
+    matches!(close_behavior, Some("quit"))
+}
+
+fn close_behavior_setting(app: &AppHandle) -> Option<String> {
+    let value = crate::settings::load_settings(app.clone()).ok()?;
+    value
+        .get("general")
+        .and_then(|general| general.get("closePanel"))
+        .and_then(|behavior| behavior.as_str())
+        .map(|behavior| behavior.to_string())
+}
+
+/// 面板的"关闭"按钮（§8.1 + §8.6）：按设置隐藏或退出。
 #[tauri::command]
 pub fn close_panel(app: AppHandle) {
-    if has_tray() {
-        if let Some(panel) = app.get_webview_window("panel") {
-            let _ = panel.hide();
+    let behavior = close_behavior_setting(&app);
+
+    if should_quit_on_close(has_tray(), behavior.as_deref()) {
+        if behavior.is_none() {
+            eprintln!("托盘不可用，关闭面板即退出应用");
         }
-    } else {
-        eprintln!("托盘不可用，关闭面板即退出应用");
         app.exit(0);
+        return;
+    }
+
+    if let Some(panel) = app.get_webview_window("panel") {
+        let _ = panel.hide();
     }
 }
 
@@ -139,6 +162,17 @@ mod tests {
     #[test]
     fn unknown_menu_id_is_ignored() {
         assert_eq!(menu_action("nope"), None);
+    }
+
+    #[test]
+    fn close_behaviour_respects_setting_and_tray() {
+        assert!(!should_quit_on_close(true, Some("hide")));
+        assert!(should_quit_on_close(true, Some("quit")));
+        // 没托盘还坚持只隐藏，用户会被锁在一个没有出口的状态里
+        assert!(should_quit_on_close(false, Some("hide")));
+        // 读不到设置按隐藏：默认行为最保守
+        assert!(!should_quit_on_close(true, None));
+        assert!(!should_quit_on_close(true, Some("nonsense")));
     }
 
     #[test]
