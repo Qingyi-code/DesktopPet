@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { reactive } from 'vue'
 import { DEFAULT_SETTINGS } from '../services/settings'
 import {
   applyTheme,
@@ -116,5 +117,17 @@ describe('主题库', () => {
   it('文件名规范化', () => {
     expect(themeSlug('午夜.json')).toBe('')
     expect(themeSlug('my.theme.json')).toBe('my.theme')
+  })
+
+  it('设置被 Vue 包成响应式后仍能读写当前主题（代理不能交给 structuredClone）', () => {
+    const edited = reactive(
+      updateToken(withThemes([]), 'light', 'surface', '#000', builtin)
+    )
+    expect(() => currentOf(edited, builtin)).not.toThrow()
+    expect(currentOf(edited, builtin).schemes.light.colors.surface).toBe('#000')
+
+    const saved = saveCurrent(edited, 'A', builtin)
+    expect(saved.error).toBeUndefined()
+    expect(saved.general.themes[0].schemes.light.colors.surface).toBe('#000')
   })
 })

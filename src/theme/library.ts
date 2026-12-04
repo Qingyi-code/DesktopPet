@@ -10,7 +10,10 @@ const SCHEMES: SchemeName[] = ['light', 'dark']
 const SWATCH_TOKENS = ['primary', 'surface', 'surface-container-high', 'on-surface', 'error']
 
 function clone<T>(value: T): T {
-  return structuredClone(value)
+  // 不能用 structuredClone：设置里的对象一旦进了 Vue 就是 Proxy，
+  // structuredClone(Proxy) 会抛 DataCloneError（WebKit: "The object can not be cloned."）。
+  // 主题本来就是要落盘的纯 JSON，走一遍 JSON 既深度复制也能顺手脱掉代理。
+  return JSON.parse(JSON.stringify(value)) as T
 }
 
 export function findEntry(general: General, id: string): ThemeFile | undefined {
