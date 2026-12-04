@@ -47,7 +47,7 @@ pnpm tauri build
 | `com.desktoppet.notes` | 随手记：一张卡一条便签，自动保存 |
 | `com.desktoppet.weather` | 天气：手输城市，数据来自 Open-Meteo |
 
-写插件看 [docs/plugin-guide.md](docs/plugin-guide.md)。
+写插件看 [docs/plugin-guide.md](docs/plugin-guide.md)；逐成员的签名与降级语义在 [docs/plugin-api.md](docs/plugin-api.md)。
 
 ## 数据目录
 
