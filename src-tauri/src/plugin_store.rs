@@ -318,6 +318,12 @@ impl PluginManager {
         }
     }
 
+    /// 卸载插件时把内存里的那份丢掉：不摘掉缓存，后台 flusher 会把刚删的数据目录重建出来，
+    /// 重装后读到的还是旧的。这里不落盘——目录随后就要删。
+    pub fn forget(&self, plugin_id: &str) {
+        self.entries.lock().unwrap().remove(plugin_id);
+    }
+
     pub fn flush_all(&self) {
         let entries: Vec<_> = self.entries.lock().unwrap().values().cloned().collect();
         for entry in entries {
@@ -564,5 +570,23 @@ mod tests {
         assert!(!should_flush(200, 200));
         assert!(should_flush(400, 800));
         assert!(should_flush(100, 3000));
+    }
+
+    #[test]
+    fn forget_drops_cached_store_and_stops_writing_back() {
+        let root = temp_path().parent().unwrap().to_path_buf();
+        let manager = PluginManager::new(root.clone());
+        manager.set("p", Some("i1"), "k", Some(Value::from(1))).unwrap();
+        manager.flush("p");
+        assert!(root.join("p/data.json").exists());
+
+        manager.forget("p");
+        // 卸载流程就是 forget → 删目录；先断言 get 为空会从磁盘把旧值读回来
+        fs::remove_dir_all(root.join("p")).unwrap();
+        assert!(manager.get("p", Some("i1"), "k").is_none());
+
+        manager.tick();
+        manager.flush_all();
+        assert!(!root.join("p").exists());
     }
 }

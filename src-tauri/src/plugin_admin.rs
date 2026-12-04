@@ -100,6 +100,12 @@ pub fn plugin_uninstall(app: tauri::AppHandle, plugin_id: String) -> Result<(), 
     }
 
     let root = app.path().app_data_dir().map_err(|err| err.to_string())?;
+
+    // 先丢掉内存副本，否则后台 flusher 会把刚删掉的数据目录写回来
+    if let Some(manager) = app.try_state::<crate::plugin_store::PluginManager>() {
+        manager.forget(&plugin_id);
+    }
+
     let plugin_dir = crate::plugins::plugins_root(&root).join(&plugin_id);
     admin_path_guard(&plugin_dir)?;
     if plugin_dir.exists() {
