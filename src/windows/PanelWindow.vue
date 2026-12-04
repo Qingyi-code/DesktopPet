@@ -281,12 +281,25 @@ function onLayoutReset(): void {
   void closeAllCardWindows()
 }
 
+/**
+ * 插件消失（卸载/禁用）后它的组件窗口必须关掉：窗口里还是旧代码，会继续往
+ * 已经删掉的数据目录写，把刚清空的数据又建回来。
+ */
+function closeWindowsOfMissingPlugins(next: { cards: CardSpec[] }): void {
+  const alive = new Set(next.cards.map((card) => card.pluginId))
+  for (const item of items.value) {
+    const card = cardOf(item.i)
+    if (card && !alive.has(card.pluginId)) void closeCardWindow(item.i)
+  }
+}
+
 /** 启动时与设置变更后走同一条路：卡片目录不能留在卸载前的状态 */
 async function refreshFromSettings(): Promise<void> {
   try {
     const settings = await loadSettings()
     applyPanelSettings(settings)
     const catalog = await loadPluginCatalog(settings.plugins.disabled)
+    closeWindowsOfMissingPlugins(catalog)
     cards.value = catalog.cards
     configurePluginRuntime(catalog)
     if (catalog.warnings.length > 0) {
