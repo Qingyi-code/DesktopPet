@@ -1,34 +1,6 @@
 <template>
   <div class="pane">
     <div class="row">
-      <span class="row-label">主题</span>
-      <select
-        class="select"
-        :value="settings.general.themeId"
-        data-testid="theme-select"
-        @change="onThemeChange"
-      >
-        <option v-for="theme in THEMES" :key="theme.id" :value="theme.id">{{ theme.name }}</option>
-      </select>
-    </div>
-
-    <div class="row">
-      <span class="row-label">明暗模式</span>
-      <div class="choices">
-        <label v-for="mode in MODES" :key="mode.id" class="choice">
-          <input
-            type="radio"
-            name="color-mode"
-            :value="mode.id"
-            :checked="settings.general.colorMode === mode.id"
-            @change="update({ general: { colorMode: mode.id } })"
-          />
-          {{ mode.label }}
-        </label>
-      </div>
-    </div>
-
-    <div class="row">
       <span class="row-label">关闭面板时</span>
       <div class="choices">
         <label v-for="behavior in CLOSE_BEHAVIORS" :key="behavior.id" class="choice">
@@ -58,19 +30,9 @@
 
 <script setup lang="ts">
 import type { Settings, SettingsPatch } from '../../services/settings'
-import type { ColorMode } from '../../services/settings'
 
-const props = defineProps<{ settings: Settings }>()
+defineProps<{ settings: Settings }>()
 const emit = defineEmits<{ update: [patch: SettingsPatch] }>()
-
-/** 自定义主题目录扫描还没做，先把内置的列出来 */
-const THEMES = [{ id: 'default', name: '默认' }]
-
-const MODES: Array<{ id: ColorMode; label: string }> = [
-  { id: 'system', label: '跟随系统' },
-  { id: 'light', label: '浅色' },
-  { id: 'dark', label: '深色' },
-]
 
 const CLOSE_BEHAVIORS: Array<{ id: Settings['general']['closePanel']; label: string }> = [
   { id: 'hide', label: '隐藏' },
@@ -80,14 +42,6 @@ const CLOSE_BEHAVIORS: Array<{ id: Settings['general']['closePanel']; label: str
 function update(patch: SettingsPatch): void {
   emit('update', patch)
 }
-
-function onThemeChange(event: Event): void {
-  const themeId = (event.target as HTMLSelectElement).value
-  update({ general: { themeId } })
-}
-
-// props 只用来判断当前选中态，改值一律走 emit
-void props
 </script>
 
 <style scoped>
