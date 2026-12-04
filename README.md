@@ -33,6 +33,22 @@ pnpm tauri build
 
 产物在 `src-tauri/target/release/bundle/`。
 
+## 装一个插件
+
+1. 设置 → 插件 → `从目录安装…`，选中一个插件文件夹。
+2. 回面板，点标题栏的 `＋`，在"添加卡片"里选它。
+3. 改完插件代码再装一次同目录就是更新，实例数据保留。
+
+仓库里 `plugins/` 下有三个可直接安装的示例：
+
+| 插件 id | 内容 |
+|---|---|
+| `com.desktoppet.pomodoro` | 番茄钟：25 分钟计时、完成通知、累计次数 |
+| `com.desktoppet.notes` | 随手记：一张卡一条便签，自动保存 |
+| `com.desktoppet.weather` | 天气：手输城市，数据来自 Open-Meteo |
+
+写插件看 [docs/plugin-guide.md](docs/plugin-guide.md)。
+
 ## 数据目录
 
 应用 identifier 为 `com.qingyi.desktoppet`，数据位于系统 appData 下的同名目录（macOS 为 `~/Library/Application Support/com.qingyi.desktoppet/`）。从旧 identifier 升级不会自动迁移设置、布局和插件数据。

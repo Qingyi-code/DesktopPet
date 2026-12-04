@@ -40,20 +40,26 @@ com.you.hello/
   index.js
 ```
 
-放在这里：
+放这里（目录名是应用 identifier，不是产品名）：
 
 | 平台 | 路径 |
 |---|---|
-| macOS | `~/Library/Application Support/DesktopPet/plugins/` |
-| Windows | `%APPDATA%\DesktopPet\plugins\` |
-| Linux | `~/.local/share/DesktopPet/plugins/` |
+| macOS | `~/Library/Application Support/com.qingyi.desktoppet/plugins/` |
+| Windows | `%APPDATA%\com.qingyi.desktoppet\plugins\` |
+| Linux | `~/.local/share/com.qingyi.desktoppet/plugins/` |
 
-（`DesktopPet` 是应用名；如果打包时改了标识符，以 `$APPDATA` 下实际生成的目录为准。）
+**推荐从设置页安装**：设置 → 插件 → `从目录安装…`，选中插件文件夹即可。宿主会把它整份复制到上面这个目录，并跳过 `node_modules` 与 `.git`。
+
+- **覆盖安装**：同名（同 id）再装一次就是更新，旧目录会被替换，实例数据保留。改完插件代码重装一次、回面板就能看到新行为。
+- **手动复制**：可以把文件夹直接拖进上面的路径，但宿主不会自动发现——重开设置页或重启应用才能看到。
+- 装上但加载不了的新版本不会顶掉旧版本：复制完会先按扫描规则校验一遍，不通过就拒绝安装。
+
+仓库里的 `plugins/` 下有三个可以直接装的示例：`com.desktoppet.pomodoro`（番茄钟）、`com.desktoppet.notes`（随手记）、`com.desktoppet.weather`（天气）。
 
 macOS 上可以直接：
 
 ```bash
-mkdir -p ~/Library/Application\ Support/DesktopPet/plugins/com.you.hello
+mkdir -p ~/Library/Application\ Support/com.qingyi.desktoppet/plugins/com.you.hello
 ```
 
 ### 2.2 manifest.json
@@ -124,26 +130,13 @@ export function activate(ctx) {
 }
 ```
 
-把两个文件放进去，重启应用，打开面板，点标题栏的 `＋`，选"打个招呼"。
+把文件夹放到插件目录（推荐直接从设置页安装），回面板点标题栏的 `＋`，选"打个招呼"。
 
-### 2.4 用 Vue 写
+### 2.4 用 Vue / React 写
 
-如果你用 Vue，宿主提供 `el` 之外还提供一份可选的适配器，省得自己写 mount：
+宿主**不提供**框架适配器，也没有 importmap：加载方式是 `import(blobUrl)`，`import 'vue'` 会直接失败。
 
-```js
-import { createApp, h } from 'vue'
-import { defineVueCard } from '@dp/plugin-api'
-
-function Hello() {
-  return () => h('div', { class: 'root' }, '你好')
-}
-
-export function activate(ctx) {
-  ctx.registerCard('hello', defineVueCard(Hello))
-}
-```
-
-`@dp/plugin-api` 是宿主随应用分发的工具包（不是一个公开的 npm 包）。**它是可选的**：不用它、直接手写 `mount` 完全没问题，第一版很多插件都会这么干。若使用它，内部就是 `createApp(Component).mount(el)`，`el` 和你手写时拿到的是同一个节点。
+想用框架，就把框架一起打进单文件产物里。代价是产物体积（Vue 运行时约 100KB），换来的是写组件的手感。手写 `mount` 返回清理函数也完全够用，`plugins/` 下的三个示例都是原生 DOM。
 
 ---
 
@@ -301,8 +294,8 @@ await ctx.services.storage.set('updatedAt', Date.now())
 | `version` | 是 | 插件自己的语义化版本 |
 | `author` | 否 | 作者名 |
 | `description` | 否 | 一句话说明 |
-| `engines.pet` | 是 | 兼容的宿主版本范围，如 `^1.0.0`。不匹配则不加载 |
-| `main` | 是 | 入口文件，相对插件目录的单文件 ESM（开发者模式例外，见 §11） |
+| `engines.pet` | 否 | 兼容的宿主版本范围，如 `^1.0.0`。**目前只是元信息，不做校验** |
+| `main` | 是 | 入口文件，相对插件目录的单文件 ESM，缺省 `index.js` |
 | `icon` | 否 | 图标文件名，设置页里显示 |
 | `contributes.cards[]` | 否 | 对外提供的组件 |
 | `contributes.commands[]` | 否 | 命令元信息 |
@@ -363,13 +356,15 @@ colW = (884 - 8×7) ÷ 8 = 103.5
 { "contributes": { "commands": [{ "id": "pomodoro.start", "title": "开始专注" }] } }
 ```
 
-只是元信息。命令**不进主界面**，统一出现在宠物右键菜单的"扩展"子菜单里。实际行为要在 `activate` 里注册：
+只是元信息，**界面里没有命令入口**：没有命令面板，也没有宠物右键菜单。命令只有被显式调用才执行——插件自己调 `services.commands.run('com.you.pomodoro:pomodoro.start')`，或者某个卡片按钮里调。
+
+实际行为要在 `activate` 里注册：
 
 ```js
 ctx.registerCommand('pomodoro.start', () => { /* ... */ })
 ```
 
-声明了却没注册的命令在菜单里显示为禁用——那通常意味插件加载失败。别处想调用它，用完整 id：`services.commands.run('com.you.pomodoro:pomodoro.start')`。
+需要提醒的是：清单里的 `contributes.commands` 目前**读不到前端**（Rust 侧的清单结构只解析 `cards`），所以别指望靠它生成菜单；能不能跑，只取决于 `registerCommand` 有没有执行。
 
 ---
 
@@ -970,13 +965,13 @@ export default {
 
 ## 11. 调试
 
-设置 → 插件 → 打开「开发者模式」，然后让某个插件的 `main` 指向本地 dev server：
+没有 dev server 入口：`main` 必须是插件目录内的相对路径，绝对路径和 `http://` 都会被拒绝。
 
-```json
-"main": "http://localhost:5174/index.js"
-```
+日常循环是：
 
-这是**开发者模式下的唯一例外**，正式插件必须写相对路径。Vite 需要开 `server.cors = true`。改代码后重新打开面板即可生效（宿主用时间戳参数绕开模块缓存）。
+1. 改插件目录里的源码。
+2. 设置 → 插件 → `从目录安装…`，再选一次同一个文件夹（同名即覆盖更新）。
+3. 回面板——卡片会重新挂载，跑的是新代码。
 
 日志：`ctx.log.*` 会打到面板窗口的开发者工具，同时写进日志文件。设置 → 关于 → 打开日志目录。
 
@@ -1007,7 +1002,7 @@ export default {
 | storage 存不了二进制 | 图片/音视频走 `files`，单文件 50MB、每插件 200MB |
 | 只能访问自己的文件目录 | 读不到用户磁盘任意路径，`pick()` 是唯一入口且拿的是副本 |
 | 不能存密钥 | 插件拿不到系统钥匙串，敏感值要让用户在设置里配 |
-| 命令没有主界面入口 | 只在宠物右键菜单的"扩展"子菜单里 |
+| 命令没有界面入口 | 只能由插件自己或卡片按钮通过 `services.commands.run` 触发 |
 | macOS 音频受限 | 只覆盖可脚本化播放器 |
 
 ---
@@ -1039,4 +1034,4 @@ export default {
 正常，插件不会被卸载。把定时器的清理写进 `mount` 返回的函数里，别写在 `activate` 的 `onDispose` 里。
 
 **改了代码没生效？**
-开发者模式下确认 URL 带了时间戳参数；正式插件需要在设置 → 插件里点"重新加载"。
+重装一次同目录（设置 → 插件 → 从目录安装），再回面板；卡片重新挂载时才会跑新代码。
