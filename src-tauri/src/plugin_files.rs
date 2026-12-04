@@ -342,7 +342,9 @@ pub fn plugin_files_save(app: tauri::AppHandle, request: Request<'_>) -> Result<
 }
 
 /// 选中的文件由宿主复制进私有目录，不留对原路径的引用（§8.5.3）
-#[tauri::command]
+/// 必须异步：`blocking_pick_files` 会一直占着调用线程，放在主线程上会和 macOS 的
+/// run loop 互锁，选一次文件整个应用就不动了。
+#[tauri::command(async)]
 pub fn plugin_files_pick(
     app: tauri::AppHandle,
     plugin_id: String,
@@ -445,6 +447,22 @@ pub fn plugin_files_dir(
 mod tests {
     use super::*;
     use std::sync::atomic::{AtomicUsize, Ordering};
+
+    /// 同 plugin_admin：阻塞对话框不能跑在主线程上，否则 macOS 上对话框和 run loop 互锁
+    #[test]
+    fn pick_command_must_not_run_on_the_main_thread() {
+        let source = include_str!("plugin_files.rs");
+        let head = &source[..source.find("fn plugin_files_pick").unwrap()];
+        let attr = head
+            .lines()
+            .rev()
+            .find(|line| line.contains("tauri::command"))
+            .unwrap();
+        assert!(
+            attr.contains("async"),
+            "plugin_files_pick 用了阻塞对话框，必须是 #[tauri::command(async)]：{attr}"
+        );
+    }
 
     static SEQ: AtomicUsize = AtomicUsize::new(0);
 

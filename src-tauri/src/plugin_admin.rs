@@ -129,7 +129,9 @@ fn admin_path_guard(path: &Path) -> Result<(), String> {
     Ok(())
 }
 
-#[tauri::command]
+/// 必须异步：`blocking_pick_folder` 会一直占着调用线程，放在主线程上会和 macOS 的
+/// run loop 互锁，点一下"从目录安装"整个应用就不动了。
+#[tauri::command(async)]
 pub fn plugin_install(app: tauri::AppHandle) -> Result<InstallOutcome, String> {
     use tauri::Manager;
     use tauri_plugin_dialog::DialogExt;
@@ -279,5 +281,22 @@ mod tests {
         fs::write(staging.join("com.test.x/junk.txt"), "x").unwrap();
         install_from(&pkg, &root, &staging).unwrap();
         assert!(!staging.join("com.test.x/junk.txt").exists());
+    }
+
+    /// 同步命令在主线程上跑，`blocking_pick_folder` 会卡住 macOS 的 run loop：
+    /// 对话框等不到事件、命令等不到对话框，界面就是冻的。必须走异步运行时。
+    #[test]
+    fn install_command_must_not_run_on_the_main_thread() {
+        let source = include_str!("plugin_admin.rs");
+        let head = &source[..source.find("fn plugin_install").unwrap()];
+        let attr = head
+            .lines()
+            .rev()
+            .find(|line| line.contains("tauri::command"))
+            .unwrap();
+        assert!(
+            attr.contains("async"),
+            "plugin_install 用了阻塞对话框，必须是 #[tauri::command(async)]：{attr}"
+        );
     }
 }
