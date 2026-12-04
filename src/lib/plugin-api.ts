@@ -2,9 +2,9 @@
  * 插件与宿主之间的唯一契约。只有类型，没有实现——第三方照着这份文件写插件，
  * 宿主改实现不该改到这里（改了就是破坏性变更，得靠 `engines.pet` 挡）。
  *
- * `services` 目前只有存储（`storage` / `sharedStorage`）：其余服务（llm、files、
- * audio…）等服务层落地再一个字段一个字段地加，不加占位——占位字段会让人以为
- * 数据存住了、音频控制了。
+ * `services` 在插件级有 `events` / `pet` / `notify` / `commands` / `sharedStorage`，
+ * 卡片级另加 `storage` / `files`。没有 audio、llm——不加占位字段，占位会让人
+ * 以为数据存住了、音频控制了。
  */
 
 export interface CardSize {

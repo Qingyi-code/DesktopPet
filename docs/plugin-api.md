@@ -1,0 +1,213 @@
+# 插件 API 参考
+
+这份文档逐成员说明 `src/lib/plugin-api.ts` 里的契约。契约只有类型、没有实现；宿主改了实现不该改这里，改了这里就是破坏性变更。教程见 [`docs/plugin-guide.md`](plugin-guide.md)。
+
+三句话概括：
+
+- 一个插件只有一个入口文件，导出 `activate(ctx)`；`activate` 里用 `ctx.registerCard(id, { mount })` 登记组件类型。
+- 插件级的东西（命令、插件级存储、宠物、通知）在 `activate` 里拿；卡片级的东西（实例存储、文件、尺寸、主题）在 `mount(el, ctx)` 里拿。
+- 所有 `services` 都是普通对象，没有沙箱、没有权限弹窗，拿到的能力就是能用的能力。
+
+## 生命周期与调用次数
+
+宿主把 `manifest.main`（缺省 `index.js`）的源码读成一个 blob 模块再 `import()`，所以入口必须是**单文件原生 ESM**：不能有顶层 `import`，`import 'vue'` 会直接失败，框架要自己打进产物。
+
+| 阶段 | 次数 | 说明 |
+| --- | --- | --- |
+| 模块加载 | 每个插件一次 | 只认命名导出 `activate`，或 `export default { activate }`；两者都没有就是坏插件，卡片显示失败与重试按钮 |
+| `activate(ctx)` | 每个插件一次 | 同一插件的多张卡片同时挂载时，第二次挂载会等第一次跑完，不会激活两遍 |
+| `ctx.registerCard(id, module)` | 每个卡片类型一次 | 重复登记同 id：后一个覆盖前一个 |
+| `module.mount(el, ctx)` | 每个卡片实例一次 | 删除卡片、关闭独立窗口、切到别的卡片时卸载 |
+
+`activate` 的返回值如果是函数，会被当作插件级清理函数收下；`ctx.onDispose(fn)` 同理。当前宿主没有"卸载某个插件"的时机（插件随面板窗口存活），**这些回调不会被调用**——要清理定时器、订阅，写在 `mount` 返回的函数里。
+
+`activate` 抛错或返回的 Promise reject 时，该插件的所有卡片显示失败原因（截断到 120 字符）与"重试"按钮；重试会丢掉激活缓存重新跑一遍 `activate`。
+
+## PluginContext
+
+`activate(ctx)` 收到的对象，一个插件一份。
+
+| 成员 | 签名 | 语义 |
+| --- | --- | --- |
+| `pluginId` | `string` | 清单里的 `id`，同时是存储与文件目录的命名空间 |
+| `version` | `string` | 清单里的 `version`，没写就是 `'0.0.0'` |
+| `registerCard` | `(id: string, card: CardModule) => void` | `id` 对应清单 `contributes.cards[].id`；空 id 打一条警告后忽略 |
+| `registerCommand` | `(id: string, run: () => void \| Promise<void>) => void` | 注册成 `pluginId:id`；空 id 忽略，重复注册后一个覆盖前一个并打警告 |
+| `services` | `PluginServices & { sharedStorage: Storage }` | 见下：`events` / `pet` / `notify` / `commands` / `sharedStorage`。**没有 `storage`**——实例存储必须绑 `instanceId`，只能在 `CardContext` 上拿 |
+| `log` | `Logger` | 带 `[pluginId]` 前缀写控制台 |
+| `onDispose` | `(fn: () => void) => void` | 登记插件级清理；当前不会被调用（见上节） |
+
+`CardModule` 只有一个成员：
+
+```js
+ctx.registerCard('timer', {
+  // el 是一张已挂到 DOM 的空 div；返回函数用于清理
+  mount(el, ctx) {
+    const id = setInterval(() => { /* … */ }, 1000)
+    return () => clearInterval(id)
+  },
+})
+```
+
+`mount` 的返回值可以是 `undefined`，也可以是清理函数；清理函数在实例销毁时调用一次。
+
+## CardContext
+
+`mount(el, ctx)` 收到的对象，一个卡片实例一份。
+
+| 成员 | 签名 | 语义 |
+| --- | --- | --- |
+| `pluginId` | `string` | 同 `PluginContext.pluginId` |
+| `cardId` | `string` | 清单里 `contributes.cards[].id` |
+| `instanceId` | `string` | 形如 `inst_1a2b3c4d`。同一张卡片类型可以加多份，靠它区分；删除后重新添加会换新值 |
+| `instanceIndex` | `number` | 同 `cardId` 实例的序号，从 0 开始，按布局顺序 |
+| `size` | `CardSize` | 见下。**同一个对象原地更新**，`mount` 时存下引用即可一直读到最新值 |
+| `onResize` | `(cb: (size: CardSize) => void) => () => void` | 尺寸变化时回调，返回取消订阅；回调抛错被宿主捕获并记 `error` 日志 |
+| `theme` | `ThemeAccess` | 见 [ThemeAccess](#theme) |
+| `services` | `PluginServices & { storage, sharedStorage, files }` | 比插件级多 `storage`（绑本实例）与 `files`（绑本实例） |
+| `asset` | `(path: string) => string` | 插件目录内资源的 URL，同步返回；路径越界（绝对路径、`..`、反斜杠）或宿主未就绪时返回空串并打一条 `warn` |
+| `log` | `Logger` | 带 `[pluginId:cardId]` 前缀写控制台 |
+| `requestExpand` | `(opts?: ExpandOptions) => Promise<ExpandResult>` | 请求把本卡片挪进独立窗口，见下 |
+| `isExpanded` | `readonly boolean` | 当前 `mount` 是否发生在独立窗口里。只读，插件不能自己宣称已开窗 |
+| `onExpandChanged` | `(cb: (expanded: boolean) => void) => () => void` | 开/关窗口时回调，返回取消订阅 |
+| `onDispose` | `(fn: () => void) => void` | 实例销毁时调用；与 `mount` 返回函数等价，两者都支持 |
+
+`CardSize`：
+
+```ts
+interface CardSize {
+  sizeId: string   // 当前档位 id，如 'small'
+  width: number    // 内容区 CSS 像素，实测值
+  height: number
+  cols: number     // 占几列（1–8）
+  rows: number
+}
+```
+
+`width` / `height` 是 ResizeObserver 实测的像素值，面板窗口变宽、网格列宽变化时它们会变，`sizeId` / `cols` / `rows` 不变。**版式按 `sizeId` 分支，不要按像素断点**。
+
+`requestExpand`：
+
+```js
+const result = await ctx.requestExpand({ width: 480, height: 360, title: '番茄钟' })
+if (!result.ok) {
+  // 'not-supported'：宿主没接窗口管理器，或实例已经在窗口里
+  // 'too-many-windows'：同时打开的卡片窗口到达上限
+  // 'failed'：创建失败
+}
+```
+
+返回 `{ ok: true }` 只代表请求被受理（已经在独立窗口里时代表聚焦自己），窗口创建是异步的；`isExpanded` 与 `onExpandChanged` 才是事实。
+
+## Storage
+
+`CardContext.services.storage`（实例级）与 `PluginContext.services.sharedStorage` / `CardContext.services.sharedStorage`（插件级）是同一套接口，区别只在作用域：
+
+- `storage` 的作用域已绑当前 `instanceId`，同一 key 在不同实例里指向不同位置；作者不需要也不应该传 `instanceId`。
+- `sharedStorage` 不带实例，同一插件的所有卡片、所有实例共用一份，会串——插件自己要加 key 前缀约定。
+
+| 方法 | 签名 | 语义 |
+| --- | --- | --- |
+| `get` | `<T = unknown>(key: string) => Promise<T \| undefined>` | 没有这个 key 返回 `undefined`；**存过 `null` 读回来也是 `undefined`**，别拿 `null` 当哨兵 |
+| `set` | `(key: string, value: unknown) => Promise<void>` | 值必须可 JSON 序列化；传 `undefined` 等价于删除。序列化失败（循环引用等）抛错，错误信息里带 key |
+| `remove` | `(key: string) => Promise<void>` | 删一个 key，不存在也算成功 |
+| `keys` | `() => Promise<string[]>` | 当前作用域的所有 key |
+| `clear` | `() => Promise<void>` | 清空当前作用域，不影响另一作用域 |
+
+配额（宿主强制，超了抛 `QUOTA_EXCEEDED`）：
+
+- 单值 256 KB —— 二进制不要进 storage，走 [`files`](#files)。
+- 同一插件的所有实例 + 共享合计 1 MB。
+
+写入由 Rust 侧落盘并做 400ms 防抖（一直写时最多等 3 秒），所以 `set` 的 Promise 完成不代表已经写进磁盘，但之后 `get` 一定读得到。插件被卸载后迟到的写入会被拒绝（`GONE: 插件已卸载`），不会把刚删掉的数据目录建回来。
+
+## FileService
+
+`CardContext.services.files`，绑当前 `instanceId`。文件本体在宿主目录里，插件只拿到文件名与 URL。
+
+| 方法 | 签名 | 语义 |
+| --- | --- | --- |
+| `pick` | `(opts?: { accept?: string[]; multiple?: boolean }) => Promise<PickedFile[]>` | 弹系统文件选择框，选中的文件被复制进插件私有目录；取消返回空数组 |
+| `save` | `(blob: Blob, opts?: { ext?: string }) => Promise<PickedFile>` | 存运行时生成的数据（录音、导出图）；`ext` 缺省从 `blob.type` 推断，推断不出用 `bin` |
+| `url` | `(name: string) => string` | **同步**给 `<img src>` / `<video src>` 用；宿主未就绪或文件名越界返回空串 |
+| `list` | `() => Promise<FileEntry[]>` | 当前实例的文件清单（`{ name, size }`） |
+| `remove` | `(name: string) => Promise<void>` | 删一个文件 |
+| `usage` | `() => Promise<FileUsage>` | 整个插件的占用：`{ bytes, limitBytes, fileCount }` |
+
+`PickedFile` 是 `{ name, size, mime, url }`。**文件名由宿主生成**，插件必须把 `name` 原样存进 storage；自己拼文件名的会被当成"未被引用"的文件，清理时删掉。`url()` 只接受宿主给过的文件名，拼路径一律拿到空串。
+
+配额：单文件 50 MB，每个插件 200 MB（宿主侧校验，超了抛 `QUOTA_EXCEEDED`）。文件名与扩展名不保证与你选的文件一致。
+
+## 其余服务
+
+<a id="events"></a>
+### EventBus（`services.events`）
+
+窗口内事件总线，一个 webview 一份。
+
+| 方法 | 签名 |
+| --- | --- |
+| `on` | `(channel: string, cb: (payload: unknown) => void) => () => void` |
+| `off` | `(channel: string, cb: (payload: unknown) => void) => void` |
+| `emit` | `(channel: string, payload?: unknown) => void` |
+
+同一插件的所有卡片共用一份（`activate` 时创建），所以卡片之间可以用它通信。**不跨窗口**：面板与独立卡片窗口是两个 webview，共用一个总线只会让人误以为事件过去了；跨窗口用 `pet` 或命令。订阅者抛错会被捕获并记 `error` 日志，不影响其它订阅者；回调里取消订阅不影响本轮派发。
+
+<a id="pet"></a>
+### PetService（`services.pet`）
+
+驱动宠物窗口，返回的 Promise 只代表"事件已发出"，不代表用户看到了。
+
+| 方法 | 签名 | 语义 |
+| --- | --- | --- |
+| `play` | `(state: string) => Promise<void>` | 切到某个宠物状态；状态名由宠物窗口的状态机判定，传错只被丢弃，**不报错** |
+| `say` | `(text: string, ms?: number) => Promise<void>` | 在宠物旁边显示一句话，`ms` 缺省 4000 |
+
+<a id="notify"></a>
+### Notifier（`services.notify`）
+
+```js
+const ok = await ctx.services.notify({ title: '番茄钟', body: '休息一下' })
+if (!ok) { /* 没送达：无权限、平台不支持，或标题与正文都是空白 */ }
+```
+
+返回 `false` 表示没送达，**不抛异常**。没送达时宿主会在面板里显示一条降级提示；怎么补救（比如在卡片里自己渲染一条）由插件决定。
+
+<a id="commands"></a>
+### CommandService（`services.commands`）
+
+| 方法 | 签名 | 语义 |
+| --- | --- | --- |
+| `run` | `(id: string) => Promise<void>` | `id` 必须写成 `'pluginId:commandId'`；未注册时抛 `命令未注册：…` |
+| `list` | `() => CommandEntry[]` | 当前窗口里注册过的命令，`{ pluginId, id, title }`，`title` 缺省等于 `id` |
+
+命令是窗口级的注册表：插件调 `registerCommand` 之后，同一窗口里的任何插件都能 `run` 它。宿主界面**没有命令入口**——没有命令面板，也没有宠物右键菜单；清单里的 `contributes.commands` 前端读不到（宿主只解析 `contributes.cards`），命令只有被显式调用才执行。所以命令要配一个卡片按钮之类的触发点，否则用户永远碰不到它。
+
+## ThemeAccess
+
+`CardContext.theme`。
+
+| 方法 | 签名 | 语义 |
+| --- | --- | --- |
+| `getColor` | `(token: string) => string` | 读宿主 token 的实际色值。传 `'--dp-color-primary'` 或简写 `'primary'` 都行；拿不到返回空串 |
+| `scheme` | `() => 'light' \| 'dark'` | 当前明暗 |
+| `onChange` | `(cb: () => void) => () => void` | 明暗变化时触发，供 canvas 重绘；返回取消订阅 |
+
+`onChange` 只跟系统的明暗切换绑定，不会有"主题变体切换"的额外事件。
+
+宿主当前提供的 token（`src/styles/tokens.css`，共 16 个）：
+
+颜色（13 个）：
+
+`--dp-color-primary`、`--dp-color-on-primary`、`--dp-color-surface`、`--dp-color-on-surface`、`--dp-color-on-surface-variant`、`--dp-color-surface-container`、`--dp-color-surface-container-low`、`--dp-color-surface-container-lowest`、`--dp-color-surface-container-high`、`--dp-color-surface-container-highest`、`--dp-color-outline`、`--dp-color-outline-variant`、`--dp-color-error`
+
+形状（3 个）：
+
+`--dp-shape-radius-sm`、`--dp-shape-radius-md`、`--dp-shape-radius-lg`
+
+CSS 里直接 `var(--dp-color-surface)` 即可；`getColor` 的简写只对颜色 token 生效，形状 token 要传全名。
+
+<a id="日志"></a>
+## Logger
+
+`ctx.log.debug / info / warn / error(message, ...rest)`，写法与 `console` 一致。宿主给每条日志加 `[pluginId]` 或 `[pluginId:cardId]` 前缀，只写到 webview 控制台，**不落盘**——用户看不到控制台，需要用户知道的事情用 `notify` 或卡片上的界面。
