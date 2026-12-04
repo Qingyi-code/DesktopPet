@@ -81,6 +81,49 @@ export function compileTheme(
   }
 }
 
+const THEME_ID = /^[A-Za-z0-9._-]+$/
+
+export type ParseFailure = 'not-object' | 'no-schemes' | 'bad-id'
+
+/**
+ * 导入文件只做校验与白名单过滤，不做"默认打底"——合并交给 `compileTheme`，
+ * 这样导出的文件再导入能原样往返（§8.8）。
+ */
+export function parseThemeFile(
+  raw: unknown,
+  opts: { fallbackId: string }
+): { ok: true; theme: ThemeFile } | { ok: false; reason: ParseFailure } {
+  if (!isRecord(raw)) return { ok: false, reason: 'not-object' }
+
+  const declared = typeof raw.id === 'string' ? raw.id.trim() : ''
+  const id = declared || opts.fallbackId.trim()
+  if (!THEME_ID.test(id) || id === 'default') return { ok: false, reason: 'bad-id' }
+  if (!isRecord(raw.schemes)) return { ok: false, reason: 'no-schemes' }
+
+  const unknown = new Set<string>()
+  const schemes = {} as ThemeFile['schemes']
+  for (const scheme of SCHEMES) {
+    const candidate = raw.schemes[scheme]
+    schemes[scheme] = {
+      colors: isRecord(candidate)
+        ? tokenRecord(candidate.colors, isColorToken, unknown)
+        : {},
+    }
+  }
+
+  const name = typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim() : id
+  return {
+    ok: true,
+    theme: {
+      $version: 1,
+      id,
+      name,
+      shape: tokenRecord(raw.shape, isShapeToken, unknown),
+      schemes,
+    },
+  }
+}
+
 export function resolveScheme(mode: ColorMode, systemIsDark: boolean): SchemeName {
   if (mode === 'light') return 'light'
   if (mode === 'dark') return 'dark'

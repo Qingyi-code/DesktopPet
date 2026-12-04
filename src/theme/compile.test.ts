@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest'
-import { compileTheme, resolveScheme, toCssVars } from './compile'
+import { compileTheme, parseThemeFile, resolveScheme, toCssVars } from './compile'
+import { exportOf, serializeTheme } from './library'
+import { DEFAULT_SETTINGS } from '../services/settings'
 import type { ThemeFile } from './types'
 import defaultThemeJson from './default.json'
 
@@ -75,6 +77,42 @@ describe('compileTheme', () => {
     const theme = defaultThemeJson as unknown as ThemeFile
     expect(theme.schemes.light.colors.success).toBeTypeOf('string')
     expect(theme.schemes.dark.colors.success).toBeTypeOf('string')
+  })
+})
+
+describe('parseThemeFile', () => {
+  it('导入解析：合法文件保留部分 token', () => {
+    const result = parseThemeFile(
+      { $version: 1, id: 'x.y', name: 'X', schemes: { light: { colors: { primary: '#111' } } } },
+      { fallbackId: 'file' }
+    )
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.theme.id).toBe('x.y')
+      expect(result.theme.schemes.light.colors.primary).toBe('#111')
+      expect(result.theme.schemes.dark.colors).toEqual({})
+    }
+  })
+
+  it('导入解析：坏输入各自报错', () => {
+    expect(parseThemeFile('{{', { fallbackId: 'file' }).ok).toBe(false)
+    expect(parseThemeFile({ id: 'x' }, { fallbackId: 'file' })).toEqual({
+      ok: false,
+      reason: 'no-schemes',
+    })
+    expect(parseThemeFile({ id: 'default', schemes: {} }, { fallbackId: 'file' }).ok).toBe(false)
+    expect(parseThemeFile({ id: '', schemes: {} }, { fallbackId: '' }).ok).toBe(false)
+  })
+
+  it('导入解析：缺 id 用文件名', () => {
+    const result = parseThemeFile({ schemes: { light: { colors: {} } } }, { fallbackId: 'my-theme' })
+    expect(result.ok && result.theme.id).toBe('my-theme')
+  })
+
+  it('导出的默认主题能被再解析（保存→分享→导入闭环）', () => {
+    const exported = exportOf({ ...DEFAULT_SETTINGS.general }, 'default', builtin)
+    const result = parseThemeFile(JSON.parse(serializeTheme(exported)), { fallbackId: 'file' })
+    expect(result.ok).toBe(true)
   })
 })
 
