@@ -7,6 +7,11 @@ export const PLACEHOLDER = '写点什么'
 /** 停止输入多久后落盘。太长会在切页面时丢字，太短会每敲一下就写一次 JSON */
 export const DEBOUNCE_MS = 400
 
+/** 读取是异步的：只有卡里还空着才回填，否则会顶掉用户刚打的字 */
+export function shouldRestore(saved, current) {
+  return typeof saved === 'string' && saved !== '' && current === ''
+}
+
 const STYLE = `
 .note { display: flex; flex-direction: column; height: 100%; gap: 2px; }
 .note-box {
@@ -41,6 +46,8 @@ const noteCard = {
     el.append(style, wrap)
 
     let pending = null
+    // 旧文本还没读回来时不能落盘：flush 会拿空串把已保存的便签覆盖掉
+    let loaded = false
 
     const save = (value) => {
       ctx.services.storage
@@ -60,7 +67,7 @@ const noteCard = {
         window.clearTimeout(pending)
         pending = null
       }
-      save(box.value)
+      if (loaded) save(box.value)
     }
 
     const onInput = () => {
@@ -76,9 +83,13 @@ const noteCard = {
     ctx.services.storage
       .get('text')
       .then((saved) => {
-        if (typeof saved === 'string' && saved !== '') box.value = saved
+        loaded = true
+        if (shouldRestore(saved, box.value)) box.value = saved
       })
-      .catch((err) => ctx.log.warn('读取便签失败', err))
+      .catch((err) => {
+        loaded = true
+        ctx.log.warn('读取便签失败', err)
+      })
 
     return () => {
       box.removeEventListener('input', onInput)
