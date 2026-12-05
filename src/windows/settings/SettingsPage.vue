@@ -20,6 +20,7 @@
         <ThemePane v-else-if="active === 'theme'" :settings="settings" :apply="update" />
         <PetPane v-else-if="active === 'pet'" :settings="settings" @update="update" />
         <PanelPane v-else-if="active === 'panel'" :settings="settings" @update="update" />
+        <LlmPane v-else-if="active === 'llm'" :settings="settings" @update="update" />
         <PluginsPane v-else-if="active === 'plugins'" :settings="settings" @update="update" />
         <AboutPane v-else-if="active === 'about'" />
       </section>
@@ -31,25 +32,27 @@
 import { ref } from 'vue'
 import AboutPane from './AboutPane.vue'
 import GeneralPane from './GeneralPane.vue'
+import LlmPane from './LlmPane.vue'
 import PanelPane from './PanelPane.vue'
 import PetPane from './PetPane.vue'
 import PluginsPane from './PluginsPane.vue'
 import ThemePane from './ThemePane.vue'
 import { useSettings } from './useSettings'
 
-type TabId = 'general' | 'theme' | 'pet' | 'panel' | 'plugins' | 'about'
+type TabId = 'general' | 'theme' | 'pet' | 'panel' | 'llm' | 'plugins' | 'about'
 
 interface Tab {
   id: TabId
   label: string
 }
 
-/** 顺序固定：通用 → 主题 → 宠物 → 功能面板 → 插件 → 关于（§8.6） */
+/** 顺序固定：通用 → 主题 → 宠物 → 功能面板 → 模型 → 插件 → 关于（§8.6） */
 const TABS: Tab[] = [
   { id: 'general', label: '通用' },
   { id: 'theme', label: '主题' },
   { id: 'pet', label: '宠物' },
   { id: 'panel', label: '功能面板' },
+  { id: 'llm', label: '模型' },
   { id: 'plugins', label: '插件' },
   { id: 'about', label: '关于' },
 ]
