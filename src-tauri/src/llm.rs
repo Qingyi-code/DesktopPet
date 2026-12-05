@@ -65,11 +65,14 @@ impl LlmState {
     }
 }
 
-/// 只有 `id` 与 `body`：地址与 Key 都由 Rust 从设置文件里取，
+/// 只有模型 id、接口名与请求体：地址与 Key 都由 Rust 从设置文件里取，
 /// 渲染进程能指定 URL 就等于能把用户的 Key 发到任意服务器。
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct LlmCall {
     pub id: String,
+    pub model_id: String,
+    pub endpoint: String,
     pub body: Value,
 }
 
@@ -86,27 +89,71 @@ pub enum LlmEvent {
     },
 }
 
-struct LlmConfig {
+/// 设置里一条模型的可用信息。Rust 不提供默认值：文件里没有就当作没配置。
+struct ModelConfig {
+    /// `openai` 或 `shijiang`
+    kind: String,
     base_url: String,
+    /// 只有 OpenAI 类型有服务商模型名
+    model: Option<String>,
+    /// 缺失按关闭处理——这一侧必须是 fail-closed
     allow_plugins: bool,
 }
 
-/// 设置里的 llm 组。Rust 不提供默认值：文件里没有就当作没配置。
-/// `allowPlugins` 缺失按关闭处理——这一侧必须是 fail-closed。
-fn read_llm_config(root: &Path) -> Option<LlmConfig> {
+/// 设置里的 llm 组：先按 `models` 找 id；旧结构里只有 `default` 能用。
+fn read_model_config(root: &Path, model_id: &str) -> Option<ModelConfig> {
     let text = fs::read_to_string(settings_path(root)).ok()?;
     let value: Value = serde_json::from_str(&text).ok()?;
     let llm = value.get("llm")?;
-    let base_url = llm.get("baseUrl")?.as_str()?.trim().to_string();
-    if base_url.is_empty() {
-        return None;
-    }
     let allow_plugins = llm
         .get("allowPlugins")
         .and_then(Value::as_bool)
         .unwrap_or(false);
-    Some(LlmConfig {
+    let model_of = |entry: &Value| {
+        entry
+            .get("model")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|name| !name.is_empty())
+            .map(str::to_string)
+    };
+
+    if let Some(models) = llm.get("models").and_then(Value::as_array) {
+        let entry = models
+            .iter()
+            .find(|item| item.get("id").and_then(Value::as_str) == Some(model_id))?;
+        let base_url = entry.get("baseUrl")?.as_str()?.trim().to_string();
+        if base_url.is_empty() {
+            return None;
+        }
+        let kind = match entry.get("type").and_then(Value::as_str) {
+            Some("shijiang") => "shijiang",
+            _ => "openai",
+        };
+        let model = if kind == "openai" {
+            model_of(entry)
+        } else {
+            None
+        };
+        return Some(ModelConfig {
+            kind: kind.to_string(),
+            base_url,
+            model,
+            allow_plugins,
+        });
+    }
+
+    if model_id != "default" {
+        return None;
+    }
+    let base_url = llm.get("baseUrl")?.as_str()?.trim().to_string();
+    if base_url.is_empty() {
+        return None;
+    }
+    Some(ModelConfig {
+        kind: "openai".to_string(),
         base_url,
+        model: model_of(llm),
         allow_plugins,
     })
 }
@@ -170,7 +217,7 @@ pub fn data_payloads(block: &str) -> Vec<String> {
     out
 }
 
-async fn run_call<F>(url: String, key: String, body: Value, emit: F)
+async fn run_openai<F>(url: String, key: String, body: Value, emit: F)
 where
     F: Fn(LlmEvent) -> bool,
 {
@@ -271,6 +318,196 @@ where
     });
 }
 
+/// 已经拼好、可以直接发出去的请求：Key 只出现在这一层
+enum Wire {
+    OpenAi {
+        url: String,
+        key: String,
+        body: Value,
+    },
+    Shijiang {
+        url: String,
+        body: Value,
+    },
+}
+
+fn is_http_url(url: &str) -> bool {
+    url.starts_with("http://") || url.starts_with("https://")
+}
+
+/// 渲染进程给的 endpoint 必须和模型类型对得上：否则 OpenAI 的 Key 会被发去别处
+fn prepare_wire(call: &LlmCall, config: &ModelConfig, key: &str) -> Result<Wire, String> {
+    if config.kind == "shijiang" {
+        let segment = match call.endpoint.as_str() {
+            "chat" => "chat",
+            "chat_image" => "chat_image",
+            other => return Err(format!("诗酱不支持 {other} 接口")),
+        };
+        let base = config.base_url.trim().trim_end_matches('/');
+        if !is_http_url(base) {
+            return Err("接口地址必须是 http(s) 开头".to_string());
+        }
+        let Value::Object(mut body) = call.body.clone() else {
+            return Err("诗酱的请求体必须是对象".to_string());
+        };
+        // 访问码、用户身份、音乐开关都由 Rust 决定：渲染层写了什么都不算
+        body.insert("user".to_string(), Value::String("owner".to_string()));
+        body.insert("code".to_string(), Value::String(key.to_string()));
+        body.insert("music".to_string(), Value::String(String::new()));
+        return Ok(Wire::Shijiang {
+            url: format!("{base}/{segment}"),
+            body: Value::Object(body),
+        });
+    }
+    if call.endpoint != "chat_completions" {
+        return Err(format!("这个模型不支持 {} 接口", call.endpoint));
+    }
+    let url = chat_url(&config.base_url).ok_or_else(|| "接口地址必须是 http(s) 开头".to_string())?;
+    Ok(Wire::OpenAi {
+        url,
+        key: key.to_string(),
+        body: call.body.clone(),
+    })
+}
+
+async fn run_wire<F>(wire: Wire, emit: F)
+where
+    F: Fn(LlmEvent) -> bool,
+{
+    match wire {
+        Wire::OpenAi { url, key, body } => run_openai(url, key, body, emit).await,
+        Wire::Shijiang { url, body } => run_shijiang(url, body, emit).await,
+    }
+}
+
+/// 诗酱一次性返回 `{ reply, media }`，整段作为一包 delta 交给前端
+async fn run_shijiang<F>(url: String, body: Value, emit: F)
+where
+    F: Fn(LlmEvent) -> bool,
+{
+    let client = match reqwest::Client::builder()
+        .connect_timeout(Duration::from_secs(15))
+        .build()
+    {
+        Ok(client) => client,
+        Err(err) => {
+            send_error(&emit, "network", None, err.to_string());
+            return;
+        }
+    };
+
+    let response = match client.post(&url).json(&body).send().await {
+        Ok(response) => response,
+        Err(err) => {
+            send_error(&emit, "network", None, err.to_string());
+            return;
+        }
+    };
+
+    if !response.status().is_success() {
+        let status = response.status().as_u16();
+        let text = response.text().await.unwrap_or_default();
+        send_error(&emit, "http", Some(status), text.chars().take(500).collect());
+        return;
+    }
+
+    let text = match response.text().await {
+        Ok(text) => text,
+        Err(err) => {
+            send_error(&emit, "network", None, err.to_string());
+            return;
+        }
+    };
+    if text.trim().is_empty() {
+        send_error(&emit, "server", None, "诗酱返回了空内容".to_string());
+        return;
+    }
+    if !emit(LlmEvent::Delta { data: text }) {
+        return;
+    }
+    let _ = emit(LlmEvent::End);
+}
+
+/// 「测试连接」也要按类型拼请求，但不需要流式
+enum Probe {
+    OpenAi {
+        url: String,
+        key: String,
+        body: Value,
+    },
+    Shijiang {
+        url: String,
+        body: Value,
+    },
+}
+
+fn prepare_probe(config: &ModelConfig, key: &str) -> Result<Probe, String> {
+    if config.kind == "shijiang" {
+        let base = config.base_url.trim().trim_end_matches('/');
+        if !is_http_url(base) {
+            return Err("接口地址必须是 http(s) 开头".to_string());
+        }
+        return Ok(Probe::Shijiang {
+            url: format!("{base}/auth"),
+            body: serde_json::json!({ "code": key }),
+        });
+    }
+    let url = chat_url(&config.base_url).ok_or_else(|| "接口地址必须是 http(s) 开头".to_string())?;
+    Ok(Probe::OpenAi {
+        url,
+        key: key.to_string(),
+        body: serde_json::json!({
+            "model": config.model.clone().unwrap_or_default(),
+            "messages": [{ "role": "user", "content": "ping" }],
+            "max_tokens": 16,
+            "stream": false,
+        }),
+    })
+}
+
+async fn run_probe(probe: Probe) -> Result<(), String> {
+    let client = reqwest::Client::builder()
+        .connect_timeout(Duration::from_secs(15))
+        .build()
+        .map_err(|err| err.to_string())?;
+
+    let (response, expect_json) = match probe {
+        Probe::OpenAi { url, key, body } => (
+            client
+                .post(&url)
+                .header("Authorization", format!("Bearer {key}"))
+                .json(&body)
+                .send()
+                .await
+                .map_err(|err| err.to_string())?,
+            true,
+        ),
+        Probe::Shijiang { url, body } => (
+            client
+                .post(&url)
+                .json(&body)
+                .send()
+                .await
+                .map_err(|err| err.to_string())?,
+            false,
+        ),
+    };
+
+    let status = response.status();
+    let text = response.text().await.unwrap_or_default();
+    if !status.is_success() {
+        return Err(format!(
+            "HTTP {}：{}",
+            status.as_u16(),
+            text.chars().take(500).collect::<String>()
+        ));
+    }
+    if expect_json && serde_json::from_str::<Value>(&text).is_err() {
+        return Err("接口返回的不是 JSON，请检查接口地址".to_string());
+    }
+    Ok(())
+}
+
 #[tauri::command]
 pub async fn llm_request(
     app: tauri::AppHandle,
@@ -288,34 +525,48 @@ pub async fn llm_request(
     };
 
     let root = app.path().app_data_dir().map_err(|err| err.to_string())?;
-    let Some(config) = read_llm_config(&root) else {
-        return fail("no-config", "还没有配置模型接口地址");
+    let Some(config) = read_model_config(&root, &call.model_id) else {
+        return fail("no-config", "还没有配置这个模型的接口地址");
     };
     if !config.allow_plugins {
         return fail("disabled", "用户关闭了插件调用模型");
     }
-    let Some(url) = chat_url(&config.base_url) else {
-        return fail("invalid-url", "接口地址必须是 http(s) 开头");
+    let Some(key) = llm_key::read_api_key(&root, &call.model_id) else {
+        return fail("no-key", "还没有配置这个模型的 API Key");
     };
-    let Some(key) = llm_key::read_api_key(&root, "default") else {
-        return fail("no-key", "还没有配置 API Key");
+    let wire = match prepare_wire(&call, &config, &key) {
+        Ok(wire) => wire,
+        Err(message) => return fail("invalid-url", &message),
     };
 
     let (handle, registration) = AbortHandle::new_pair();
     let token = state.register(&call.id, handle);
 
     let id = call.id.clone();
-    let body = call.body;
     let channel = on_event.clone();
     let app_handle = app.clone();
     tauri::async_runtime::spawn(async move {
         let emit = move |event: LlmEvent| channel.send(event).is_ok();
-        Abortable::new(run_call(url, key, body, emit), registration).await;
+        Abortable::new(run_wire(wire, emit), registration).await;
         if let Some(state) = app_handle.try_state::<LlmState>() {
             state.finish(&id, token);
         }
     });
     Ok(())
+}
+
+/// 设置页的「测试连接」：不检查总开关（用户正在配置），失败直接把原因回给界面
+#[tauri::command]
+pub async fn llm_probe(app: tauri::AppHandle, model_id: String) -> Result<(), String> {
+    let root = app.path().app_data_dir().map_err(|err| err.to_string())?;
+    let Some(config) = read_model_config(&root, &model_id) else {
+        return Err("还没有填接口地址".to_string());
+    };
+    let Some(key) = llm_key::read_api_key(&root, &model_id) else {
+        return Err("还没有填 API Key".to_string());
+    };
+    let probe = prepare_probe(&config, &key)?;
+    run_probe(probe).await
 }
 
 #[tauri::command]
@@ -413,15 +664,155 @@ mod tests {
     #[test]
     fn config_without_base_url_counts_as_not_configured() {
         let dir = temp_root("no-url", r#"{"llm":{"allowPlugins":true}}"#);
-        assert!(read_llm_config(&dir).is_none());
+        assert!(read_model_config(&dir, "default").is_none());
         let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]
     fn config_missing_allow_plugins_is_fail_closed() {
         let dir = temp_root("closed", r#"{"llm":{"baseUrl":"https://x.test/v1"}}"#);
-        assert_eq!(read_llm_config(&dir).map(|c| c.allow_plugins), Some(false));
+        assert_eq!(
+            read_model_config(&dir, "default").map(|c| c.allow_plugins),
+            Some(false)
+        );
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn config_is_found_by_id() {
+        let dir = temp_root(
+            "by-id",
+            r#"{"llm":{"models":[{"id":"a","type":"openai","baseUrl":"https://x.test/v1","model":"m"},{"id":"s","type":"shijiang","baseUrl":"http://127.0.0.1:7863"}],"allowPlugins":true}}"#,
+        );
+        let a = read_model_config(&dir, "a").unwrap();
+        assert_eq!(a.kind, "openai");
+        assert_eq!(a.base_url, "https://x.test/v1");
+        assert_eq!(a.model.as_deref(), Some("m"));
+        let s = read_model_config(&dir, "s").unwrap();
+        assert_eq!(s.kind, "shijiang");
+        assert!(read_model_config(&dir, "missing").is_none());
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn legacy_config_only_works_for_default() {
+        let dir = temp_root(
+            "legacy",
+            r#"{"llm":{"baseUrl":"https://old.test/v1","allowPlugins":true}}"#,
+        );
+        assert_eq!(
+            read_model_config(&dir, "default").unwrap().base_url,
+            "https://old.test/v1"
+        );
+        assert!(read_model_config(&dir, "other").is_none());
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn shijiang_wire_injects_code_and_ignores_renderer_secrets() {
+        let config = ModelConfig {
+            kind: "shijiang".into(),
+            base_url: "http://127.0.0.1:7863".into(),
+            model: None,
+            allow_plugins: true,
+        };
+        let call = LlmCall {
+            id: "1".into(),
+            model_id: "s".into(),
+            endpoint: "chat".into(),
+            body: serde_json::json!({ "message": "hi", "code": "fake", "user": "evil" }),
+        };
+        let wire = prepare_wire(&call, &config, "real-code").unwrap();
+        match wire {
+            Wire::Shijiang { url, body } => {
+                assert_eq!(url, "http://127.0.0.1:7863/chat");
+                assert_eq!(body["code"], "real-code");
+                assert_eq!(body["user"], "owner");
+                assert_eq!(body["music"], "");
+                assert_eq!(body["message"], "hi");
+            }
+            _ => panic!("expected shijiang wire"),
+        }
+    }
+
+    #[test]
+    fn endpoint_must_match_model_type() {
+        let config = ModelConfig {
+            kind: "openai".into(),
+            base_url: "https://x.test/v1".into(),
+            model: Some("m".into()),
+            allow_plugins: true,
+        };
+        let call = LlmCall {
+            id: "1".into(),
+            model_id: "a".into(),
+            endpoint: "chat".into(),
+            body: serde_json::json!({}),
+        };
+        assert!(prepare_wire(&call, &config, "k").is_err());
+    }
+
+    #[test]
+    fn shijiang_whole_body_is_one_delta() {
+        let (addr, handle) = serve_once_addr(
+            "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 14\r\nConnection: close\r\n\r\n{\"reply\":\"hi\"}",
+        );
+        let config = ModelConfig {
+            kind: "shijiang".into(),
+            base_url: format!("http://{addr}"),
+            model: None,
+            allow_plugins: true,
+        };
+        let call = LlmCall {
+            id: "1".into(),
+            model_id: "s".into(),
+            endpoint: "chat".into(),
+            body: serde_json::json!({ "message": "hi" }),
+        };
+        let wire = prepare_wire(&call, &config, "code").unwrap();
+        let events = collect_wire(wire);
+        handle.join().unwrap();
+        assert_eq!(
+            events,
+            vec!["delta:{\"reply\":\"hi\"}".to_string(), "end".to_string()]
+        );
+    }
+
+    #[test]
+    fn probe_uses_auth_for_shijiang() {
+        let config = ModelConfig {
+            kind: "shijiang".into(),
+            base_url: "http://127.0.0.1:7863/".into(),
+            model: None,
+            allow_plugins: false,
+        };
+        match prepare_probe(&config, "code-1").unwrap() {
+            Probe::Shijiang { url, body } => {
+                assert_eq!(url, "http://127.0.0.1:7863/auth");
+                assert_eq!(body, serde_json::json!({ "code": "code-1" }));
+            }
+            _ => panic!("expected shijiang probe"),
+        }
+    }
+
+    #[test]
+    fn probe_uses_chat_completions_for_openai() {
+        let config = ModelConfig {
+            kind: "openai".into(),
+            base_url: "https://x.test/v1".into(),
+            model: Some("m".into()),
+            allow_plugins: false,
+        };
+        match prepare_probe(&config, "sk-1").unwrap() {
+            Probe::OpenAi { url, key, body } => {
+                assert_eq!(url, "https://x.test/v1/chat/completions");
+                assert_eq!(key, "sk-1");
+                assert_eq!(body["model"], "m");
+                assert_eq!(body["stream"], false);
+                assert_eq!(body["max_tokens"], 16);
+            }
+            _ => panic!("expected openai probe"),
+        }
     }
 
     #[test]
@@ -451,7 +842,7 @@ mod tests {
         assert_eq!(state.token_of("id"), None);
     }
 
-    fn serve_once(response: &'static str) -> (String, std::thread::JoinHandle<()>) {
+    fn serve_once_addr(response: &'static str) -> (std::net::SocketAddr, std::thread::JoinHandle<()>) {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let addr = listener.local_addr().unwrap();
         let join = std::thread::spawn(move || {
@@ -461,24 +852,44 @@ mod tests {
             stream.write_all(response.as_bytes()).unwrap();
             let _ = stream.flush();
         });
+        (addr, join)
+    }
+
+    fn serve_once(response: &'static str) -> (String, std::thread::JoinHandle<()>) {
+        let (addr, join) = serve_once_addr(response);
         (format!("http://{addr}/v1/chat/completions"), join)
     }
 
-    /// 跑一次真实 HTTP 往返，把事件压成字符串方便断言
-    fn collect(url: String, body: Value) -> Vec<String> {
+    fn sink() -> (Arc<StdMutex<Vec<String>>>, impl Fn(LlmEvent) -> bool) {
         let events: Arc<StdMutex<Vec<String>>> = Arc::new(StdMutex::new(Vec::new()));
         let sink = events.clone();
-        tauri::async_runtime::block_on(run_call(url, "sk-test".to_string(), body, move |event| {
+        let emit = move |event: LlmEvent| {
             let line = match event {
                 LlmEvent::Delta { data } => format!("delta:{data}"),
                 LlmEvent::End => "end".to_string(),
-                LlmEvent::Error { kind, status, message } => {
-                    format!("error:{kind}:{status:?}:{message}")
-                }
+                LlmEvent::Error {
+                    kind,
+                    status,
+                    message,
+                } => format!("error:{kind}:{status:?}:{message}"),
             };
             sink.lock().unwrap().push(line);
             true
-        }));
+        };
+        (events, emit)
+    }
+
+    /// 跑一次真实 HTTP 往返，把事件压成字符串方便断言
+    fn collect_openai(url: String, body: Value) -> Vec<String> {
+        let (events, emit) = sink();
+        tauri::async_runtime::block_on(run_openai(url, "sk-test".to_string(), body, emit));
+        let out = events.lock().unwrap().clone();
+        out
+    }
+
+    fn collect_wire(wire: Wire) -> Vec<String> {
+        let (events, emit) = sink();
+        tauri::async_runtime::block_on(run_wire(wire, emit));
         let out = events.lock().unwrap().clone();
         out
     }
@@ -488,7 +899,7 @@ mod tests {
         let (url, handle) = serve_once(
             "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\ndata: {\"a\":1}\n\ndata: [DONE]\n\n",
         );
-        let events = collect(url, serde_json::json!({}));
+        let events = collect_openai(url, serde_json::json!({}));
         handle.join().unwrap();
         assert_eq!(events, vec!["delta:{\"a\":1}", "delta:[DONE]", "end"]);
     }
@@ -499,7 +910,7 @@ mod tests {
         let (url, handle) = serve_once(
             "HTTP/1.1 401 Unauthorized\r\nContent-Length: 10\r\nConnection: close\r\n\r\n{\"e\":\"no\"}",
         );
-        let events = collect(url, serde_json::json!({}));
+        let events = collect_openai(url, serde_json::json!({}));
         handle.join().unwrap();
         assert_eq!(body.len(), 10);
         assert_eq!(events.len(), 1);
@@ -512,7 +923,7 @@ mod tests {
         let (url, handle) = serve_once(
             "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: 5\r\nConnection: close\r\n\r\nhello",
         );
-        let events = collect(url, serde_json::json!({}));
+        let events = collect_openai(url, serde_json::json!({}));
         handle.join().unwrap();
         assert_eq!(events.len(), 1, "{:?}", events);
         assert!(events[0].starts_with("error:server:"), "{:?}", events);

@@ -51,6 +51,7 @@ pub fn run() {
             llm_key::llm_clear_key,
             llm::llm_request,
             llm::llm_abort,
+            llm::llm_probe,
             theme_file::theme_import,
             theme_file::theme_export,
             wallpaper::wallpaper_import,
