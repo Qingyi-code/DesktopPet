@@ -1,6 +1,7 @@
 mod click_through;
 mod layout;
 mod lifecycle;
+mod llm;
 mod llm_key;
 mod log_dir;
 mod notify;
@@ -47,6 +48,8 @@ pub fn run() {
             llm_key::llm_set_key,
             llm_key::llm_key_status,
             llm_key::llm_clear_key,
+            llm::llm_request,
+            llm::llm_abort,
             theme_file::theme_import,
             theme_file::theme_export,
             log_dir::open_log_dir,
@@ -57,6 +60,8 @@ pub fn run() {
             plugin_store::plugin_storage_flush
         ])
         .setup(|app| {
+            app.manage(llm::LlmState::default());
+
             // 托盘建不起来不能让启动失败：降级为"关闭面板即退出"，并留下原因
             if let Err(err) = lifecycle::build_tray(app.handle()) {
                 eprintln!("托盘创建失败，关闭面板将直接退出应用: {err}");
