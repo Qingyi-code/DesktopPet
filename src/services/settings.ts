@@ -1,6 +1,12 @@
 import { invoke } from '@tauri-apps/api/core'
 import { normalizeCols } from '../lib/grid'
 import type { ThemeFile } from '../theme/types'
+import {
+  createModel,
+  normalizeActiveId,
+  normalizeLlmModels,
+  type LlmModelConfig,
+} from './llm/models'
 
 export type ColorMode = 'system' | 'light' | 'dark'
 
@@ -38,13 +44,10 @@ export interface Settings {
     disabled: string[]
   }
   llm: {
-    /** 兼容 OpenAI 的接口根地址，适配器在后面拼 `/chat/completions` */
-    baseUrl: string
-    model: string
-    /** 0–2，合并时夹取 */
-    temperature: number
-    /** 单次回复上限，1–32000 */
-    maxTokens: number
+    /** 用户维护的模型列表；可空，空时插件调 `chat` 报 config */
+    models: LlmModelConfig[]
+    /** 使用中的模型 id；不在列表里时合并阶段落回第一条 */
+    activeId: string | null
     /** 总开关：关掉后插件的 `services.llm` 直接抛 config 错误 */
     allowPlugins: boolean
   }
@@ -92,10 +95,8 @@ export const DEFAULT_SETTINGS: Settings = {
     disabled: [],
   },
   llm: {
-    baseUrl: 'https://api.openai.com/v1',
-    model: 'gpt-4o-mini',
-    temperature: 0.7,
-    maxTokens: 1024,
+    models: [createModel('openai', 'default', 'OpenAI')],
+    activeId: 'default',
     allowPlugins: true,
   },
 }
@@ -156,15 +157,17 @@ export function mergeSettings(raw: unknown): Settings {
   // llm 同样整组兜底：baseUrl 是数字、温度是字符串这类脏值会一路带进请求体
   if (!isRecord(merged.llm)) merged.llm = structuredClone(DEFAULT_SETTINGS.llm)
   const llm = merged.llm as Record<string, unknown>
-  if (typeof llm.baseUrl !== 'string' || !llm.baseUrl.trim()) {
-    llm.baseUrl = DEFAULT_SETTINGS.llm.baseUrl
-  }
-  if (typeof llm.model !== 'string' || !llm.model.trim()) {
-    llm.model = DEFAULT_SETTINGS.llm.model
-  }
-  llm.temperature = clampNumber(llm.temperature, 0, 2, DEFAULT_SETTINGS.llm.temperature)
-  llm.maxTokens = clampNumber(llm.maxTokens, 1, 32000, DEFAULT_SETTINGS.llm.maxTokens)
+  // 旧版单组配置（baseUrl/model/temperature/maxTokens）在解析出的原文里，
+  // mergeRecord 已经把新结构补进来了，所以迁移必须回看 parsed.llm
+  const rawLlm = isRecord(parsed.llm) ? parsed.llm : null
+  const legacy = rawLlm && rawLlm.models === undefined ? rawLlm : null
+  llm.models = normalizeLlmModels(rawLlm ? rawLlm.models : undefined, legacy)
+  llm.activeId = normalizeActiveId(rawLlm?.activeId, llm.models as LlmModelConfig[])
   if (typeof llm.allowPlugins !== 'boolean') llm.allowPlugins = DEFAULT_SETTINGS.llm.allowPlugins
+  delete llm.baseUrl
+  delete llm.model
+  delete llm.temperature
+  delete llm.maxTokens
   return merged as unknown as Settings
 }
 

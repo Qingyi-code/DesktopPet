@@ -122,6 +122,35 @@ export type Notifier = (opts: { title: string; body: string }) => Promise<boolea
 
 export type LlmRole = 'system' | 'user' | 'assistant'
 
+/** 思考等级；`off` 表示不带推理参数 */
+export type LlmThinking = 'off' | 'low' | 'medium' | 'high'
+
+/** 模型类型，决定由哪种适配器发请求 */
+export type LlmModelType = 'openai' | 'shijiang'
+
+export interface LlmModelCapabilities {
+  /** 逐段吐字 */
+  streaming: boolean
+  /** 能按条数裁历史 */
+  context: boolean
+  /** 能带图 */
+  images: boolean
+  /** 可用档位；空数组表示不支持思考参数 */
+  thinking: LlmThinking[]
+}
+
+/** 只暴露安全字段：插件能看到名字与能力，拿不到地址和 Key */
+export interface LlmModelInfo {
+  /** 稳定 id，插件用它指定模型 */
+  id: string
+  /** 展示名，用户可改 */
+  name: string
+  type: LlmModelType
+  /** 是否为设置里使用中的那条 */
+  active: boolean
+  capabilities: LlmModelCapabilities
+}
+
 /** 一条消息里的一个分片：文字，或一张 base64/远程地址的图片 */
 export type LlmContentPart =
   | { type: 'text'; text: string }
@@ -135,10 +164,16 @@ export interface LlmMessage {
 
 export interface LlmRequest {
   messages: LlmMessage[]
-  /** 缺省用设置里的模型 */
+  /** 缺省用设置里那条模型的服务商模型名 */
   model?: string
+  /** 指定设置里的某条模型；缺省用使用中的那条 */
+  modelId?: string
   temperature?: number
   maxTokens?: number
+  /** 思考等级；模型不支持时被忽略，不报错 */
+  thinking?: LlmThinking
+  /** 保留多少条非 system 历史（不含最后一条）；0 = 只发最后一条 */
+  contextMessages?: number
 }
 
 export type LlmErrorCode = 'config' | 'auth' | 'rate-limit' | 'network' | 'aborted' | 'server'
@@ -158,6 +193,8 @@ export interface LlmService {
   chat(req: LlmRequest): AsyncIterable<string>
   /** 非流式：一次拿全文 */
   complete(req: LlmRequest): Promise<string>
+  /** 设置里可用的模型；不含地址与 Key */
+  listModels(): Promise<LlmModelInfo[]>
 }
 
 /** 插件级、实例级都能用的服务集合 */

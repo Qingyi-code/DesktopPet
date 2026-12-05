@@ -77,25 +77,34 @@ describe('mergeSettings', () => {
     expect(mergeSettings({ panel: { cardBlur: 'x' } }).panel.cardBlur).toBe(12)
   })
 
-  it('llm 组缺字段时补默认值', () => {
-    const s = mergeSettings({ llm: { model: 'gpt-4o' } })
-    expect(s.llm.model).toBe('gpt-4o')
-    expect(s.llm.baseUrl).toBe('https://api.openai.com/v1')
-    expect(s.llm.temperature).toBe(0.7)
+  it('旧 llm 组迁成一条模型并清掉旧字段', () => {
+    const s = mergeSettings({
+      llm: { baseUrl: 'http://old/v1', model: 'm', temperature: 1, maxTokens: 9, allowPlugins: false },
+    })
+    expect(s.llm.models).toHaveLength(1)
+    expect(s.llm.models[0]).toMatchObject({
+      id: 'default',
+      type: 'openai',
+      baseUrl: 'http://old/v1',
+      model: 'm',
+    })
+    expect(s.llm.activeId).toBe('default')
+    expect(s.llm.allowPlugins).toBe(false)
+    expect('baseUrl' in s.llm).toBe(false)
+  })
+
+  it('显式空模型列表不被默认值补回', () => {
+    const s = mergeSettings({ llm: { models: [] } })
+    expect(s.llm.models).toEqual([])
+    expect(s.llm.activeId).toBeNull()
+    expect(DEFAULT_SETTINGS.llm.models).toHaveLength(1)
+  })
+
+  it('llm 组不是对象时回落默认模型', () => {
+    const s = mergeSettings({ llm: 42 })
+    expect(s.llm.models).toEqual(DEFAULT_SETTINGS.llm.models)
+    expect(s.llm.activeId).toBe('default')
     expect(s.llm.allowPlugins).toBe(true)
-  })
-
-  it('llm 数值越界被夹回范围', () => {
-    const s = mergeSettings({ llm: { temperature: 9, maxTokens: 0 } })
-    expect(s.llm.temperature).toBe(2)
-    expect(s.llm.maxTokens).toBe(1)
-  })
-
-  it('llm 字段类型不对时回落默认值', () => {
-    const s = mergeSettings({ llm: { baseUrl: 42, model: '', temperature: 'hot' } })
-    expect(s.llm.baseUrl).toBe('https://api.openai.com/v1')
-    expect(s.llm.model).toBe('gpt-4o-mini')
-    expect(s.llm.temperature).toBe(0.7)
   })
 })
 
