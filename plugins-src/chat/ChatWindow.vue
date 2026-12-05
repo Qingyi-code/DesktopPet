@@ -1,13 +1,21 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { countImages } from './chat-core.js'
 import { CURRENT_ARM } from './useChat.js'
 import SidebarPanel from './SidebarPanel.vue'
 import MessageList from './MessageList.vue'
 import ComposeBox from './ComposeBox.vue'
 import Lightbox from './Lightbox.vue'
+import AssistantPanel from './AssistantPanel.vue'
 
 const props = defineProps({ chat: { type: Object, required: true } })
+
+const shellEl = ref(null)
+
+// 侧栏开合初始判定：宽窗口默认打开，窄窗口默认收起（一次性判定，不做 resize 监听）
+onMounted(() => {
+  props.chat.sideOpen = (shellEl.value?.clientWidth ?? 0) >= 760
+})
 
 // 旧 643-646
 const count = computed(() => {
@@ -43,7 +51,7 @@ const onDrop = (event) => {
 </script>
 
 <template>
-  <div class="chat-shell" @paste="onPaste" @dragover="onDragOver" @drop="onDrop">
+  <div ref="shellEl" class="chat-shell" @paste="onPaste" @dragover="onDragOver" @drop="onDrop">
     <SidebarPanel :chat="chat" />
     <main class="chat-main">
       <button v-if="!chat.sideOpen" type="button" class="chat-drawer" title="会话列表" @click="chat.toggleSide()">☰</button>
@@ -64,5 +72,6 @@ const onDrop = (event) => {
       </div>
     </main>
     <Lightbox :src="chat.lightboxSrc" @close="chat.closeLightbox()" />
+    <AssistantPanel :chat="chat" />
   </div>
 </template>
