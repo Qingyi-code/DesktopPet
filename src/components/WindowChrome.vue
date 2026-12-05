@@ -22,7 +22,9 @@ const emit = defineEmits<{ close: [] }>()
   display: flex;
   flex-direction: column;
   height: 100vh;
-  background: var(--dp-color-surface);
+  /* 颜色兜底与壁纸图层分开写：壁纸图加载失败时仍显示主题背景色，不透出桌面 */
+  background-color: var(--dp-color-surface);
+  background-image: var(--dp-panel-bg-image, none);
   color: var(--dp-color-on-surface);
   /* decorations: false 的窗口在 macOS 上是直角，只能靠透明窗口 + 圆角裁出原生轮廓 */
   border-radius: var(--dp-window-radius, 10px);
