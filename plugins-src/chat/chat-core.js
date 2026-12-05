@@ -83,14 +83,16 @@ export function nextTitle(currentTitle, message) {
   return null
 }
 
-export function newConversation(id, now) {
-  return { id, title: DEFAULT_TITLE, createdAt: now, updatedAt: now }
+export function newConversation(id, now, assistantId = DEFAULT_ASSISTANT_ID) {
+  return { id, title: DEFAULT_TITLE, createdAt: now, updatedAt: now, assistantId }
 }
 
-/** 存储里可能是手改过的旧数据：字段不全的项直接丢，别让侧栏崩 */
-export function loadConversations(raw) {
+/** 存储里可能是手改过的旧数据：字段不全的项直接丢，别让侧栏崩。
+ *  assistantIds 传入时，指向不存在助理的会话归回 default（级联删除中途
+ *  写失败、手改数据留下的孤儿会话不再隐身占额度）；不传则不校验 */
+export function loadConversations(raw, assistantIds = null) {
   if (!Array.isArray(raw)) return []
-  return raw
+  const list = raw
     .filter(
       (item) =>
         item &&
@@ -101,17 +103,23 @@ export function loadConversations(raw) {
         Number.isFinite(item.createdAt) &&
         Number.isFinite(item.updatedAt)
     )
-    .map(({ id, title, createdAt, updatedAt, files }) => {
+    .map(({ id, title, createdAt, updatedAt, files, assistantId }) => {
       const keepFiles = Array.isArray(files)
         ? files.filter((name) => typeof name === 'string' && name !== '')
         : []
       const item = { id, title, createdAt, updatedAt }
       // 只记名字：用来在裁剪、删除会话时把对应文件一起删掉
       if (keepFiles.length > 0) item.files = keepFiles
+      item.assistantId =
+        typeof assistantId === 'string' && assistantId !== '' ? assistantId : DEFAULT_ASSISTANT_ID
+      if (assistantIds && !assistantIds.includes(item.assistantId)) {
+        item.assistantId = DEFAULT_ASSISTANT_ID
+      }
       return item
     })
     .sort((a, b) => b.updatedAt - a.updatedAt)
     .slice(0, CONVERSATION_LIMIT)
+  return list
 }
 
 export function findConversation(list, id) {
@@ -157,6 +165,84 @@ export function migrateLegacy(index, rawHistory, id, now) {
     conversation: { id, title: LEGACY_TITLE, createdAt: now, updatedAt: now },
     messages,
   }
+}
+
+/* ---------- 助理 ---------- */
+
+/** 助理太多既翻不过来，也会把 1MB 存储额度吃光 */
+export const ASSISTANT_LIMIT = 20
+export const DEFAULT_ASSISTANT_ID = 'default'
+/** 固定默认助理：不可删、不可改 id；名称/头像/提示词可编辑，编辑结果写入存储 */
+export const DEFAULT_ASSISTANT = {
+  id: DEFAULT_ASSISTANT_ID,
+  name: '默认助理',
+  prompt: SYSTEM_PROMPT,
+  avatar: null,
+}
+
+/** 存储里可能是手改过的旧数据：字段不全的项直接丢，别让侧栏崩。
+ *  avatar 只有字符串才保留，其他一律不给这个字段 */
+function normalizeAssistant(item) {
+  if (!item || typeof item !== 'object') return null
+  if (typeof item.id !== 'string' || item.id === '') return null
+  if (typeof item.name !== 'string' || item.name.trim() === '') return null
+  if (typeof item.prompt !== 'string') return null
+  const assistant = { id: item.id, name: item.name, prompt: item.prompt }
+  if (typeof item.avatar === 'string' && item.avatar !== '') assistant.avatar = item.avatar
+  return assistant
+}
+
+/** 读助理列表：default 强制在头部，存储里有它的条目就以存储值为准；
+ *  总数截到 ASSISTANT_LIMIT，default 必留 */
+export function loadAssistants(raw) {
+  let storedDefault = null
+  const others = []
+  if (Array.isArray(raw)) {
+    const seen = new Set()
+    for (const item of raw) {
+      const assistant = normalizeAssistant(item)
+      if (!assistant || seen.has(assistant.id)) continue
+      seen.add(assistant.id)
+      if (assistant.id === DEFAULT_ASSISTANT_ID) storedDefault = assistant
+      else others.push(assistant)
+    }
+  }
+  // 存储里的 default 条目缺 avatar 时回退到内置值（名字/提示词以存储值为准）
+  const head = storedDefault ? { ...DEFAULT_ASSISTANT, ...storedDefault } : { ...DEFAULT_ASSISTANT }
+  return [head, ...others].slice(0, ASSISTANT_LIMIT)
+}
+
+export function findAssistant(list, id) {
+  return list.find((item) => item.id === id) ?? null
+}
+
+/** 满了返回 null：由调用方挡住新建并说明原因，不静默丢旧的 */
+export function addAssistant(list, assistant, limit = ASSISTANT_LIMIT) {
+  if (list.length >= limit) return null
+  return [...list, assistant]
+}
+
+/** 用户手打的名字原样保留（列表里靠 CSS 省略），名称/提示词空白才算没改；
+ *  avatar 只收字符串或 null（null = 清除头像）；patch 里的 id 一律忽略 */
+export function updateAssistant(list, id, patch) {
+  const name = typeof patch?.name === 'string' && patch.name.trim() !== '' ? patch.name : null
+  const prompt = typeof patch?.prompt === 'string' && patch.prompt.trim() !== '' ? patch.prompt : null
+  const avatar =
+    patch && (typeof patch.avatar === 'string' || patch.avatar === null) ? patch.avatar : undefined
+  return list.map((item) => {
+    if (item.id !== id) return item
+    const next = { ...item }
+    if (name !== null) next.name = name
+    if (prompt !== null) next.prompt = prompt
+    if (avatar !== undefined) next.avatar = avatar
+    return next
+  })
+}
+
+/** default 不可删：调用方挡住，这里原样返回 */
+export function removeAssistant(list, id) {
+  if (id === DEFAULT_ASSISTANT_ID) return list
+  return list.filter((item) => item.id !== id)
 }
 
 /** 撞 1MB 总额时宿主抛的是 QUOTA_EXCEEDED 文本，别把它原样丢给用户。
@@ -230,8 +316,9 @@ function messageOf(message, dataUrls, maxImages) {
 }
 
 /** 系统提示在前，历史在中间，新消息在最后；不改入参。
- *  图片按「最近 3 条带图消息、共 8 张」裁剪，最新一条永远带图 */
-export function buildRequest(history, userMessage, dataUrls = {}) {
+ *  图片按「最近 3 条带图消息、共 8 张」裁剪，最新一条永远带图；
+ *  systemPrompt 缺省用内置提示词，助理场景传当前助理的提示词 */
+export function buildRequest(history, userMessage, dataUrls = {}, systemPrompt = SYSTEM_PROMPT) {
   const all = [...history, userMessage]
   let messageBudget = MAX_SEND_IMAGE_MESSAGES
   let imageBudget = MAX_SEND_IMAGES
@@ -256,7 +343,7 @@ export function buildRequest(history, userMessage, dataUrls = {}) {
     messageBudget -= 1
   }
 
-  return [{ role: 'system', content: SYSTEM_PROMPT }, ...out]
+  return [{ role: 'system', content: systemPrompt }, ...out]
 }
 
 /** 删会话时要把这些文件一起删掉，否则 200MB 配额会被孤儿文件吃满 */
