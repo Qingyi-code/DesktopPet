@@ -1,86 +1,50 @@
 <template>
   <div class="pane">
-    <DpSection title="服务">
-      <DpRow label="接口地址">
-        <input
-          class="dp-input wide"
-          type="text"
-          :value="settings.llm.baseUrl"
-          data-testid="llm-base-url"
-          @change="onBaseUrl"
-        />
-        <template #hint>到 /v1 为止，后面自动拼 /chat/completions</template>
-      </DpRow>
-      <DpRow label="API Key">
-        <input
-          v-model="draftKey"
-          class="dp-input wide"
-          type="password"
-          placeholder="sk-…"
-          data-testid="llm-key"
-        />
-        <button
-          type="button"
-          class="dp-btn"
-          :disabled="!draftKey.trim()"
-          data-testid="llm-key-save"
-          @click="saveKey"
-        >
-          保存
-        </button>
-        <button
-          type="button"
-          class="dp-btn danger"
-          :disabled="!keySaved"
-          data-testid="llm-key-clear"
-          @click="clearKey"
-        >
-          清除
-        </button>
-        <template #hint>{{ keySaved ? '已保存' : '未设置' }} · 存在本机，插件读不到</template>
-      </DpRow>
-      <p v-if="keyMessage" class="dp-message" :class="keyMessage.ok ? 'ok' : 'error'">
-        {{ keyMessage.text }}
-      </p>
-    </DpSection>
-
     <DpSection title="模型">
-      <DpRow label="模型名">
-        <input
-          class="dp-input wide"
-          type="text"
-          :value="settings.llm.model"
-          data-testid="llm-model"
-          @change="onModel"
-        />
-        <template #hint>插件不传 model 时用这个</template>
-      </DpRow>
-      <DpRow label="温度">
-        <input
-          class="dp-number"
-          type="number"
-          min="0"
-          max="2"
-          step="0.1"
-          :value="settings.llm.temperature"
-          data-testid="llm-temperature"
-          @change="onTemperature"
-        />
-        <template #hint>0–2，越大越发散</template>
-      </DpRow>
-      <DpRow label="最大回复">
-        <input
-          class="dp-number"
-          type="number"
-          min="1"
-          max="32000"
-          step="256"
-          :value="settings.llm.maxTokens"
-          data-testid="llm-max-tokens"
-          @change="onMaxTokens"
-        />
-        <template #hint>token 数</template>
-      </DpRow>
+      <div class="model-list">
+        <div
+          v-for="model in settings.llm.models"
+          :key="model.id"
+          class="model-row"
+          :class="{ 'is-active': model.id === settings.llm.activeId }"
+          :data-testid="`llm-model-${model.id}`"
+          @click="setActive(model.id)"
+        >
+          <span class="model-name">{{ model.name }}</span>
+          <span class="tag">{{ model.type === 'shijiang' ? '诗酱' : 'OpenAI' }}</span>
+          <span v-if="model.id === settings.llm.activeId" class="tag is-active">使用中</span>
+          <span v-if="keyStatus[model.id] === false" class="tag is-warn">未设置密钥</span>
+          <span class="row-actions">
+            <button
+              type="button"
+              class="dp-btn sm"
+              :data-testid="`llm-model-edit-${model.id}`"
+              @click.stop="openEditor(model)"
+            >
+              编辑
+            </button>
+            <button
+              type="button"
+              class="dp-btn sm danger"
+              :data-testid="`llm-model-delete-${model.id}`"
+              @click.stop="remove(model.id)"
+            >
+              {{ armedDelete === model.id ? '确认删除' : '删除' }}
+            </button>
+          </span>
+        </div>
+
+        <button type="button" class="model-add" data-testid="llm-model-add" @click="openEditor(null)">
+          ＋ 添加模型
+        </button>
+      </div>
+
+      <p v-if="actionMessage" class="dp-message" :class="actionMessage.ok ? 'ok' : 'error'">
+        {{ actionMessage.text }}
+      </p>
+      <p v-else-if="settings.llm.models.length === 0" class="dp-hint">
+        还没有模型，插件调用会拿到 config 错误。
+      </p>
     </DpSection>
 
     <DpSection title="插件">
@@ -88,7 +52,7 @@
         <DpCheck
           :checked="settings.llm.allowPlugins"
           data-testid="llm-allow-plugins"
-          @change="update({ llm: { allowPlugins: $event } })"
+          @change="setAllowPlugins"
         >
           允许插件调用模型
         </DpCheck>
@@ -101,118 +65,169 @@
         <button
           type="button"
           class="dp-btn primary"
-          :disabled="!keySaved || testing"
+          :disabled="!canTest || testing"
           data-testid="llm-test"
           @click="testConnection"
         >
           {{ testing ? '测试中…' : '测试连接' }}
         </button>
-        <template #hint>发一个最轻的请求，确认地址与 Key 可用</template>
+        <template #hint>对使用中的模型发一个最轻的请求</template>
       </DpRow>
       <p v-if="testMessage" class="dp-message" :class="testMessage.ok ? 'ok' : 'error'">
         {{ testMessage.text }}
       </p>
     </DpSection>
+
+    <Teleport to=".settings-root">
+      <LlmModelEditor
+        v-if="editor"
+        :model="editor.model"
+        :key-saved="editor.keySaved"
+        :submit="submitModel"
+        :close="closeEditor"
+      />
+    </Teleport>
   </div>
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import DpCheck from '../../components/ui/DpCheck.vue'
 import DpRow from '../../components/ui/DpRow.vue'
 import DpSection from '../../components/ui/DpSection.vue'
-import { createLlmService } from '../../services/llm'
+import type { LlmModelConfig } from '../../services/llm/models'
 import type { Settings, SettingsPatch } from '../../services/settings'
+import LlmModelEditor from './LlmModelEditor.vue'
+import { nextActiveId, removeModel, upsertModel } from './llm-model'
 
 interface Message {
   ok: boolean
   text: string
 }
 
-const props = defineProps<{ settings: Settings }>()
-const emit = defineEmits<{ update: [patch: SettingsPatch] }>()
+interface EditorState {
+  model: LlmModelConfig | null
+  keySaved: boolean
+}
 
-const draftKey = ref('')
-const keySaved = ref(false)
-const keyMessage = ref<Message | null>(null)
-const testMessage = ref<Message | null>(null)
+const props = defineProps<{
+  settings: Settings
+  apply: (patch: SettingsPatch) => Promise<void>
+}>()
+
+const editor = ref<EditorState | null>(null)
+const keyStatus = ref<Record<string, boolean>>({})
+const armedDelete = ref<string | null>(null)
 const testing = ref(false)
+const testMessage = ref<Message | null>(null)
+const actionMessage = ref<Message | null>(null)
 
-function update(patch: SettingsPatch): void {
-  emit('update', patch)
+const activeModel = computed(
+  () => props.settings.llm.models.find((model) => model.id === props.settings.llm.activeId) ?? null
+)
+const canTest = computed(
+  () => activeModel.value !== null && keyStatus.value[activeModel.value.id] === true
+)
+
+async function refreshKeyStatus(models: LlmModelConfig[]): Promise<void> {
+  const next: Record<string, boolean> = {}
+  for (const model of models) {
+    try {
+      next[model.id] = await invoke<boolean>('llm_key_status', { modelId: model.id })
+    } catch {
+      // 读不到状态就当没配：至少不会误报「已保存」
+      next[model.id] = false
+    }
+  }
+  keyStatus.value = next
 }
 
-function onBaseUrl(event: Event): void {
-  const value = (event.target as HTMLInputElement).value.trim()
-  update({ llm: { baseUrl: value } })
+onMounted(() => refreshKeyStatus(props.settings.llm.models))
+watch(
+  () => props.settings.llm.models.map((model) => model.id).join(','),
+  () => refreshKeyStatus(props.settings.llm.models)
+)
+
+function openEditor(model: LlmModelConfig | null): void {
+  editor.value = { model, keySaved: model ? keyStatus.value[model.id] === true : false }
+  armedDelete.value = null
+  testMessage.value = null
 }
 
-function onModel(event: Event): void {
-  const value = (event.target as HTMLInputElement).value.trim()
-  update({ llm: { model: value } })
+function closeEditor(): void {
+  editor.value = null
 }
 
-function onTemperature(event: Event): void {
-  const value = Number((event.target as HTMLInputElement).value)
-  if (!Number.isFinite(value)) return
-  update({ llm: { temperature: Math.min(2, Math.max(0, value)) } })
+async function submitModel(
+  model: LlmModelConfig,
+  key: string,
+  clearKey: boolean
+): Promise<void> {
+  const models = upsertModel(props.settings.llm.models, model)
+  const activeId = nextActiveId(models, props.settings.llm.activeId)
+  await props.apply({ llm: { models, activeId } })
+  if (clearKey) await invoke('llm_clear_key', { modelId: model.id })
+  else if (key.trim()) await invoke('llm_set_key', { modelId: model.id, key: key.trim() })
+  await refreshKeyStatus(models)
+  actionMessage.value = { ok: true, text: `已保存「${model.name}」` }
+  testMessage.value = null
 }
 
-function onMaxTokens(event: Event): void {
-  const value = Number((event.target as HTMLInputElement).value)
-  if (!Number.isFinite(value)) return
-  update({ llm: { maxTokens: Math.min(32000, Math.max(1, Math.round(value))) } })
-}
-
-async function refreshStatus(): Promise<void> {
+async function setActive(id: string): Promise<void> {
+  if (id === props.settings.llm.activeId) return
   try {
-    keySaved.value = await invoke<boolean>('llm_key_status')
-  } catch {
-    // 读不到状态就当没配：至少不会误报"已保存"
-    keySaved.value = false
+    await props.apply({ llm: { activeId: id } })
+    actionMessage.value = null
+    testMessage.value = null
+  } catch (err) {
+    actionMessage.value = { ok: false, text: `切换失败：${String(err)}` }
   }
 }
 
-onMounted(refreshStatus)
-
-async function saveKey(): Promise<void> {
-  const key = draftKey.value.trim()
-  if (!key) return
+/** 第一次点只是上膛，第二次才真删：模型配错了重填成本不低 */
+async function remove(id: string): Promise<void> {
+  if (armedDelete.value !== id) {
+    armedDelete.value = id
+    return
+  }
+  armedDelete.value = null
+  const models = removeModel(props.settings.llm.models, id)
+  const activeId = nextActiveId(
+    models,
+    props.settings.llm.activeId === id ? null : props.settings.llm.activeId
+  )
   try {
-    await invoke('llm_set_key', { key })
-    draftKey.value = ''
-    keySaved.value = true
-    keyMessage.value = { ok: true, text: '已保存' }
+    await props.apply({ llm: { models, activeId } })
+    await invoke('llm_clear_key', { modelId: id }).catch(() => {})
+    await refreshKeyStatus(models)
+    actionMessage.value = { ok: true, text: '已删除' }
     testMessage.value = null
   } catch (err) {
-    keyMessage.value = { ok: false, text: `保存失败：${String(err)}` }
+    // 写盘失败：模型还在，得让用户看见原因
+    actionMessage.value = { ok: false, text: `删除失败：${String(err)}` }
   }
 }
 
-async function clearKey(): Promise<void> {
+async function setAllowPlugins(checked: boolean): Promise<void> {
   try {
-    await invoke('llm_clear_key')
-    keySaved.value = false
-    keyMessage.value = { ok: true, text: '已清除' }
-    testMessage.value = null
+    await props.apply({ llm: { allowPlugins: checked } })
+    actionMessage.value = null
   } catch (err) {
-    keyMessage.value = { ok: false, text: `清除失败：${String(err)}` }
+    actionMessage.value = { ok: false, text: `保存失败：${String(err)}` }
   }
 }
 
 async function testConnection(): Promise<void> {
+  const model = activeModel.value
+  if (!model) return
   testing.value = true
   testMessage.value = null
   try {
-    await createLlmService({ ignorePluginGate: true }).complete({
-      messages: [{ role: 'user', content: 'ping' }],
-      maxTokens: 16,
-    })
+    await invoke('llm_probe', { modelId: model.id })
     testMessage.value = { ok: true, text: '连接成功' }
   } catch (err) {
-    const code = (err as { code?: string }).code ?? 'error'
-    testMessage.value = { ok: false, text: `${code}：${(err as Error).message}` }
+    testMessage.value = { ok: false, text: String(err) }
   } finally {
     testing.value = false
   }
@@ -227,7 +242,72 @@ async function testConnection(): Promise<void> {
   font-size: var(--dp-font-sm, 12px);
 }
 
-.wide {
-  width: 240px;
+.model-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.model-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--dp-color-outline-variant, #c9d2de);
+  border-radius: var(--dp-shape-radius-sm, 8px);
+  background: var(--dp-color-surface-container-lowest, #fff);
+  cursor: pointer;
+}
+
+.model-row:hover {
+  background: var(--dp-color-surface-container, #f1f3f6);
+}
+
+.model-row.is-active {
+  border-color: var(--dp-color-primary, #0b57d0);
+}
+
+.model-name {
+  font-weight: 600;
+}
+
+.tag {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--dp-color-surface-container-high, #e9eef6);
+  font-size: var(--dp-font-xs, 11px);
+  opacity: 0.75;
+}
+
+.tag.is-active {
+  background: var(--dp-color-primary, #0b57d0);
+  color: var(--dp-color-on-primary, #ffffff);
+  opacity: 1;
+}
+
+.tag.is-warn {
+  color: var(--dp-color-error, #b3261e);
+  opacity: 1;
+}
+
+.row-actions {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.model-add {
+  align-self: flex-start;
+  padding: 7px 12px;
+  border: 1px dashed var(--dp-color-outline-variant, #c9d2de);
+  border-radius: var(--dp-shape-radius-sm, 8px);
+  background: transparent;
+  color: inherit;
+  font-size: var(--dp-font-sm, 12px);
+  cursor: pointer;
+}
+
+.model-add:hover {
+  background: var(--dp-color-surface-container, #f1f3f6);
 }
 </style>

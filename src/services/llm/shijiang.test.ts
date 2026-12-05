@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 import { readShijiangReply, toShijiangCall } from './shijiang'
 
 it('只取最后一条 user，丢弃 system 与历史', () => {

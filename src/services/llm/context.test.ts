@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 import { applyContext } from './context'
 
 const sys = { role: 'system' as const, content: 's' }

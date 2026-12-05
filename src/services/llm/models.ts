@@ -156,7 +156,7 @@ export function normalizeContextMessages(value: unknown): number {
     CONTEXT_OPTIONS[CONTEXT_OPTIONS.length - 1],
     Math.max(CONTEXT_OPTIONS[0], value)
   )
-  let best = CONTEXT_OPTIONS[0]
+  let best: number = CONTEXT_OPTIONS[0]
   for (const option of CONTEXT_OPTIONS) {
     if (Math.abs(option - clamped) < Math.abs(best - clamped)) best = option
   }

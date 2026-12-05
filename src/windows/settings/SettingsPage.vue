@@ -20,7 +20,7 @@
         <ThemePane v-else-if="active === 'theme'" :settings="settings" :apply="update" />
         <PetPane v-else-if="active === 'pet'" :settings="settings" @update="update" />
         <PanelPane v-else-if="active === 'panel'" :settings="settings" @update="update" />
-        <LlmPane v-else-if="active === 'llm'" :settings="settings" @update="update" />
+        <LlmPane v-else-if="active === 'llm'" :settings="settings" :apply="update" />
         <PluginsPane v-else-if="active === 'plugins'" :settings="settings" @update="update" />
         <AboutPane v-else-if="active === 'about'" />
       </section>
@@ -65,6 +65,7 @@ const { settings, update } = useSettings()
 
 <style scoped>
 .settings-root {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -81,6 +82,9 @@ const { settings, update } = useSettings()
 }
 
 .settings-nav {
+  /* 模型编辑浮层是绝对定位、z-index 2：导航要压在它上面，切页签才能点 */
+  position: relative;
+  z-index: 3;
   display: flex;
   flex-direction: column;
   gap: 4px;
