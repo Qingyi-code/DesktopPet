@@ -23,14 +23,16 @@ const STYLE = `
   border-bottom: 1px solid var(--dp-color-outline-variant); box-sizing: border-box;
 }
 .nv-title::placeholder { color: var(--dp-color-on-surface-variant); font-weight: 600; }
-/* 横线贴着每行文字底部走：行高 1.5em，横线画在每个 1.5em 瓦片的末 1px；
-   attachment: local 让横线跟着内容滚动，position-y 对齐上内边距 */
+/* 横线画在每个 1.5em 瓦片的顶部，网格原点取内容区再下移一行：
+   线恰好落在第 k 行与第 k+1 行的行界上，第一行文字上方不会有任何线；
+   attachment: local 让横线跟着内容滚动 */
 .nv-box {
   flex: 1; width: 100%; min-height: 0; resize: none; border: 0; outline: none;
   background-color: transparent;
-  background-image: linear-gradient(to bottom, transparent calc(1.5em - 1px), var(--nv-rule) 0);
+  background-image: linear-gradient(var(--nv-rule) 0 1px, transparent 1px);
   background-size: 100% 1.5em;
-  background-position: 0 4px;
+  background-origin: content-box;
+  background-position: 0 1.5em;
   background-attachment: local;
   color: var(--dp-color-on-surface); font: inherit;
   font-size: var(--dp-font-sm); padding: 4px; box-sizing: border-box; line-height: 1.5;
