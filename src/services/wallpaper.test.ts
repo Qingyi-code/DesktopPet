@@ -1,5 +1,17 @@
 import { describe, it, expect, vi } from 'vitest'
-import { pickWallpaper } from './wallpaper'
+import { pickWallpaper, wallpaperBgValue } from './wallpaper'
+
+describe('wallpaperBgValue', () => {
+  it('只输出纯 url()，不含 background 简写专属语法（IACVT）', () => {
+    const value = wallpaperBgValue('asset:///data/wallpaper/1.png')
+    expect(value).toBe('url("asset:///data/wallpaper/1.png")')
+    expect(value).not.toMatch(/cover|center|no-repeat/)
+  })
+
+  it('空 URL 返回 null', () => {
+    expect(wallpaperBgValue('')).toBeNull()
+  })
+})
 
 describe('pickWallpaper', () => {
   it('成功返回新文件名', async () => {

@@ -22,9 +22,14 @@ const emit = defineEmits<{ close: [] }>()
   display: flex;
   flex-direction: column;
   height: 100vh;
-  /* 颜色兜底与壁纸图层分开写：壁纸图加载失败时仍显示主题背景色，不透出桌面 */
+  /* 颜色兜底与壁纸图层分开写：壁纸图加载失败时仍显示主题背景色，不透出桌面。
+     位置/尺寸/重复写死在这里——它们是 background 简写专属语法，
+     混进 background-image 长写法的变量值会让整条声明失效（IACVT） */
   background-color: var(--dp-color-surface);
   background-image: var(--dp-panel-bg-image, none);
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
   color: var(--dp-color-on-surface);
   /* decorations: false 的窗口在 macOS 上是直角，只能靠透明窗口 + 圆角裁出原生轮廓 */
   border-radius: var(--dp-window-radius, 10px);

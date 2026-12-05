@@ -18,3 +18,12 @@ export async function pickWallpaper(
   }
   return typeof value === 'string' ? value : null
 }
+
+/**
+ * 写进 `--dp-panel-bg-image` 的值。只能是**纯 url()**：`center / cover no-repeat`
+ * 属于 background 简写的专属语法，混进 background-image 长写法会让整条声明
+ * 在计算值阶段失效（IACVT），壁纸永远不渲染。位置/尺寸/重复由消费方静态声明。
+ */
+export function wallpaperBgValue(url: string): string | null {
+  return url ? `url("${url}")` : null
+}

@@ -148,6 +148,7 @@ import {
 import type { UndoState } from '../lib/layout-ops'
 import { loadLayout, pruneWindows, saveLayout } from '../services/layout'
 import { defaultResolver } from '../services/app-paths'
+import { wallpaperBgValue } from '../services/wallpaper'
 import { loadSettings } from '../services/settings'
 import type { Settings } from '../services/settings'
 import type { CardWindowRect } from '../services/layout'
@@ -291,8 +292,9 @@ function applyPanelSettings(settings: Settings): void {
   root.style.setProperty('--dp-card-blur', `${Math.round(settings.panel.cardBlur)}px`)
   // 壁纸图层挂在 WindowChrome 的背景上；跟随主题或文件缺失时移除，回落主题色
   if (settings.panel.background === 'image' && settings.panel.wallpaper) {
-    const url = defaultResolver().wallpaperUrl(settings.panel.wallpaper)
-    root.style.setProperty('--dp-panel-bg-image', `url("${url}") center / cover no-repeat`)
+    const value = wallpaperBgValue(defaultResolver().wallpaperUrl(settings.panel.wallpaper))
+    if (value) root.style.setProperty('--dp-panel-bg-image', value)
+    else root.style.removeProperty('--dp-panel-bg-image')
   } else {
     root.style.removeProperty('--dp-panel-bg-image')
   }
