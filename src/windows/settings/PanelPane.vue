@@ -26,15 +26,12 @@
         <template #hint>4 – 12</template>
       </DpRow>
       <DpRow label="卡片标题">
-        <label class="dp-choice">
-          <input
-            type="checkbox"
-            class="dp-check"
-            :checked="settings.panel.showCardTitle"
-            @change="update({ panel: { showCardTitle: !settings.panel.showCardTitle } })"
-          />
+        <DpCheck
+          :checked="settings.panel.showCardTitle"
+          @change="update({ panel: { showCardTitle: $event } })"
+        >
           显示标题栏
-        </label>
+        </DpCheck>
       </DpRow>
     </DpSection>
     <DpSection title="布局">
@@ -48,6 +45,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { emit } from '@tauri-apps/api/event'
+import DpCheck from '../../components/ui/DpCheck.vue'
 import DpSection from '../../components/ui/DpSection.vue'
 import DpRow from '../../components/ui/DpRow.vue'
 import { normalizeCols } from '../../lib/grid'

@@ -23,17 +23,16 @@
     <DpSection title="主题设置">
       <DpRow label="明暗">
         <div class="dp-choices">
-          <label v-for="mode in MODES" :key="mode.id" class="dp-choice">
-            <input
-              type="radio"
-              class="dp-radio"
-              name="color-mode"
-              :value="mode.id"
-              :checked="settings.general.colorMode === mode.id"
-              @change="setMode(mode.id)"
-            />
+          <DpRadio
+            v-for="mode in MODES"
+            :key="mode.id"
+            name="color-mode"
+            :value="mode.id"
+            :checked="settings.general.colorMode === mode.id"
+            @change="setMode(mode.id)"
+          >
             {{ mode.label }}
-          </label>
+          </DpRadio>
         </div>
       </DpRow>
     </DpSection>
@@ -128,6 +127,7 @@
 
 <script setup lang="ts">
 import { computed, onUnmounted, reactive, ref } from 'vue'
+import DpRadio from '../../components/ui/DpRadio.vue'
 import DpRow from '../../components/ui/DpRow.vue'
 import DpSection from '../../components/ui/DpSection.vue'
 import ThemeCard from '../../components/ui/ThemeCard.vue'

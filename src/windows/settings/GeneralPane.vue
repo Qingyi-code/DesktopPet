@@ -3,17 +3,16 @@
     <DpSection title="通用行为">
       <DpRow label="关闭面板时">
         <div class="dp-choices">
-          <label v-for="behavior in CLOSE_BEHAVIORS" :key="behavior.id" class="dp-choice">
-            <input
-              type="radio"
-              class="dp-radio"
-              name="close-panel"
-              :value="behavior.id"
-              :checked="settings.general.closePanel === behavior.id"
-              @change="update({ general: { closePanel: behavior.id } })"
-            />
+          <DpRadio
+            v-for="behavior in CLOSE_BEHAVIORS"
+            :key="behavior.id"
+            name="close-panel"
+            :value="behavior.id"
+            :checked="settings.general.closePanel === behavior.id"
+            @change="update({ general: { closePanel: behavior.id } })"
+          >
             {{ behavior.label }}
-          </label>
+          </DpRadio>
         </div>
       </DpRow>
       <DpRow label="界面语言">
@@ -27,6 +26,7 @@
 </template>
 
 <script setup lang="ts">
+import DpRadio from '../../components/ui/DpRadio.vue'
 import DpRow from '../../components/ui/DpRow.vue'
 import DpSection from '../../components/ui/DpSection.vue'
 import type { Settings, SettingsPatch } from '../../services/settings'

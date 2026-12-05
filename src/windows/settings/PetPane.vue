@@ -15,27 +15,21 @@
         <template #hint>0.5× – 2×</template>
       </DpRow>
       <DpRow label="置顶">
-        <label class="dp-choice">
-          <input
-            type="checkbox"
-            class="dp-check"
-            :checked="settings.pet.alwaysOnTop"
-            @change="update({ pet: { alwaysOnTop: !settings.pet.alwaysOnTop } })"
-          />
+        <DpCheck
+          :checked="settings.pet.alwaysOnTop"
+          @change="update({ pet: { alwaysOnTop: $event } })"
+        >
           始终显示在最前
-        </label>
+        </DpCheck>
       </DpRow>
       <DpRow label="点击穿透">
-        <label class="dp-choice">
-          <input
-            type="checkbox"
-            class="dp-check"
-            :disabled="!clickThroughSupported"
-            :checked="settings.pet.clickThrough"
-            @change="update({ pet: { clickThrough: !settings.pet.clickThrough } })"
-          />
+        <DpCheck
+          :checked="settings.pet.clickThrough"
+          :disabled="!clickThroughSupported"
+          @change="update({ pet: { clickThrough: $event } })"
+        >
           实验功能
-        </label>
+        </DpCheck>
         <template v-if="!clickThroughSupported" #hint>当前平台不支持</template>
       </DpRow>
     </DpSection>
@@ -86,6 +80,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { emitTo, listen } from '@tauri-apps/api/event'
+import DpCheck from '../../components/ui/DpCheck.vue'
 import DpRow from '../../components/ui/DpRow.vue'
 import DpSection from '../../components/ui/DpSection.vue'
 import { clampIdleRange, clampScale } from '../../lib/pet-settings'
