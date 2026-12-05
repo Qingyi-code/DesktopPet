@@ -341,7 +341,7 @@ try {
 
 这会花用户的钱：别在渲染循环里调，也别在 `mount` 里无条件发请求。
 
-完整例子见 [`plugins/com.desktoppet.chat/index.js`](../plugins/com.desktoppet.chat/index.js)：它把对话历史存在实例存储里，用 `requestExpand()` 把聊天搬到独立窗口。
+完整例子见 [`plugins/com.desktoppet.chat/index.js`](../plugins/com.desktoppet.chat/index.js)：它把多个会话的正文分别存在实例存储里、图片存在插件文件目录（`services.files`），用 `requestExpand()` 把聊天搬到独立窗口。
 
 ---
 
