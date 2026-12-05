@@ -1,0 +1,464 @@
+import { reactive } from 'vue'
+import {
+  addConversation,
+  buildRequest,
+  canSend,
+  errorText,
+  expandErrorText,
+  findConversation,
+  imagesOfConversation,
+  loadConversations,
+  loadHistory,
+  migrateLegacy,
+  newConversation,
+  nextTitle,
+  pushMessage,
+  removeConversation as removeFromIndex,
+  renameConversation,
+  setConversationFiles,
+  storageErrorText,
+  touchConversation,
+} from './chat-core.js'
+import { blobToDataUrl, compressImage } from './images.js'
+
+/** foot 上「删除对话」按钮的二次确认键，与会话 id 区分开 */
+export const CURRENT_ARM = '__current__'
+
+const READ_FAILED = Symbol('read-failed')
+const CONVERSATION_FULL = '会话太多了，删掉一些再新建'
+
+/** 按挂载实例的 store 工厂：宿主允许同一卡片开多个实例窗口，
+ *  所有可变状态都闭在本次调用里，模块级只有常量与函数声明 */
+export function useChat(ctx) {
+  let disposed = false
+  let stopRequested = false
+  let armedTimer = null
+  /** 本窗口读到过字节的图，键是宿主给的文件名；非响应式 */
+  const dataUrls = new Map()
+
+  const chat = reactive({
+    index: [],
+    currentId: null,
+    history: [],
+    draft: '',
+    attachments: [],
+    busy: false,
+    loading: true,
+    readFailed: false,
+    /** 流式/停止/错误气泡：{ kind: 'streaming'|'stopped'|'error', text }；null = 没有 */
+    tail: null,
+    notice: '',
+    hint: '',
+    sideOpen: false,
+    armedId: '',
+    renamingId: '',
+    lightboxSrc: '',
+    entryNote: '',
+  })
+
+  const nextId = () => crypto.randomUUID()
+
+  // 旧 635：读会话、读索引期间一律不许动，否则发送会用空历史覆盖存储
+  function locked() {
+    return chat.busy || chat.loading || chat.readFailed
+  }
+
+  // 旧 833-838 / 1226-1230：init 阶段 index 还没落到状态上，允许显式传列表
+  function persistIndex(list = chat.index, notify = true) {
+    ctx.services.storage.set('conversations', list).catch((err) => {
+      if (notify) chat.notice = storageErrorText(err)
+      ctx.log.warn('保存会话列表失败', err)
+    })
+  }
+
+  // 旧 840-860：写正文 + 更新索引；撞上 1MB 总额时提示，内存里的当前会话不动。
+  // 历史被裁掉后，掉出去的消息里的图片会变成孤儿文件，先回收
+  function persistConversation() {
+    if (!chat.currentId) return
+    const id = chat.currentId
+    const names = imagesOfConversation(chat.history)
+    const previous = findConversation(chat.index, id)
+    const stale = (previous && Array.isArray(previous.files) ? previous.files : []).filter(
+      (name) => !names.includes(name)
+    )
+    stale.forEach((name) => {
+      ctx.services.files.remove(name).catch((err) => ctx.log.warn('删除旧图失败', err))
+    })
+    chat.index = setConversationFiles(touchConversation(chat.index, id, Date.now()), id, names)
+    ctx.services.storage.set(`conv:${id}`, chat.history).catch((err) => {
+      chat.notice = storageErrorText(err)
+      ctx.log.warn('保存聊天记录失败', err)
+    })
+    persistIndex()
+  }
+
+  // 旧 801-823：关窗重开后把旧图的字节读回来；asset 协议不通就算了，按纯文字发
+  async function prefillImages(messages) {
+    const names = []
+    imagesOfConversation(messages).forEach((name) => {
+      if (!dataUrls.has(name) && !names.includes(name)) names.push(name)
+    })
+    if (names.length === 0) return
+
+    let failed = false
+    for (const name of names) {
+      try {
+        const response = await fetch(ctx.services.files.url(name))
+        if (!response.ok) throw new Error(`HTTP ${response.status}`)
+        const blob = await response.blob()
+        const dataUrl = await blobToDataUrl(blob)
+        if (disposed) return
+        if (dataUrl !== '') dataUrls.set(name, dataUrl)
+      } catch (err) {
+        failed = true
+        ctx.log.warn('读回图片字节失败', err)
+      }
+    }
+    if (!disposed && failed) chat.hint = '此前的图片仅供查看，继续追问时模型看不到它们。'
+  }
+
+  // 旧 1003-1034：读不出来就当空会话继续发会把原记录覆盖掉——锁住，让用户重试
+  async function loadCurrent() {
+    if (!chat.currentId) return
+    const id = chat.currentId
+    chat.loading = true
+    chat.readFailed = false
+    const raw = await ctx.services.storage.get(`conv:${id}`).catch((err) => {
+      ctx.log.warn('读取聊天记录失败', err)
+      return READ_FAILED
+    })
+    if (disposed || id !== chat.currentId) return
+    if (raw === READ_FAILED) {
+      chat.loading = false
+      chat.readFailed = true
+      chat.history = []
+      chat.tail = null
+      chat.hint = '这段对话读不出来，重新点一下左边的会话再试'
+      return
+    }
+    chat.history = loadHistory(raw)
+    chat.loading = false
+    void prefillImages(chat.history)
+  }
+
+  // 旧 1181-1223：读索引 → 迁移旧版单会话 → 空则首建 → 落当前会话
+  async function init() {
+    const rawIndex = await ctx.services.storage.get('conversations').catch((err) => {
+      ctx.log.warn('读取会话列表失败', err)
+      return undefined
+    })
+    if (disposed) return
+
+    let next = loadConversations(rawIndex)
+
+    if (next.length === 0) {
+      const legacy = await ctx.services.storage.get('history').catch(() => undefined)
+      if (disposed) return
+      const migrated = migrateLegacy(next, legacy, nextId(), Date.now())
+      if (migrated) {
+        next = [migrated.conversation]
+        // 先落正文、再落索引、最后才删旧键：任一步失败都留着旧数据，下次重试
+        try {
+          await ctx.services.storage.set(`conv:${migrated.conversation.id}`, migrated.messages)
+          await ctx.services.storage.set('conversations', next)
+          await ctx.services.storage.remove('history')
+        } catch (err) {
+          chat.notice = storageErrorText(err)
+          ctx.log.warn('迁移旧对话失败', err)
+        }
+      }
+    }
+
+    if (next.length === 0) {
+      const fresh = newConversation(nextId(), Date.now())
+      next = [fresh]
+      persistIndex(next, false)
+      ctx.services.storage.set(`conv:${fresh.id}`, []).catch((err) => {
+        chat.notice = storageErrorText(err)
+      })
+    }
+
+    if (disposed) return
+    chat.index = next
+    chat.currentId = (findConversation(chat.index, chat.currentId) || chat.index[0]).id
+    await loadCurrent()
+  }
+
+  // 旧 488-500：面板入口卡，失败原因写在卡片上
+  function openWindow() {
+    chat.entryNote = ''
+    ctx
+      .requestExpand({ title: '聊天' })
+      .then((result) => {
+        if (!result.ok) chat.entryNote = expandErrorText(result.reason)
+      })
+      .catch((err) => {
+        chat.entryNote = '打开窗口失败'
+        ctx.log.warn('打开聊天窗口失败', err)
+      })
+  }
+
+  // 旧 1036-1051：读失败的会话允许再点一次重试，也允许切走
+  function switchConversation(id) {
+    if (chat.busy || chat.loading || (id === chat.currentId && !chat.readFailed)) {
+      chat.sideOpen = false
+      return
+    }
+    chat.currentId = id
+    chat.history = []
+    chat.readFailed = false
+    chat.tail = null
+    chat.notice = ''
+    chat.sideOpen = false
+    void loadCurrent()
+  }
+
+  // 旧 1053-1077
+  function createConversation() {
+    if (chat.busy || chat.loading) return
+    const fresh = newConversation(nextId(), Date.now())
+    const next = addConversation(chat.index, fresh)
+    if (!next) {
+      chat.notice = CONVERSATION_FULL
+      return
+    }
+    chat.index = next
+    chat.currentId = fresh.id
+    chat.history = []
+    chat.readFailed = false
+    chat.tail = null
+    persistIndex()
+    ctx.services.storage.set(`conv:${fresh.id}`, []).catch((err) => {
+      chat.notice = storageErrorText(err)
+    })
+    chat.notice = ''
+    chat.sideOpen = false
+  }
+
+  // 旧 931-965：删文件（索引记的 + 当前会话里看得到的）、迁 currentId、空则新建
+  function removeConversation(id) {
+    if (!chat.currentId || locked()) return
+    const target = findConversation(chat.index, id)
+    const names = new Set(target && Array.isArray(target.files) ? target.files : [])
+    if (id === chat.currentId) imagesOfConversation(chat.history).forEach((name) => names.add(name))
+    names.forEach((name) => {
+      ctx.services.files.remove(name).catch((err) => ctx.log.warn('删除图片失败', err))
+    })
+
+    chat.index = removeFromIndex(chat.index, id)
+    persistIndex()
+    ctx.services.storage.remove(`conv:${id}`).catch((err) => {
+      ctx.log.warn('删除会话失败', err)
+    })
+
+    if (chat.currentId === id) {
+      const next = chat.index[0]
+      if (next) {
+        chat.currentId = next.id
+      } else {
+        const fresh = newConversation(nextId(), Date.now())
+        chat.index = addConversation(chat.index, fresh) ?? [fresh]
+        chat.currentId = fresh.id
+        ctx.services.storage.set(`conv:${chat.currentId}`, []).catch(() => undefined)
+        persistIndex()
+      }
+      chat.history = []
+      chat.tail = null
+      void loadCurrent()
+    }
+    chat.notice = ''
+  }
+
+  // 旧 909-928：Enter 保存、Esc 取消、blur 保存由组件侧触发
+  function beginRename(id) {
+    if (locked()) return
+    chat.renamingId = id
+  }
+
+  function commitRename(id, value) {
+    chat.index = renameConversation(chat.index, id, value)
+    persistIndex()
+    chat.renamingId = ''
+  }
+
+  function cancelRename() {
+    chat.renamingId = ''
+  }
+
+  // 旧 879-898：两次点击才删；任何一处新确认都把别的复原
+  function disarm() {
+    if (armedTimer) {
+      clearTimeout(armedTimer)
+      armedTimer = null
+    }
+    chat.armedId = ''
+  }
+
+  function armDelete(key) {
+    if (locked()) return
+    if (chat.armedId === key) {
+      disarm()
+      removeConversation(key === CURRENT_ARM ? chat.currentId : key)
+      return
+    }
+    disarm()
+    chat.armedId = key
+    armedTimer = setTimeout(() => disarm(), 3000)
+  }
+
+  // 旧 753-760：这张图还没进任何历史，直接删文件，别让它变成孤儿
+  function removeAttachment(name) {
+    chat.attachments = chat.attachments.filter((item) => item.name !== name)
+    dataUrls.delete(name)
+    ctx.services.files.remove(name).catch((err) => ctx.log.warn('删除未发送的图片失败', err))
+  }
+
+  // 旧 775-798
+  async function addFiles(files) {
+    for (const file of Array.from(files || [])) {
+      if (disposed || locked()) return
+      const reason = checkImage(file, chat.attachments.length)
+      if (reason) {
+        chat.hint = imageIssueText(reason)
+        continue
+      }
+      try {
+        const blob = await compressImage(file, ctx.log)
+        const saved = await ctx.services.files.save(blob, { ext: 'jpg' })
+        const dataUrl = await blobToDataUrl(blob)
+        if (disposed) return
+        chat.attachments.push({ name: saved.name, mime: saved.mime, url: saved.url, dataUrl })
+        dataUrls.set(saved.name, dataUrl)
+      } catch (err) {
+        ctx.log.warn('添加图片失败', err)
+        chat.hint = '这张图加不进来'
+      }
+    }
+  }
+
+  // 旧 1079-1153。请求在把用户消息塞进历史之前拼：buildRequest 自己会追加。
+  // 用户消息立刻落盘：即使这一轮出错或窗口被关，重开也能看到自己说过什么。
+  // 停止/出错的部分回答按旧代码与规格入库（不带「（已停止）」后缀）
+  async function send() {
+    const text = chat.draft.trim()
+    if (locked() || !canSend(text, chat.busy, chat.attachments.length)) return
+
+    const images = chat.attachments.map(({ name, mime }) => ({ name, mime }))
+    const message =
+      images.length > 0 ? { role: 'user', content: text, images } : { role: 'user', content: text }
+
+    chat.attachments.forEach((item) => dataUrls.set(item.name, item.dataUrl))
+    const messages = buildRequest(chat.history, message, Object.fromEntries(dataUrls))
+
+    chat.draft = ''
+    chat.attachments = []
+    chat.tail = null
+    chat.hint = ''
+    chat.busy = true
+    stopRequested = false
+
+    chat.history = pushMessage(chat.history, message)
+    const conversation = findConversation(chat.index, chat.currentId)
+    const titled = conversation ? nextTitle(conversation.title, message) : null
+    if (titled) chat.index = renameConversation(chat.index, chat.currentId, titled)
+    persistConversation()
+
+    chat.tail = { kind: 'streaming', text: '' }
+
+    let answer = ''
+    let failed = false
+    let stopped = false
+    try {
+      for await (const piece of ctx.services.llm.chat({ messages })) {
+        // 先看停止标志再拼接：否则点了停止还会多显示一段
+        if (stopRequested) {
+          stopped = true
+          break
+        }
+        answer += piece
+        chat.tail = { kind: 'streaming', text: answer }
+      }
+      if (stopped) chat.tail = { kind: 'stopped', text: `${answer}（已停止）` }
+    } catch (err) {
+      failed = true
+      chat.tail = { kind: 'error', text: errorText(err && err.code, err && err.message) }
+      ctx.log.warn('聊天请求失败', err)
+    } finally {
+      chat.busy = false
+      stopRequested = false
+      // 出错的这一轮不写 assistant：错误气泡不是模型说的话
+      if (!failed && answer !== '') {
+        chat.history = pushMessage(chat.history, { role: 'assistant', content: answer })
+        persistConversation()
+      }
+    }
+  }
+
+  // 旧 1155-1161
+  function onSendClick() {
+    if (chat.busy) {
+      stopRequested = true
+      return
+    }
+    void send()
+  }
+
+  function openLightbox(src) {
+    chat.lightboxSrc = src
+  }
+
+  function closeLightbox() {
+    chat.lightboxSrc = ''
+  }
+
+  function toggleSide() {
+    chat.sideOpen = !chat.sideOpen
+  }
+
+  function closeSide() {
+    chat.sideOpen = false
+  }
+
+  function fileUrl(name) {
+    return ctx.services.files.url(name)
+  }
+
+  // 旧 1290-1299 的逻辑部分：关窗口时请求必须停——开着循环会一直读到流结束，
+  // 继续花用户的钱；还没发出去的附件也落过盘了，一并回收。
+  // DOM 监听器的摘除归各组件的 onBeforeUnmount
+  function dispose() {
+    disposed = true
+    stopRequested = true
+    disarm()
+    chat.attachments.forEach((entry) => {
+      ctx.services.files.remove(entry.name).catch(() => undefined)
+    })
+    chat.attachments = []
+  }
+
+  Object.assign(chat, {
+    locked,
+    init,
+    openWindow,
+    switchConversation,
+    createConversation,
+    removeConversation,
+    beginRename,
+    commitRename,
+    cancelRename,
+    armDelete,
+    disarm,
+    removeAttachment,
+    addFiles,
+    send,
+    onSendClick,
+    openLightbox,
+    closeLightbox,
+    toggleSide,
+    closeSide,
+    fileUrl,
+    dispose,
+  })
+
+  return chat
+}
