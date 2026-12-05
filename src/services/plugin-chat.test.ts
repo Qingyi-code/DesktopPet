@@ -21,6 +21,13 @@ import {
   touchConversation,
   migrateLegacy,
   storageErrorText,
+  MAX_IMAGES,
+  MAX_IMAGE_BYTES,
+  checkImage,
+  imageIssueText,
+  buildContent,
+  imagesOfConversation,
+  countImages,
 } from '../../plugins/com.desktoppet.chat/index.js'
 
 const msg = (role: string, content: string) => ({ role, content })
@@ -88,7 +95,7 @@ describe('errorText', () => {
 describe('buildRequest', () => {
   it('系统提示在前，新用户消息在最后，且不改入参', () => {
     const history = [msg('user', '早'), msg('assistant', '早呀')]
-    const messages = buildRequest(history, '在吗')
+    const messages = buildRequest(history, { role: 'user', content: '在吗' })
     expect(messages[0]).toEqual({ role: 'system', content: SYSTEM_PROMPT })
     expect(messages[messages.length - 1]).toEqual({ role: 'user', content: '在吗' })
     expect(messages).toHaveLength(4)
@@ -259,5 +266,125 @@ describe('storageErrorText', () => {
       '存储空间满了'
     )
     expect(storageErrorText(new Error('别的错'))).toContain('保存失败')
+  })
+})
+
+describe('checkImage', () => {
+  it('非图片类型、超过 10MB、超过 4 张各自报不同原因', () => {
+    expect(checkImage({ type: 'application/pdf', size: 10 }, 0)).toBe('type')
+    expect(checkImage({ type: 'image/png', size: MAX_IMAGE_BYTES + 1 }, 0)).toBe('size')
+    expect(checkImage({ type: 'image/png', size: 1024 }, MAX_IMAGES)).toBe('count')
+    expect(checkImage({ type: 'image/png', size: 1024 }, MAX_IMAGES - 1)).toBeNull()
+  })
+
+  it('常见图片类型都放行', () => {
+    for (const type of ['image/png', 'image/jpeg', 'image/webp', 'image/gif']) {
+      expect(checkImage({ type, size: 1024 }, 0)).toBeNull()
+    }
+  })
+})
+
+describe('imageIssueText', () => {
+  it('四种原因都有可读文案', () => {
+    expect(imageIssueText('type')).toContain('PNG')
+    expect(imageIssueText('size')).toContain('10MB')
+    expect(imageIssueText('count')).toContain(String(MAX_IMAGES))
+    expect(imageIssueText('weird')).toBe('这张图加不进来')
+  })
+})
+
+describe('buildContent', () => {
+  it('没有图时 content 仍是字符串', () => {
+    expect(buildContent('你好', {})).toBe('你好')
+  })
+
+  it('有图时图在前、文字在后', () => {
+    expect(buildContent('这是什么', { a: 'data:image/jpeg;base64,AAA' })).toEqual([
+      { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,AAA' } },
+      { type: 'text', text: '这是什么' },
+    ])
+  })
+
+  it('纯图消息不带文字分片', () => {
+    expect(buildContent('   ', { a: 'data:image/jpeg;base64,AAA' })).toEqual([
+      { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,AAA' } },
+    ])
+  })
+})
+
+describe('buildRequest 的图片', () => {
+  it('没有字节的旧图按纯文字发', () => {
+    const history = [{ role: 'user', content: '看图', images: [{ name: 'x.jpg', mime: 'image/jpeg' }] }]
+    const req = buildRequest(history, { role: 'user', content: '继续' }, {})
+    expect(req[1]).toEqual({ role: 'user', content: '看图' })
+  })
+
+  it('只带最近 3 条带图消息', () => {
+    const img = (i: number) => ({
+      role: 'user',
+      content: `m${i}`,
+      images: [{ name: `i${i}.jpg`, mime: 'image/jpeg' }],
+    })
+    const urls = Object.fromEntries(Array.from({ length: 5 }, (_, i) => [`i${i}.jpg`, 'data:x']))
+    const history = [0, 1, 2, 3].map(img)
+    const req = buildRequest(history, img(4), urls)
+    const withImages = req.filter((m) => Array.isArray(m.content)).length
+    expect(withImages).toBe(3)
+  })
+
+  it('一次最多 8 张图，最新的消息一定带图', () => {
+    const many = (n: number) =>
+      Array.from({ length: n }, (_, i) => ({ name: `g${i}.jpg`, mime: 'image/jpeg' }))
+    const urls = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`g${i}.jpg`, 'data:x']))
+    const history = [
+      { role: 'user', content: 'a', images: many(4) },
+      { role: 'user', content: 'b', images: many(4) },
+    ]
+    const req = buildRequest(history, { role: 'user', content: 'c', images: many(4) }, urls)
+    const imageParts = req.flatMap((m) =>
+      Array.isArray(m.content) ? m.content.filter((p) => p.type === 'image_url') : []
+    )
+    expect(imageParts).toHaveLength(8)
+    expect(Array.isArray(req[req.length - 1].content)).toBe(true)
+  })
+})
+
+describe('imagesOfConversation / countImages', () => {
+  it('删会话时能列出所有图片名', () => {
+    const messages = [
+      { role: 'user', content: 'a', images: [{ name: 'p.jpg', mime: 'image/jpeg' }] },
+      { role: 'assistant', content: 'b' },
+      { role: 'user', content: 'c', images: [{ name: 'q.png', mime: 'image/png' }] },
+    ]
+    expect(imagesOfConversation(messages)).toEqual(['p.jpg', 'q.png'])
+    expect(countImages(messages)).toBe(2)
+  })
+
+  it('没有图时返回空数组与 0', () => {
+    expect(imagesOfConversation([msg('user', 'hi')])).toEqual([])
+    expect(countImages([msg('user', 'hi')])).toBe(0)
+  })
+})
+
+describe('canSend 的附件', () => {
+  it('只有附件、没有文字时也能发', () => {
+    expect(canSend('', false, 2)).toBe(true)
+    expect(canSend('', false, 0)).toBe(false)
+    expect(canSend('', true, 2)).toBe(false)
+  })
+})
+
+describe('loadHistory 的图片字段', () => {
+  it('保留合法的 images，丢掉坏字段但留文字', () => {
+    const raw = [
+      { role: 'user', content: '看图', images: [{ name: 'a.jpg', mime: 'image/jpeg' }] },
+      { role: 'user', content: '坏的', images: [{ name: 42 }] },
+      { role: 'user', content: '没有图' },
+    ]
+    const kept = loadHistory(raw)
+    expect(kept[0].images).toEqual([{ name: 'a.jpg', mime: 'image/jpeg' }])
+    expect(kept[1].images).toBeUndefined()
+    expect(kept[1].content).toBe('坏的')
+    expect(kept[2].images).toBeUndefined()
   })
 })

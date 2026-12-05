@@ -29,7 +29,14 @@ export function loadHistory(raw) {
         HISTORY_ROLES.includes(item.role) &&
         typeof item.content === 'string'
     )
-    .map(({ role, content }) => ({ role, content }))
+    .map(({ role, content, images }) => {
+      const clean = Array.isArray(images)
+        ? images
+            .filter((img) => img && typeof img.name === 'string' && typeof img.mime === 'string')
+            .map(({ name, mime }) => ({ name, mime }))
+        : []
+      return clean.length > 0 ? { role, content, images: clean } : { role, content }
+    })
   return trimHistory(kept)
 }
 
@@ -133,18 +140,99 @@ export function storageErrorText(err) {
   return '保存失败，稍后再试'
 }
 
-/** 空白草稿与“正在发送”都不允许再发：否则连按 Enter 会并发两个请求 */
-export function canSend(draft, busy) {
-  return !busy && typeof draft === 'string' && draft.trim() !== ''
+/** 空白草稿与“正在发送”都不允许再发：否则连按 Enter 会并发两个请求。
+ *  只有图没有字也算有内容 */
+export function canSend(draft, busy, attachmentCount = 0) {
+  if (busy) return false
+  if (attachmentCount > 0) return true
+  return typeof draft === 'string' && draft.trim() !== ''
 }
 
-/** 系统提示在前，历史在中间，新消息在最后；不改入参 */
-export function buildRequest(history, text) {
-  return [
-    { role: 'system', content: SYSTEM_PROMPT },
-    ...history,
-    { role: 'user', content: text },
-  ]
+/** 一条消息最多几张图、单张多大：超过 10MB 的图 base64 后会把请求撑爆 */
+export const MAX_IMAGES = 4
+export const MAX_IMAGE_BYTES = 10 * 1024 * 1024
+
+/** 请求里最多带几条带图消息、共几张图：历史图每轮重传，额度吃不消 */
+export const MAX_SEND_IMAGE_MESSAGES = 3
+export const MAX_SEND_IMAGES = 8
+
+const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif']
+
+export function checkImage(file, attachedCount) {
+  if (!file || !IMAGE_TYPES.includes(file.type)) return 'type'
+  if (Number(file.size) > MAX_IMAGE_BYTES) return 'size'
+  if (attachedCount >= MAX_IMAGES) return 'count'
+  return null
+}
+
+export function imageIssueText(reason) {
+  if (reason === 'type') return '只支持 PNG / JPEG / WebP / GIF'
+  if (reason === 'size') return '这张图超过 10MB'
+  if (reason === 'count') return `最多 ${MAX_IMAGES} 张`
+  return '这张图加不进来'
+}
+
+/** 图在前、文字在后；没有图就还是字符串，别把纯文字消息改成数组 */
+export function buildContent(text, dataUrls) {
+  const urls = Object.values(dataUrls || {}).filter((url) => typeof url === 'string' && url !== '')
+  const body = String(text ?? '')
+  if (urls.length === 0) return body
+  const parts = urls.map((url) => ({ type: 'image_url', image_url: { url } }))
+  if (body.trim() !== '') parts.push({ type: 'text', text: body })
+  return parts
+}
+
+/** 历史消息 → 请求消息：拿不到字节的图按纯文字发，不阻塞也不报错 */
+function messageOf(message, dataUrls, maxImages) {
+  const plain = { role: message.role, content: message.content }
+  const images = Array.isArray(message.images) ? message.images.slice(0, maxImages) : []
+  if (images.length === 0) return plain
+  const urls = images
+    .map((img) => dataUrls[img.name])
+    .filter((url) => typeof url === 'string' && url !== '')
+  if (urls.length === 0) return plain
+  return { role: message.role, content: buildContent(message.content, urls) }
+}
+
+/** 系统提示在前，历史在中间，新消息在最后；不改入参。
+ *  图片按「最近 3 条带图消息、共 8 张」裁剪，最新一条永远带图 */
+export function buildRequest(history, userMessage, dataUrls = {}) {
+  const all = [...history, userMessage]
+  let messageBudget = MAX_SEND_IMAGE_MESSAGES
+  let imageBudget = MAX_SEND_IMAGES
+  const out = new Array(all.length)
+
+  for (let i = all.length - 1; i >= 0; i -= 1) {
+    const message = all[i]
+    const isNewest = i === all.length - 1
+    const count = Array.isArray(message.images) ? message.images.length : 0
+    if (count === 0 || (!isNewest && (messageBudget <= 0 || imageBudget <= 0))) {
+      out[i] = { role: message.role, content: message.content }
+      continue
+    }
+    const allowed = isNewest ? count : Math.min(count, imageBudget)
+    const next = messageOf(message, dataUrls, allowed)
+    out[i] = next
+    const used = Array.isArray(next.content)
+      ? next.content.filter((part) => part.type === 'image_url').length
+      : 0
+    if (used === 0) continue
+    imageBudget -= used
+    messageBudget -= 1
+  }
+
+  return [{ role: 'system', content: SYSTEM_PROMPT }, ...out]
+}
+
+/** 删会话时要把这些文件一起删掉，否则 200MB 配额会被孤儿文件吃满 */
+export function imagesOfConversation(messages) {
+  return (messages || []).flatMap((message) =>
+    Array.isArray(message.images) ? message.images.map((img) => img.name) : []
+  )
+}
+
+export function countImages(messages) {
+  return imagesOfConversation(messages).length
 }
 
 const ERROR_TEXT = {
@@ -362,7 +450,7 @@ function mountChat(el, ctx) {
     if (!canSend(text, busy)) return
 
     // 请求要在把这条用户消息塞进历史**之前**拼：buildRequest 自己会追加
-    const messages = buildRequest(history, text)
+    const messages = buildRequest(history, { role: 'user', content: text })
 
     input.value = ''
     busy = true
