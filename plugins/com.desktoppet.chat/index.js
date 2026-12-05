@@ -44,6 +44,95 @@ export function shouldRestoreHistory(saved, currentLength, busy) {
   return !busy && currentLength === 0 && Array.isArray(saved) && saved.length > 0
 }
 
+/* ---------- 会话索引 ---------- */
+
+/** 会话太多既翻不过来，也会把 1MB 存储额度吃光 */
+export const CONVERSATION_LIMIT = 30
+
+const TITLE_CHARS = 16
+const DEFAULT_TITLE = '新对话'
+const LEGACY_TITLE = '以前的对话'
+
+/** 标题取首条消息的开头；换行压成空格，空白给默认值 */
+export function titleFromText(text) {
+  const flat = String(text ?? '')
+    .trim()
+    .replace(/\s+/g, ' ')
+  if (flat === '') return DEFAULT_TITLE
+  const chars = Array.from(flat)
+  return chars.length > TITLE_CHARS ? `${chars.slice(0, TITLE_CHARS).join('')}…` : flat
+}
+
+export function newConversation(id, now) {
+  return { id, title: DEFAULT_TITLE, createdAt: now, updatedAt: now }
+}
+
+/** 存储里可能是手改过的旧数据：字段不全的项直接丢，别让侧栏崩 */
+export function loadConversations(raw) {
+  if (!Array.isArray(raw)) return []
+  return raw
+    .filter(
+      (item) =>
+        item &&
+        typeof item === 'object' &&
+        typeof item.id === 'string' &&
+        item.id !== '' &&
+        typeof item.title === 'string' &&
+        Number.isFinite(item.createdAt) &&
+        Number.isFinite(item.updatedAt)
+    )
+    .map(({ id, title, createdAt, updatedAt }) => ({ id, title, createdAt, updatedAt }))
+    .sort((a, b) => b.updatedAt - a.updatedAt)
+    .slice(0, CONVERSATION_LIMIT)
+}
+
+export function findConversation(list, id) {
+  return list.find((item) => item.id === id) ?? null
+}
+
+/** 满了返回 null：由调用方挡住新建并说明原因，不静默丢旧的 */
+export function addConversation(list, conversation, limit = CONVERSATION_LIMIT) {
+  if (list.length >= limit) return null
+  return [conversation, ...list]
+}
+
+export function renameConversation(list, id, title) {
+  // 用户手打的名字原样保留（列表里靠 CSS 省略），只有空白才当没改
+  const next = String(title ?? '')
+    .trim()
+    .replace(/\s+/g, ' ')
+  return list.map((item) => (item.id === id && next !== '' ? { ...item, title: next } : item))
+}
+
+export function removeConversation(list, id) {
+  return list.filter((item) => item.id !== id)
+}
+
+/** 发完一轮就把会话顶到最前，列表顺序即最近使用的顺序 */
+export function touchConversation(list, id, now) {
+  const target = findConversation(list, id)
+  if (!target) return list.slice()
+  return [{ ...target, updatedAt: now }, ...list.filter((item) => item.id !== id)]
+}
+
+/** 老版本只有一条 `history`：升级后接管成一个会话，只迁一次 */
+export function migrateLegacy(index, rawHistory, id, now) {
+  if (Array.isArray(index) && index.length > 0) return null
+  const messages = loadHistory(rawHistory)
+  if (messages.length === 0) return null
+  return {
+    conversation: { id, title: LEGACY_TITLE, createdAt: now, updatedAt: now },
+    messages,
+  }
+}
+
+/** 撞 1MB 总额时宿主抛的是 QUOTA_EXCEEDED 文本，别把它原样丢给用户 */
+export function storageErrorText(err) {
+  const message = String((err && err.message) || '')
+  if (message.includes('QUOTA_EXCEEDED')) return '存储空间满了，删掉一些旧会话再试'
+  return '保存失败，稍后再试'
+}
+
 /** 空白草稿与“正在发送”都不允许再发：否则连按 Enter 会并发两个请求 */
 export function canSend(draft, busy) {
   return !busy && typeof draft === 'string' && draft.trim() !== ''
