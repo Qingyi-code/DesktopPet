@@ -5,6 +5,8 @@ import {
   loadHistory,
   canSend,
   errorText,
+  buildRequest,
+  SYSTEM_PROMPT,
 } from '../../plugins/com.desktoppet.chat/index.js'
 
 const msg = (role: string, content: string) => ({ role, content })
@@ -66,5 +68,16 @@ describe('errorText', () => {
 
   it('不认识的 code 也有兜底文案', () => {
     expect(errorText('weird').length).toBeGreaterThan(0)
+  })
+})
+
+describe('buildRequest', () => {
+  it('系统提示在前，新用户消息在最后，且不改入参', () => {
+    const history = [msg('user', '早'), msg('assistant', '早呀')]
+    const messages = buildRequest(history, '在吗')
+    expect(messages[0]).toEqual({ role: 'system', content: SYSTEM_PROMPT })
+    expect(messages[messages.length - 1]).toEqual({ role: 'user', content: '在吗' })
+    expect(messages).toHaveLength(4)
+    expect(history).toHaveLength(2)
   })
 })
