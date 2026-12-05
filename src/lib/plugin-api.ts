@@ -3,8 +3,8 @@
  * 宿主改实现不该改到这里（改了就是破坏性变更，得靠 `engines.pet` 挡）。
  *
  * `services` 在插件级有 `events` / `pet` / `notify` / `commands` / `sharedStorage`，
- * 卡片级另加 `storage` / `files`。没有 audio、llm——不加占位字段，占位会让人
- * 以为数据存住了、音频控制了。
+ * 卡片级另加 `storage` / `files`。没有 audio——不加占位字段，占位会让人以为
+ * 音频控制了。
  */
 
 export interface CardSize {
@@ -119,6 +119,40 @@ export interface CommandService {
 
 /** 系统通知。返回 `false` 表示没送达（无权限/平台不支持），不是异常 */
 export type Notifier = (opts: { title: string; body: string }) => Promise<boolean>
+
+export type LlmRole = 'system' | 'user' | 'assistant'
+
+export interface LlmMessage {
+  role: LlmRole
+  content: string
+}
+
+export interface LlmRequest {
+  messages: LlmMessage[]
+  /** 缺省用设置里的模型 */
+  model?: string
+  temperature?: number
+  maxTokens?: number
+}
+
+export type LlmErrorCode = 'config' | 'auth' | 'rate-limit' | 'network' | 'aborted' | 'server'
+
+/** 抛出的对象是 Error，额外带 `code`；插件按 `code` 分支，不要 `instanceof` */
+export interface LlmError extends Error {
+  code: LlmErrorCode
+  status?: number
+}
+
+/**
+ * 用户配置的模型服务。Key 由用户填在设置里，插件拿不到也无需知道；
+ * 调用会消耗用户额度，别在渲染循环里反复调。
+ */
+export interface LlmService {
+  /** 流式：逐段吐文本；`break` 即中断并让 Rust 放弃连接 */
+  chat(req: LlmRequest): AsyncIterable<string>
+  /** 非流式：一次拿全文 */
+  complete(req: LlmRequest): Promise<string>
+}
 
 /** 插件级、实例级都能用的服务集合 */
 export interface PluginServices {
