@@ -49,6 +49,7 @@
 }
 
 .dp-radio,
+.dp-check,
 .dp-range {
   accent-color: var(--dp-color-primary, #0b57d0);
 }
@@ -101,4 +102,58 @@
   padding: 0 10px;
   font-size: 12px;
   font-weight: 600;
+}
+
+.dp-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.dp-choices {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.dp-chip {
+  border: 1px solid var(--dp-color-outline-variant, #c9d2de);
+  border-radius: 999px;
+  padding: 3px 12px;
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.dp-chip.is-active {
+  background: var(--dp-color-primary, #0b57d0);
+  border-color: var(--dp-color-primary, #0b57d0);
+  color: var(--dp-color-on-primary, #ffffff);
+}
+
+.dp-hint {
+  font-size: 11px;
+  opacity: 0.55;
+}
+
+.dp-message {
+  margin: 0;
+  font-size: 12px;
+}
+
+.dp-message.ok {
+  color: var(--dp-color-success, #2e6b45);
+}
+
+.dp-message.error {
+  color: var(--dp-color-error, #b3261e);
+}
+
+.dp-btn.primary {
+  background: var(--dp-color-primary, #0b57d0);
+  border-color: var(--dp-color-primary, #0b57d0);
+  color: var(--dp-color-on-primary, #ffffff);
 }
