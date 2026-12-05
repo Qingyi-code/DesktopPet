@@ -54,6 +54,14 @@ describe('columnWidth', () => {
     const marginPx = 12
     expect(cols * columnWidth(width, cols, marginPx) + (cols + 1) * marginPx).toBeCloseTo(width, 6)
   })
+
+  it('按当前列数算列宽：900 宽 4 列是 215', () => {
+    expect(columnWidth(900, 4)).toBe(215)
+  })
+
+  it('720 宽 12 列约 51px', () => {
+    expect(columnWidth(720, 12)).toBeCloseTo(51.33, 2)
+  })
 })
 
 describe('resolveSize', () => {
@@ -82,6 +90,11 @@ describe('clampX', () => {
   it('宽度超过列数时贴左而不是算出负坐标', () => {
     expect(clampX(3, 12)).toBe(0)
   })
+
+  it('以当前列数为右边界', () => {
+    expect(clampX(6, 3, 4)).toBe(1)
+    expect(clampX(3, 12, 4)).toBe(0)
+  })
 })
 
 describe('toRenderItems', () => {
@@ -93,6 +106,11 @@ describe('toRenderItems', () => {
   it('找不到卡片定义时按 1×1 渲染而不是崩掉', () => {
     const items: StoredItem[] = [{ i: 'inst_9', cardKey: 'demo.gone', sizeId: 'small', x: 2, y: 3 }]
     expect(toRenderItems(items, [clock])).toEqual([{ i: 'inst_9', x: 2, y: 3, w: 1, h: 1 }])
+  })
+
+  it('把宽度钳到当前列数', () => {
+    const items: StoredItem[] = [{ i: 'x', cardKey: 'demo.clock', sizeId: 'large', x: 0, y: 0 }]
+    expect(toRenderItems(items, [clock], 2)[0].w).toBe(2)
   })
 })
 

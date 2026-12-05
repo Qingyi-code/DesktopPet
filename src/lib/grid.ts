@@ -110,11 +110,16 @@ export function resolveSize(card: CardSpec, sizeId: string): SizeSpec {
   return fallback ?? card.sizes[0] ?? { id: sizeId, w: 1, h: 1 }
 }
 
-export function toRenderItems(items: StoredItem[], cards: CardSpec[]): RenderItem[] {
+export function toRenderItems(
+  items: StoredItem[],
+  cards: CardSpec[],
+  cols = DEFAULT_GRID_COLS
+): RenderItem[] {
   return items.map((item) => {
     const card = cards.find((c) => c.key === item.cardKey)
     const size = card ? resolveSize(card, item.sizeId) : { id: item.sizeId, w: 1, h: 1 }
-    return { i: item.i, x: item.x, y: item.y, w: size.w, h: size.h }
+    // 只钳渲染宽度，不动 sizeId：插件最大声明 3 宽，4 列时仍要防止越界
+    return { i: item.i, x: item.x, y: item.y, w: Math.min(size.w, cols), h: size.h }
   })
 }
 
