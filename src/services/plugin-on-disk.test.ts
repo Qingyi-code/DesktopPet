@@ -47,7 +47,8 @@ describe('plugins/ 下的插件必须能装进去', () => {
     const main = manifest.main ?? 'index.js'
     const source = sources[path.replace('manifest.json', main)]
     expect(source).toBeTruthy()
-    expect(source).toContain('export function activate')
+    // 源码形态是 `export function activate`；构建产物（Vue 插件）压缩后是 `export { X as activate }`
+    expect(source).toMatch(/export function activate|export\s*\{[^}]*\bas activate\b/)
     // 宿主用 blob import 加载：顶层 import 会让它在运行时直接失败
     expect(source).not.toMatch(/^import\s/m)
   })
