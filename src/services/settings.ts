@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core'
+import { normalizeCols } from '../lib/grid'
 import type { ThemeFile } from '../theme/types'
 
 export type ColorMode = 'system' | 'light' | 'dark'
@@ -24,6 +25,8 @@ export interface Settings {
   panel: {
     cardOpacity: number
     showCardTitle: boolean
+    /** 面板列数，4–12；合并时归一化，界面输入再钳一次 */
+    cols: number
   }
   plugins: {
     disabled: string[]
@@ -62,6 +65,7 @@ export const DEFAULT_SETTINGS: Settings = {
   panel: {
     cardOpacity: 1,
     showCardTitle: true,
+    cols: 8,
   },
   plugins: {
     disabled: [],
@@ -108,6 +112,10 @@ export function mergeSettings(raw: unknown): Settings {
     ? general.themes.filter((theme) => isRecord(theme) && typeof theme.id === 'string')
     : []
   if (!isRecord(general.currentTheme)) general.currentTheme = null
+  // panel 被手改成非对象时整组回落：直接 cast 会让 cols 读到 undefined
+  if (!isRecord(merged.panel)) merged.panel = structuredClone(DEFAULT_SETTINGS.panel)
+  const panel = merged.panel as Record<string, unknown>
+  panel.cols = normalizeCols(panel.cols)
   return merged as unknown as Settings
 }
 

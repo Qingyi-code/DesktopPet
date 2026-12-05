@@ -43,6 +43,16 @@ describe('mergeSettings', () => {
     expect(brokenGeneral.general.themes).toEqual([])
     expect(brokenGeneral.general.themeId).toBe('default')
   })
+
+  it('列数缺失或非法回落 8，越界钳到 4–12', () => {
+    expect(DEFAULT_SETTINGS.panel.cols).toBe(8)
+    expect(mergeSettings({}).panel.cols).toBe(8)
+    expect(mergeSettings({ panel: { cols: 4 } }).panel.cols).toBe(4)
+    expect(mergeSettings({ panel: { cols: 3 } }).panel.cols).toBe(4)
+    expect(mergeSettings({ panel: { cols: 13 } }).panel.cols).toBe(12)
+    expect(mergeSettings({ panel: { cols: '9' } }).panel.cols).toBe(8)
+    expect(mergeSettings({ panel: 'oops' }).panel.cols).toBe(8)
+  })
 })
 
 describe('loadSettings / saveSettings', () => {
