@@ -5,13 +5,34 @@ import App from './App.vue'
 // 以及这里的 CARD_ID（必须与 cards[].id 完全一致，否则卡片挂不出来）
 const CARD_ID = 'note'
 
-// 卡片挂在 Shadow DOM 里，样式必须自己塞进去；Task 3 定稿完整样式
+// 卡片挂在 Shadow DOM 里，样式必须自己塞进去才只作用于这张卡；
+// 字号只用宿主四档 token，颜色全部走主题 token，跟应用明暗主题自动联动
 const STYLE = `
-.nv { height: 100%; }
+.nv-host { height: 100%; }
+.nv {
+  display: flex; flex-direction: column; height: 100%; box-sizing: border-box; gap: 2px;
+  color: var(--dp-color-on-surface); font-family: inherit;
+}
+.nv-title {
+  margin: 0; padding: 2px 0 6px;
+  font-size: var(--dp-font-md); font-weight: 600; line-height: 1.2;
+  text-align: center; color: var(--dp-color-on-surface);
+  border-bottom: 1px solid var(--dp-color-outline-variant);
+}
+.nv-box {
+  flex: 1; width: 100%; min-height: 0; resize: none; border: 0; outline: none;
+  background: transparent; color: var(--dp-color-on-surface); font: inherit;
+  font-size: var(--dp-font-sm); padding: 4px; box-sizing: border-box; line-height: 1.5;
+}
+.nv-box::placeholder { color: var(--dp-color-on-surface-variant); }
+.nv-status {
+  margin: 0; min-height: 12px; font-size: var(--dp-font-xs); text-align: right;
+  color: var(--dp-color-error);
+}
 `
 
 const card = {
-  mount(el) {
+  mount(el, ctx) {
     const style = document.createElement('style')
     style.textContent = STYLE
 
@@ -20,9 +41,10 @@ const card = {
     host.className = 'nv-host'
     el.append(style, host)
 
-    const app = createApp(App, { ctx: undefined })
+    const app = createApp(App, { ctx })
     app.mount(host)
 
+    // 卸载时 App 的 onBeforeUnmount 会 flush 未落盘的输入
     return () => {
       app.unmount()
       style.remove()
@@ -33,4 +55,5 @@ const card = {
 
 export function activate(ctx) {
   ctx.registerCard(CARD_ID, card)
+  ctx.log.info('随手记 Vue 已激活')
 }
