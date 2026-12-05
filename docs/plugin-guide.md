@@ -325,11 +325,18 @@ await card.services.commands.run('com.you.pomodoro:start')
 
 命令没有界面入口，所以要么插件自己调，要么放在卡片按钮里。
 
-**调用模型**：用户先在「设置 → 模型」里填好接口地址和 Key。插件只拿到服务对象，**拿不到 Key**；不传 `model` 就用设置里的。`chat()` 是流式，退出 `for await` 会中断请求。
+**调用模型**：用户先在「设置 → 模型」里维护模型列表并指定「使用中」那条。插件只拿到服务对象，**拿不到地址与 Key**；`listModels()` 给出可选模型与能力，`modelId` 不传就用使用中的那条。`chat()` 是流式，退出 `for await` 会中断请求。
 
 ```js
+const models = await card.services.llm.listModels()
+const model = models.find((m) => m.active) ?? models[0]
 try {
-  for await (const piece of card.services.llm.chat({ messages })) {
+  for await (const piece of card.services.llm.chat({
+    messages,
+    modelId: model?.id,
+    thinking: model?.capabilities.thinking.includes('medium') ? 'medium' : undefined,
+    contextMessages: 10, // 保留最近 10 条历史；0 = 只发最后一条
+  })) {
     el.textContent += piece
   }
 } catch (err) {
@@ -337,7 +344,7 @@ try {
 }
 ```
 
-`messages` 是 `{ role: 'system' | 'user' | 'assistant', content }` 的数组，**历史由你自己拼**（宿主不存会话）。只需要整段结果时用 `await card.services.llm.complete({ messages })`。失败一律带 `code`：`config`、`auth`、`rate-limit`、`network`、`aborted`、`server`，按它分支即可。
+`messages` 是 `{ role: 'system' | 'user' | 'assistant', content }` 的数组，**历史由你自己拼**（宿主不存会话）。`thinking` 只对 OpenAI 兼容接口生效（`off` 不发），`contextMessages` 只对支持上下文的模型生效；做不到的参数会被**忽略**而不是报错。诗酱更严：只发最后一条 `user`、只带第一张 `data:` 图片、整段一次返回。只需要整段结果时用 `await card.services.llm.complete(req)`。失败一律带 `code`：`config`、`auth`、`rate-limit`、`network`、`aborted`、`server`，按它分支即可。
 
 这会花用户的钱：别在渲染循环里调，也别在 `mount` 里无条件发请求。
 

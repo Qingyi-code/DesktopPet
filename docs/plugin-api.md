@@ -199,38 +199,71 @@ if (!ok) { /* 没送达 */ }
 <a id="llm"></a>
 ### LlmService（`services.llm`）
 
-用户在「设置 → 模型」里填接口地址、模型名和 Key。**插件拿不到 Key**，也不需要知道背后是哪家服务，只认下面的请求形状。调用会消耗用户的额度。
+用户在「设置 → 模型」里维护一个模型列表，每行一种服务（OpenAI 兼容或诗酱），并指定其中一条为「使用中」。**插件拿不到地址与 Key**，只认下面的请求形状。调用会消耗用户的额度。
 
 | 方法 | 签名 | 语义 |
 | --- | --- | --- |
+| `listModels` | `() => Promise<LlmModelInfo[]>` | 用户配好的模型，按设置里的顺序；不含地址与 Key |
 | `chat` | `(req: LlmRequest) => AsyncIterable<string>` | 流式，逐段吐出文本；`break` 即中断，宿主会掐掉连接 |
 | `complete` | `(req: LlmRequest) => Promise<string>` | 非流式，把整段结果一次给你 |
 
 ```ts
+interface LlmModelInfo {
+  id: string          // 稳定 id，传给 modelId
+  name: string        // 展示名，用户可改
+  type: 'openai' | 'shijiang'
+  active: boolean     // 是不是设置里「使用中」的那条
+  capabilities: {
+    streaming: boolean  // 能不能逐段吐字
+    context: boolean    // 能不能按条数裁历史
+    images: boolean     // 能不能带图
+    thinking: ('off' | 'low' | 'medium' | 'high')[]  // 支持的思考档位，空数组 = 不支持
+  }
+}
+
 interface LlmRequest {
-  messages: { role: 'system' | 'user' | 'assistant'; content: string }[]
-  model?: string        // 缺省用设置里的模型
+  messages: { role: 'system' | 'user' | 'assistant'; content: string | LlmContentPart[] }[]
+  model?: string        // 覆盖服务商侧的模型名，只有 OpenAI 兼容接口用得到
+  modelId?: string      // 用设置里的哪条模型；缺省用「使用中」那条
   temperature?: number
   maxTokens?: number
+  thinking?: 'off' | 'low' | 'medium' | 'high'  // 只对 OpenAI 类型生效
+  contextMessages?: number  // 保留多少条非 system 历史；0 = 只发最后一条
 }
 ```
 
 ```js
-for await (const piece of card.services.llm.chat({ messages })) {
+const models = await card.services.llm.listModels()
+const model = models.find((m) => m.active) ?? models[0]
+for await (const piece of card.services.llm.chat({
+  messages,
+  modelId: model?.id,
+  thinking: model?.capabilities.thinking.includes('high') ? 'high' : undefined,
+  contextMessages: 10,
+})) {
   el.textContent += piece
 }
 ```
+
+**模型与参数怎么生效：**
+
+- `modelId` 不传就用「使用中」那条；传了不存在的 id 抛 `config`。一条模型都没有也抛 `config`。
+- `thinking`：`off` 不写进请求体；`low` / `medium` / `high` 映射成 OpenAI 的 `reasoning_effort`。模型不支持该档位时**忽略**，不报错。
+- `contextMessages`：数的是非 system 消息；`0` 只发最后一条，`system` 始终保留；裁剪后不会以 `assistant` 开头。模型不支持上下文时忽略它。
+- `listModels` 不返回地址与密钥；用户关掉「允许插件调用模型」时它也抛 `config`。
+
+**诗酱（`type: 'shijiang'`）的限制：** 只发最后一条 `user` 消息，只取第一张 `data:` 开头的图片（其余图与 `system` 都丢掉），整段回复一次返回；响应里的 `media` 不在 API 里露出。`thinking` / `contextMessages` / `temperature` 它不认，宿主直接丢掉，不报错。
 
 宿主**不存会话**：历史由插件自己拼 `messages` 传进来。失败时抛 `Error`，额外带 `code`，按 `code` 分支（不要 `instanceof`）：
 
 | `code` | 什么时候 |
 | --- | --- |
-| `config` | 没配 Key、用户关掉了「允许插件调用模型」、`messages` 为空 |
-| `auth` | HTTP 401 / 403，Key 不对或没权限 |
-| `rate-limit` | HTTP 429 |
+| `config` | 没有可用的模型、`modelId` 不存在、没配 Key、用户关掉了「允许插件调用模型」、`messages` 为空 |
+| `auth` | HTTP 401 / 403，Key 或访问码不对、没权限 |
+| `rate-limit` | HTTP 429；诗酱还包括当天额度用完 |
 | `network` | 连不上、连接中断 |
 | `aborted` | 请求被中断 |
-| `server` | 其它 HTTP 错误或无法归类的失败 |
+| `server` | 其它 HTTP 错误、返回内容不是预期格式 |
 
 有 HTTP 状态码时 `status` 上会带上。
 
