@@ -10,11 +10,14 @@ export interface PathResolver {
   assetUrl(pluginId: string, rel: string): string
   /** 插件私有媒体目录，如 `a.png` → asset URL */
   fileUrl(pluginId: string, instanceId: string, name: string): string
+  /** 壁纸文件名（appData/wallpaper/ 下）→ asset URL */
+  wallpaperUrl(name: string): string
 }
 
 const EMPTY_RESOLVER: PathResolver = {
   assetUrl: () => '',
   fileUrl: () => '',
+  wallpaperUrl: () => '',
 }
 
 /**
@@ -51,6 +54,11 @@ export function createPathResolver(opts: {
       const safe = normalizeRelPath(name)
       if (!safe) return ''
       return convert(join(opts.appData, 'plugin-data', pluginId, 'files', instanceId, safe))
+    },
+    wallpaperUrl(name) {
+      const safe = normalizeRelPath(name)
+      if (!safe) return ''
+      return convert(join(opts.appData, 'wallpaper', safe))
     },
   }
 }

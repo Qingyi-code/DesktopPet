@@ -31,4 +31,10 @@ describe('createPathResolver', () => {
   it('fileUrl 的 name 含分隔符时返回空串', () => {
     expect(r.fileUrl('p', 'inst_A', '../data.json')).toBe('')
   })
+  it('wallpaperUrl 拼接 wallpaper 目录并校验路径', () => {
+    expect(r.wallpaperUrl('123.png')).toBe('/data/app/wallpaper/123.png')
+    expect(r.wallpaperUrl('../etc/passwd')).toBe('')
+    expect(r.wallpaperUrl('/abs.png')).toBe('')
+    expect(r.wallpaperUrl('')).toBe('')
+  })
 })
