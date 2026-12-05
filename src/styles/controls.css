@@ -48,8 +48,6 @@
   margin: 0;
 }
 
-.dp-radio,
-.dp-check,
 .dp-range {
   accent-color: var(--dp-color-primary, #0b57d0);
 }
@@ -102,13 +100,6 @@
   padding: 0 10px;
   font-size: 12px;
   font-weight: 600;
-}
-
-.dp-choice {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  cursor: pointer;
 }
 
 .dp-choices {
