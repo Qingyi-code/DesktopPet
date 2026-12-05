@@ -6,6 +6,7 @@ import type {
   ExpandOptions,
   ExpandResult,
   Logger,
+  LlmService,
   Notifier,
   PetService,
   Storage,
@@ -19,6 +20,7 @@ import { createEventBus } from '../services/events'
 import { createPetService } from '../services/pet-service'
 import { createNotifier } from '../services/plugin-notify'
 import { createCommandRegistry } from '../services/plugin-commands'
+import { createLlmService } from '../services/llm'
 import { readScheme, subscribeScheme } from '../theme/scheme'
 
 export interface CardContextHandle {
@@ -93,6 +95,7 @@ export function createCardContext(options: {
   pet?: PetService
   notify?: Notifier
   commands?: CommandService
+  llm?: LlmService
 }): CardContextHandle {
   const disposeHooks: (() => void)[] = []
   const resizeSubscribers = new Set<(size: CardSize) => void>()
@@ -127,6 +130,7 @@ export function createCardContext(options: {
       pet: options.pet ?? createPetService(),
       notify: options.notify ?? createNotifier(options.invokeFn),
       commands: options.commands ?? createCommandRegistry(),
+      llm: options.llm ?? createLlmService(),
     },
     log,
     requestExpand:

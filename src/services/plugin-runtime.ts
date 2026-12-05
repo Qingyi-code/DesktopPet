@@ -13,6 +13,7 @@ import { createEventBus } from './events'
 import { createPetService } from './pet-service'
 import { createNotifier } from './plugin-notify'
 import { createCommandRegistry } from './plugin-commands'
+import { createLlmService } from './llm'
 
 interface ActivatedPlugin {
   cards: Map<string, CardModule>
@@ -131,6 +132,7 @@ async function runActivate(
     pet: createPetService(),
     notify: createNotifier(),
     commands: commandRegistry,
+    llm: createLlmService(),
   }
 
   const ctx: PluginContext = {

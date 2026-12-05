@@ -2,9 +2,9 @@
  * 插件与宿主之间的唯一契约。只有类型，没有实现——第三方照着这份文件写插件，
  * 宿主改实现不该改到这里（改了就是破坏性变更，得靠 `engines.pet` 挡）。
  *
- * `services` 在插件级有 `events` / `pet` / `notify` / `commands` / `sharedStorage`，
- * 卡片级另加 `storage` / `files`。没有 audio——不加占位字段，占位会让人以为
- * 音频控制了。
+ * `services` 在插件级有 `events` / `pet` / `notify` / `commands` / `llm` /
+ * `sharedStorage`，卡片级另加 `storage` / `files`。没有 audio——不加占位字段，
+ * 占位会让人以为音频控制了。
  */
 
 export interface CardSize {
@@ -160,6 +160,8 @@ export interface PluginServices {
   pet: PetService
   notify: Notifier
   commands: CommandService
+  /** 用户在设置里配置的模型服务；Key 由宿主持有，插件拿不到 */
+  llm: LlmService
 }
 
 /** `mount()` 收到的：一个卡片实例一份 */
