@@ -7,7 +7,7 @@ export type General = Settings['general']
 const BUILTIN_ID = 'default'
 const CUSTOM_ID = /^custom-(\d+)$/
 const SCHEMES: SchemeName[] = ['light', 'dark']
-const SWATCH_TOKENS = ['primary', 'surface', 'surface-container-high', 'on-surface', 'error']
+const SWATCH_TOKENS = ['primary', 'surface', 'surface-container-high', 'on-surface']
 
 function clone<T>(value: T): T {
   // 不能用 structuredClone：设置里的对象一旦进了 Vue 就是 Proxy，

@@ -1,0 +1,115 @@
+<script setup lang="ts">
+defineProps<{
+  /** title 提示用的主题 id */
+  themeId: string
+  name: string
+  active: boolean
+  /** 当前主题有未保存修改时显示红点 */
+  dirty: boolean
+  /** 4×2 网格：上排浅色 scheme、下排深色 scheme，各 4 个关键色 */
+  swatches: { light: string[]; dark: string[] }
+}>()
+
+const emit = defineEmits<{
+  pick: []
+  menu: [event: MouseEvent]
+}>()
+</script>
+
+<template>
+  <button
+    type="button"
+    class="card"
+    :class="{ 'is-active': active }"
+    :title="themeId"
+    @click="emit('pick')"
+    @contextmenu.prevent="emit('menu', $event)"
+  >
+    <span class="card-name">
+      <span class="card-label">
+        {{ name }}
+        <span v-if="dirty" class="dot" />
+      </span>
+      <span v-if="active" class="check">✓</span>
+    </span>
+    <span class="swatch-grid">
+      <span
+        v-for="(color, index) in swatches.light"
+        :key="`light-${index}`"
+        class="swatch"
+        :style="{ background: color || 'transparent' }"
+      />
+      <span
+        v-for="(color, index) in swatches.dark"
+        :key="`dark-${index}`"
+        class="swatch"
+        :style="{ background: color || 'transparent' }"
+      />
+    </span>
+  </button>
+</template>
+
+<style scoped>
+.card {
+  width: 104px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  border: 2px solid transparent;
+  border-radius: var(--dp-shape-radius-md, 14px);
+  background: var(--dp-color-surface-container-lowest, #fff);
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.card:hover {
+  background: var(--dp-color-surface-container-low, #f7f9fc);
+}
+
+.card.is-active {
+  border-color: var(--dp-color-primary, #0b57d0);
+}
+
+.card-name {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+}
+
+.card-label {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.check {
+  color: var(--dp-color-primary, #0b57d0);
+  font-weight: 700;
+}
+
+.dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 4px;
+  border-radius: 50%;
+  background: var(--dp-color-error, #b3261e);
+  vertical-align: middle;
+}
+
+.swatch-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2px;
+}
+
+.swatch {
+  height: 14px;
+  border-radius: 3px;
+  border: 1px solid var(--dp-color-outline-variant, #c9d2de);
+}
+</style>

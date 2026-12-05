@@ -4,42 +4,19 @@
 
     <DpSection title="主题库">
       <div class="wall">
-        <button
+        <ThemeCard
           v-for="card in cards"
           :key="card.theme.id"
-          type="button"
-          class="card"
-          :class="{ 'is-active': isActive(card.theme) }"
-          :title="card.theme.id"
-          @click="pick(card.theme)"
-          @contextmenu.prevent="openMenu($event, card.theme)"
-        >
-          <span class="card-name">
-            <span class="card-label">
-              {{ card.theme.name }}
-              <span v-if="isDirty(card.theme)" class="dot" />
-            </span>
-            <span v-if="isActive(card.theme)" class="check">✓</span>
-          </span>
-          <span class="swatches">
-            <span
-              v-for="(color, index) in card.swatches.light"
-              :key="`light-${index}`"
-              class="swatch"
-              :style="{ background: color || 'transparent' }"
-            />
-          </span>
-          <span class="swatches">
-            <span
-              v-for="(color, index) in card.swatches.dark"
-              :key="`dark-${index}`"
-              class="swatch"
-              :style="{ background: color || 'transparent' }"
-            />
-          </span>
-        </button>
+          :theme-id="card.theme.id"
+          :name="card.theme.name"
+          :active="isActive(card.theme)"
+          :dirty="isDirty(card.theme)"
+          :swatches="card.swatches"
+          @pick="pick(card.theme)"
+          @menu="openMenu($event, card.theme)"
+        />
 
-        <button type="button" class="card card-import" @click="importFile">＋ 导入</button>
+        <button type="button" class="card-import" @click="importFile">＋ 导入</button>
       </div>
     </DpSection>
 
@@ -153,6 +130,7 @@
 import { computed, onUnmounted, reactive, ref } from 'vue'
 import DpRow from '../../components/ui/DpRow.vue'
 import DpSection from '../../components/ui/DpSection.vue'
+import ThemeCard from '../../components/ui/ThemeCard.vue'
 import defaultThemeJson from '../../theme/default.json'
 import {
   applyTheme,
@@ -464,76 +442,20 @@ onUnmounted(() => {
   gap: 8px;
 }
 
-.card {
+.card-import {
   width: 104px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 6px;
-  border: 2px solid transparent;
-  border-radius: var(--dp-shape-radius-md, 14px);
-  background: var(--dp-color-surface-container-lowest, #fff);
-  color: inherit;
-  cursor: pointer;
-  text-align: left;
-}
-
-.card:hover {
-  background: var(--dp-color-surface-container-low, #f7f9fc);
-}
-
-.card.is-active {
-  border-color: var(--dp-color-primary, #0b57d0);
-}
-
-.card-name {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 11px;
-}
-
-.card-label {
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.check {
-  color: var(--dp-color-primary, #0b57d0);
-  font-weight: 700;
-}
-
-.dot {
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  margin-left: 4px;
-  border-radius: 50%;
-  background: var(--dp-color-error, #b3261e);
-  vertical-align: middle;
-}
-
-.swatches {
-  display: flex;
-  gap: 2px;
-}
-
-.swatch {
-  flex: 1;
-  height: 14px;
-  border-radius: 3px;
-  border: 1px solid var(--dp-color-outline-variant, #c9d2de);
-}
-
-.card-import {
   align-items: center;
   justify-content: center;
-  min-height: 66px;
+  gap: 4px;
+  padding: 6px;
   border: 2px dashed var(--dp-color-outline-variant, #c9d2de);
+  border-radius: var(--dp-shape-radius-md, 14px);
+  min-height: 66px;
   background: transparent;
   color: var(--dp-color-on-surface-variant, #5f6b7a);
+  cursor: pointer;
 }
 
 .save-row {

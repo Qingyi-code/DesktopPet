@@ -109,10 +109,10 @@ describe('主题库', () => {
     expect(exported.schemes.light.colors).toEqual(builtin.schemes.light.colors)
   })
 
-  it('色卡取五个关键色，明暗各一排', () => {
+  it('色卡取四个关键色，明暗各一排', () => {
     const swatches = swatchesOf(currentOf(withThemes([]), builtin))
-    expect(swatches.light).toHaveLength(5)
-    expect(swatches.dark).toHaveLength(5)
+    expect(swatches.light).toHaveLength(4)
+    expect(swatches.dark).toHaveLength(4)
   })
 
   it('文件名规范化', () => {
