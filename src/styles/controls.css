@@ -148,3 +148,58 @@
   border-color: var(--dp-color-primary, #0b57d0);
   color: var(--dp-color-on-primary, #ffffff);
 }
+
+/*
+ * 圆形打点控件（DpCheck/DpRadio 共用）：原生 input 透明但仍可聚焦，
+ * 外观画在紧随其后的 .dp-dot 上——WebKit 不支持 input 的伪元素，
+ * 大圆套小圆也画不准，选中态直接整圆实心填充。
+ */
+.dp-choice {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.dp-dot-input {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.dp-dot {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--dp-color-outline-variant, #c9d2de);
+  border-radius: 50%;
+  background: transparent;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+
+.dp-dot-input:hover + .dp-dot {
+  background: var(--dp-color-surface-container-high, #e9eef6);
+}
+
+.dp-dot-input:checked + .dp-dot {
+  border-color: var(--dp-color-primary, #0b57d0);
+  background: var(--dp-color-primary, #0b57d0);
+}
+
+.dp-dot-input:focus-visible + .dp-dot {
+  outline: 2px solid var(--dp-color-primary, #0b57d0);
+  outline-offset: 2px;
+}
+
+.dp-dot-input:disabled + .dp-dot {
+  opacity: 0.45;
+}
+
+.dp-choice:has(.dp-dot-input:disabled) {
+  cursor: not-allowed;
+}

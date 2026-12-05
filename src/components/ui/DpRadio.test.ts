@@ -12,13 +12,14 @@ describe('DpRadio', () => {
     expect(html).toContain('name="color-mode"')
     expect(html).toContain('value="dark"')
     expect(html).toContain('深色')
+    expect(html.indexOf('dp-dot-input')).toBeLessThan(html.indexOf('class="dp-dot"'))
   })
 
-  it('checked=true 时选中态生效', async () => {
+  it('checked=true 时 input 带选中态', async () => {
     const html = await renderToString(
       h(DpRadio, { name: 'g', value: 'a', checked: true }, () => 'x')
     )
-    expect(html).toMatch(/class="dp-dot[^"]*"\s+[^>]*checked/)
+    expect(html).toMatch(/<input[^>]*checked/)
   })
 
   it('disabled=true 时禁用态生效', async () => {
