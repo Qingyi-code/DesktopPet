@@ -344,7 +344,7 @@ try {
 }
 ```
 
-`messages` 是 `{ role: 'system' | 'user' | 'assistant', content }` 的数组，**历史由你自己拼**（宿主不存会话）。`thinking` 只对 OpenAI 兼容接口生效（`off` 不发），`contextMessages` 只对支持上下文的模型生效；做不到的参数会被**忽略**而不是报错。诗酱更严：只发最后一条 `user`、只带第一张 `data:` 图片、整段一次返回。只需要整段结果时用 `await card.services.llm.complete(req)`。失败一律带 `code`：`config`、`auth`、`rate-limit`、`network`、`aborted`、`server`，按它分支即可。
+`messages` 是 `{ role: 'system' | 'user' | 'assistant', content }` 的数组，**历史由你自己拼**（宿主不存会话）。`thinking` 只对 OpenAI 兼容接口生效（`off` 不发；服务端不认 `reasoning_effort` 时宿主会自动去掉它重试一次）；`contextMessages` 只对支持上下文的模型生效。诗酱这类整包接口会把用不上的参数**丢掉**而不是报错——但也更严：只发最后一条 `user`、只带第一张 `data:` 图片、整段一次返回。只需要整段结果时用 `await card.services.llm.complete(req)`。失败一律带 `code`：`config`、`auth`、`rate-limit`、`network`、`aborted`、`server`，按它分支即可。
 
 这会花用户的钱：别在渲染循环里调，也别在 `mount` 里无条件发请求。
 

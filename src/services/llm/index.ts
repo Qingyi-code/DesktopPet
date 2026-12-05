@@ -67,14 +67,39 @@ export function createLlmService(deps: LlmServiceDeps = {}): LlmService {
         { ...req, messages: applyContext(req.messages, req.contextMessages) },
         model
       )
-      for await (const data of transport.stream({
-        id: newId(),
-        modelId: model.id,
-        endpoint: 'chat_completions',
-        body,
-      })) {
-        const text = readDelta(data)
-        if (text !== null) yield text
+      const pump = async function* (payload: Record<string, unknown>): AsyncIterable<string> {
+        for await (const data of transport.stream({
+          id: newId(),
+          modelId: model.id,
+          endpoint: 'chat_completions',
+          body: payload,
+        })) {
+          const text = readDelta(data)
+          if (text !== null) yield text
+        }
+      }
+
+      let sawText = false
+      try {
+        for await (const text of pump(body)) {
+          sawText = true
+          yield text
+        }
+      } catch (err) {
+        const failure = toLlmError(err)
+        // 思考等级是按模型能力给的，但「OpenAI 兼容」各家支持的字段并不一致：
+        // 服务端明确说不认 reasoning_effort 时去掉它再发一次，别让用户每轮都撞 400
+        if (
+          !sawText &&
+          body.reasoning_effort !== undefined &&
+          /reasoning_effort/i.test(failure.message)
+        ) {
+          const retry = { ...body }
+          delete retry.reasoning_effort
+          for await (const text of pump(retry)) yield text
+          return
+        }
+        throw failure
       }
     } catch (err) {
       // 统一成带 code 的形状：插件只需要认 code

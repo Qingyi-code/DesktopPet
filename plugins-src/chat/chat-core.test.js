@@ -69,3 +69,8 @@ it('上下文与思考常量', () => {
   expect(DEFAULT_CONTEXT_MESSAGES).toBe(40)
   expect(errorText('rate-limit')).toBe('请求次数用完了或太频繁，稍后再试')
 })
+
+it('config 有具体原因时用宿主的说法，别一律让人去配置', () => {
+  expect(errorText('config', '用户关闭了插件调用模型')).toContain('用户关闭了插件调用模型')
+  expect(errorText('config')).toBe('请先在 设置 → 模型 里配置接口地址与 Key')
+})

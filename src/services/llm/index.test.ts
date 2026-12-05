@@ -111,6 +111,47 @@ describe('createLlmService.chat', () => {
     expect(t.calls[0].body).not.toHaveProperty('reasoning_effort')
   })
 
+  it('服务端不认 reasoning_effort 时去掉它重试一次', async () => {
+    const calls: LlmCall[] = []
+    const transport: LlmTransport = {
+      async *stream(call) {
+        calls.push(call)
+        if (calls.length === 1) {
+          const err = new Error(
+            'HTTP 400：Unrecognized request argument supplied: reasoning_effort'
+          ) as Error & { code: string }
+          err.code = 'server'
+          throw err
+        }
+        yield '{"choices":[{"delta":{"content":"好"}}]}'
+      },
+    }
+    const llm = createLlmService({ loadSettings: async () => base, transport })
+    await expect(
+      drain(llm.chat({ messages: [{ role: 'user', content: 'hi' }], thinking: 'high' }))
+    ).resolves.toEqual(['好'])
+    expect(calls).toHaveLength(2)
+    expect(calls[0].body.reasoning_effort).toBe('high')
+    expect(calls[1].body).not.toHaveProperty('reasoning_effort')
+  })
+
+  it('其它 400 不重试', async () => {
+    let count = 0
+    const transport: LlmTransport = {
+      async *stream() {
+        count += 1
+        const err = new Error('HTTP 400：bad request') as Error & { code: string }
+        err.code = 'server'
+        throw err
+      },
+    }
+    const llm = createLlmService({ loadSettings: async () => base, transport })
+    await expect(
+      drain(llm.chat({ messages: [{ role: 'user', content: 'hi' }], thinking: 'high' }))
+    ).rejects.toMatchObject({ code: 'server' })
+    expect(count).toBe(1)
+  })
+
   it('诗酱只发最后一条 user，整段一次产出', async () => {
     const t = fakeTransport(['{"reply":"你好"}'])
     const llm = createLlmService({ loadSettings: async () => base, transport: t.transport })

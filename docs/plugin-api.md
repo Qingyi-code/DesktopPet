@@ -248,7 +248,7 @@ for await (const piece of card.services.llm.chat({
 **模型与参数怎么生效：**
 
 - `modelId` 不传就用「使用中」那条；传了不存在的 id 抛 `config`。一条模型都没有也抛 `config`。
-- `thinking`：`off` 不写进请求体；`low` / `medium` / `high` 映射成 OpenAI 的 `reasoning_effort`。模型不支持该档位时**忽略**，不报错。
+- `thinking`：`off` 不写进请求体；`low` / `medium` / `high` 映射成 OpenAI 的 `reasoning_effort`。服务端不认这个字段时会返回错误，宿主会**去掉它重试一次**；还失败才按 `server` 抛给你。
 - `contextMessages`：数的是非 system 消息；`0` 只发最后一条，`system` 始终保留；裁剪后不会以 `assistant` 开头。模型不支持上下文时忽略它。
 - `listModels` 不返回地址与密钥；用户关掉「允许插件调用模型」时它也抛 `config`。
 

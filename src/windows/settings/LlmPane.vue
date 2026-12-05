@@ -99,7 +99,7 @@ import DpSection from '../../components/ui/DpSection.vue'
 import type { LlmModelConfig } from '../../services/llm/models'
 import type { Settings, SettingsPatch } from '../../services/settings'
 import LlmModelEditor from './LlmModelEditor.vue'
-import { nextActiveId, removeModel, upsertModel } from './llm-model'
+import { nextActiveId, removeModel, shouldClearKey, upsertModel } from './llm-model'
 
 interface Message {
   ok: boolean
@@ -166,9 +166,14 @@ async function submitModel(
 ): Promise<void> {
   const models = upsertModel(props.settings.llm.models, model)
   const activeId = nextActiveId(models, props.settings.llm.activeId)
+  const previous = props.settings.llm.models.find((item) => item.id === model.id) ?? null
   await props.apply({ llm: { models, activeId } })
-  if (clearKey) await invoke('llm_clear_key', { modelId: model.id })
-  else if (key.trim()) await invoke('llm_set_key', { modelId: model.id, key: key.trim() })
+  // 换了类型就不该沿用旧密钥：OpenAI 的 Key 不能当诗酱的访问码发出去
+  if (shouldClearKey(previous, model, clearKey)) {
+    await invoke('llm_clear_key', { modelId: model.id })
+  } else if (key.trim()) {
+    await invoke('llm_set_key', { modelId: model.id, key: key.trim() })
+  }
   await refreshKeyStatus(models)
   actionMessage.value = { ok: true, text: `已保存「${model.name}」` }
   testMessage.value = null

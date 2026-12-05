@@ -659,23 +659,43 @@ export function useChat(ctx) {
     let answer = ''
     let failed = false
     let stopped = false
-    const model = currentModel()
-    const thinking = currentThinking()
     try {
-      for await (const piece of ctx.services.llm.chat({
-        messages,
-        modelId: model ? model.id : undefined,
-        // off 不传：诗酱之类不认这个参数的模型不该因为多一个字段报错
-        thinking: thinking === 'off' ? undefined : thinking,
-        contextMessages: currentContext(),
-      })) {
-        // 先看停止标志再拼接：否则点了停止还会多显示一段
-        if (stopRequested) {
-          stopped = true
+      // 模型列表是开窗时读的快照：别的窗口删掉这条模型后，第一次必然拿 config 错误。
+      // 刷新一次列表、回落到使用中的模型再发一次，别让用户对着「请先配置模型」发呆
+      let refreshed = false
+      for (;;) {
+        const model = currentModel()
+        const thinking = currentThinking()
+        try {
+          for await (const piece of ctx.services.llm.chat({
+            messages,
+            modelId: model ? model.id : undefined,
+            // off 不传：诗酱之类不认这个参数的模型不该因为多一个字段报错
+            thinking: thinking === 'off' ? undefined : thinking,
+            contextMessages: currentContext(),
+          })) {
+            // 先看停止标志再拼接：否则点了停止还会多显示一段
+            if (stopRequested) {
+              stopped = true
+              break
+            }
+            answer += piece
+            chat.tail = { kind: 'streaming', text: answer }
+          }
           break
+        } catch (err) {
+          const stale = model ? model.id : null
+          if (!refreshed && answer === '' && !stopRequested && err && err.code === 'config') {
+            refreshed = true
+            await loadModels()
+            if (disposed) break
+            chat.index = applyModelDefaults(chat.index, chat.models)
+            persistIndex()
+            const fresh = currentModel()
+            if (fresh && fresh.id !== stale) continue
+          }
+          throw err
         }
-        answer += piece
-        chat.tail = { kind: 'streaming', text: answer }
       }
       if (stopped) chat.tail = { kind: 'stopped', text: `${answer}（已停止）` }
     } catch (err) {

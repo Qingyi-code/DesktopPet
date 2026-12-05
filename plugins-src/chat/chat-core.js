@@ -435,6 +435,11 @@ export function errorText(code, detail) {
   if (code === 'server' && typeof detail === 'string' && detail !== '') {
     return `模型服务出错：${detail}`
   }
+  // 宿主的 config 原因很具体（关掉了开关 / 没有可用模型 / 没配 Key），
+  // 一律让人去设置页会把已经配好的人指错方向
+  if (code === 'config' && typeof detail === 'string' && detail !== '') {
+    return `模型不可用：${detail}`
+  }
   return ERROR_TEXT[code] ?? '出错了，稍后再试'
 }
 

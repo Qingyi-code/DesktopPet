@@ -5,6 +5,7 @@ import {
   draftToModel,
   nextActiveId,
   removeModel,
+  shouldClearKey,
   upsertModel,
   validateDraft,
   withType,
@@ -58,4 +59,13 @@ it('诗酱草稿只输出类型自己的字段', () => {
     type: 'shijiang',
     baseUrl: 'http://127.0.0.1:7863/',
   })
+})
+
+it('换类型要清掉旧密钥：OpenAI Key 不能当诗酱访问码', () => {
+  const openai = createModel('openai', 'a')
+  const shijiang = createModel('shijiang', 'a')
+  expect(shouldClearKey(openai, shijiang, false)).toBe(true)
+  expect(shouldClearKey(openai, createModel('openai', 'a'), false)).toBe(false)
+  expect(shouldClearKey(null, shijiang, false)).toBe(false)
+  expect(shouldClearKey(openai, openai, true)).toBe(true)
 })

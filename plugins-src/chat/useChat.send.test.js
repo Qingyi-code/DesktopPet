@@ -49,4 +49,44 @@ describe('模型、思考与上下文', () => {
     expect(ctx.llmRequests[0]).toMatchObject({ modelId: 'm2', contextMessages: 40 })
     expect(ctx.llmRequests[0].thinking).toBeUndefined()
   })
+
+  it('模型在别的窗口被删掉时刷新列表并回落到使用中模型', async () => {
+    const m1 = {
+      id: 'm1',
+      name: 'OpenAI',
+      type: 'openai',
+      active: true,
+      capabilities: { streaming: true, thinking: ['off', 'low', 'medium', 'high'], context: true, images: true },
+    }
+    const m2 = {
+      id: 'm2',
+      name: '诗酱',
+      type: 'shijiang',
+      active: false,
+      capabilities: { streaming: false, thinking: [], context: true, images: true },
+    }
+    const ctx = makeCtx([])
+    let models = [m1, m2]
+    ctx.services.llm.listModels = async () => models
+    const requests = []
+    ctx.services.llm.chat = async function* (req) {
+      requests.push(req)
+      if (req.modelId === 'm2') {
+        const err = new Error('还没有可用的模型，请到设置里添加')
+        err.code = 'config'
+        throw err
+      }
+      yield '好'
+    }
+
+    const chat = useChat(ctx)
+    await chat.init()
+    chat.setModel('m2')
+    models = [m1] // 别的窗口把它删了
+    chat.draft = '嗨'
+    await chat.send()
+
+    expect(requests.map((req) => req.modelId)).toEqual(['m2', 'm1'])
+    expect(chat.history.filter((m) => m.role === 'assistant')[0].content).toBe('好')
+  })
 })

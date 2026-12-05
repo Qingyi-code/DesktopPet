@@ -3176,7 +3176,7 @@ var _s = {
 	aborted: "已停止"
 };
 function vs(e, t) {
-	return e === "server" && typeof t == "string" && t !== "" ? `模型服务出错：${t}` : _s[e] ?? "出错了，稍后再试";
+	return e === "server" && typeof t == "string" && t !== "" ? `模型服务出错：${t}` : e === "config" && typeof t == "string" && t !== "" ? `模型不可用：${t}` : _s[e] ?? "出错了，稍后再试";
 }
 function ys(e) {
 	return e === "too-many-windows" ? "窗口开太多了，关掉几个再试" : e === "not-supported" ? "这张卡不支持独立窗口" : "打开窗口失败";
@@ -3507,61 +3507,77 @@ function Ts(e) {
 		}
 	}
 	async function ge() {
-		let t = a.draft.trim();
-		if (b() || !cs(t, a.busy, a.attachments.length)) return;
-		let r = a.attachments.map(({ name: e, mime: t }) => ({
+		let r = a.draft.trim();
+		if (b() || !cs(r, a.busy, a.attachments.length)) return;
+		let o = a.attachments.map(({ name: e, mime: t }) => ({
 			name: e,
 			mime: t
-		})), o = r.length > 0 ? {
+		})), d = o.length > 0 ? {
 			role: "user",
-			content: t,
-			images: r
+			content: r,
+			images: o
 		} : {
 			role: "user",
-			content: t
+			content: r
 		};
 		a.attachments.forEach((e) => i.set(e.name, e.dataUrl));
-		let s = ms(a.history, o, Object.fromEntries(i), a.currentAssistant().prompt);
-		a.draft = "", a.attachments = [], a.tail = null, a.hint = "", a.busy = !0, n = !1, a.history = Po(a.history, o);
-		let d = Wo(a.index, a.currentId), f = d ? Vo(d.title, o) : null;
-		f && (a.index = Jo(a.index, a.currentId, f)), S(), a.tail = {
+		let f = ms(a.history, d, Object.fromEntries(i), a.currentAssistant().prompt);
+		a.draft = "", a.attachments = [], a.tail = null, a.hint = "", a.busy = !0, n = !1, a.history = Po(a.history, d);
+		let p = Wo(a.index, a.currentId), m = p ? Vo(p.title, d) : null;
+		m && (a.index = Jo(a.index, a.currentId, m)), S(), a.tail = {
 			kind: "streaming",
 			text: ""
 		};
-		let p = "", m = !1, h = !1, g = c(), _ = l();
+		let h = "", g = !1, _ = !1;
 		try {
-			for await (let t of e.services.llm.chat({
-				messages: s,
-				modelId: g ? g.id : void 0,
-				thinking: _ === "off" ? void 0 : _,
-				contextMessages: u()
-			})) {
-				if (n) {
-					h = !0;
+			let r = !1;
+			for (;;) {
+				let i = c(), o = l();
+				try {
+					for await (let t of e.services.llm.chat({
+						messages: f,
+						modelId: i ? i.id : void 0,
+						thinking: o === "off" ? void 0 : o,
+						contextMessages: u()
+					})) {
+						if (n) {
+							_ = !0;
+							break;
+						}
+						h += t, a.tail = {
+							kind: "streaming",
+							text: h
+						};
+					}
 					break;
+				} catch (e) {
+					let o = i ? i.id : null;
+					if (!r && h === "" && !n && e && e.code === "config") {
+						if (r = !0, await s(), t) break;
+						a.index = Ko(a.index, a.models), x();
+						let e = c();
+						if (e && e.id !== o) continue;
+					}
+					throw e;
 				}
-				p += t, a.tail = {
-					kind: "streaming",
-					text: p
-				};
 			}
-			h && (a.tail = {
+			_ && (a.tail = {
 				kind: "stopped",
-				text: `${p}（已停止）`
+				text: `${h}（已停止）`
 			});
 		} catch (t) {
-			m = !0, a.tail = {
+			g = !0, a.tail = {
 				kind: "error",
 				text: vs(t && t.code, t && t.message)
 			}, e.log.warn("聊天请求失败", t);
 		} finally {
-			a.busy = !1, n = !1, h ? a.tail = {
+			a.busy = !1, n = !1, _ ? a.tail = {
 				kind: "stopped",
 				text: "（已停止）"
-			} : m || (a.tail = null), !m && p !== "" && (a.history = Po(a.history, {
+			} : g || (a.tail = null), !g && h !== "" && (a.history = Po(a.history, {
 				role: "assistant",
-				content: p
-			}), S()), !m && !h && p === "" && (a.hint = "模型没有返回文字");
+				content: h
+			}), S()), !g && !_ && h === "" && (a.hint = "模型没有返回文字");
 		}
 	}
 	function _e() {

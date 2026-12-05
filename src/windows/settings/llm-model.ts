@@ -87,3 +87,16 @@ export function removeModel(models: LlmModelConfig[], id: string): LlmModelConfi
 export function nextActiveId(models: LlmModelConfig[], activeId: string | null): string | null {
   return normalizeActiveId(activeId, models)
 }
+
+/**
+ * 密钥按模型 id 存，换类型不会换 id：把 OpenAI Key 留成诗酱访问码，
+ * 轻则 401，重则把用户的 Key 发到诗酱服务地址。换类型一律要求重填。
+ */
+export function shouldClearKey(
+  previous: LlmModelConfig | null,
+  next: LlmModelConfig,
+  clearKey: boolean
+): boolean {
+  if (clearKey) return true
+  return previous !== null && previous.type !== next.type
+}
