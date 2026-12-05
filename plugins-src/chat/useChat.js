@@ -1,14 +1,18 @@
 import { reactive } from 'vue'
 import {
+  DEFAULT_ASSISTANT,
+  DEFAULT_ASSISTANT_ID,
   addConversation,
   buildRequest,
   canSend,
   checkImage,
   errorText,
   expandErrorText,
+  findAssistant,
   findConversation,
   imagesOfConversation,
   imageIssueText,
+  loadAssistants,
   loadConversations,
   loadHistory,
   migrateLegacy,
@@ -56,6 +60,10 @@ export function useChat(ctx) {
     renamingId: '',
     lightboxSrc: '',
     entryNote: '',
+    assistants: [],
+    currentAssistantId: DEFAULT_ASSISTANT_ID,
+    assistantPanelOpen: false,
+    assistantMenuOpen: false,
   })
 
   const nextId = () => crypto.randomUUID()
@@ -143,22 +151,33 @@ export function useChat(ctx) {
     void prefillImages(chat.history)
   }
 
-  // 旧 1181-1223：读索引 → 迁移旧版单会话 → 空则首建 → 落当前会话
+  // 旧 1181-1223：读助理 → 读索引 → 迁移旧版单会话 → 空则首建 → 落当前会话与助理
   async function init() {
+    const rawAssistants = await ctx.services.storage.get('assistants').catch((err) => {
+      ctx.log.warn('读取助理列表失败', err)
+      return undefined
+    })
+    if (disposed) return
+    chat.assistants = loadAssistants(rawAssistants)
+
     const rawIndex = await ctx.services.storage.get('conversations').catch((err) => {
       ctx.log.warn('读取会话列表失败', err)
       return undefined
     })
     if (disposed) return
 
-    let next = loadConversations(rawIndex)
+    let next = loadConversations(
+      rawIndex,
+      chat.assistants.map((a) => a.id)
+    )
 
     if (next.length === 0) {
       const legacy = await ctx.services.storage.get('history').catch(() => undefined)
       if (disposed) return
       const migrated = migrateLegacy(next, legacy, nextId(), Date.now())
       if (migrated) {
-        next = [migrated.conversation]
+        // 迁出的会话不经 loadConversations 归一化，这里手动挂到默认助理
+        next = [{ ...migrated.conversation, assistantId: DEFAULT_ASSISTANT_ID }]
         // 先落正文、再落索引、最后才删旧键：任一步失败都留着旧数据，下次重试
         try {
           await ctx.services.storage.set(`conv:${migrated.conversation.id}`, migrated.messages)
@@ -172,7 +191,7 @@ export function useChat(ctx) {
     }
 
     if (next.length === 0) {
-      const fresh = newConversation(nextId(), Date.now())
+      const fresh = newConversation(nextId(), Date.now(), chat.currentAssistantId)
       next = [fresh]
       persistIndex(next, false)
       ctx.services.storage.set(`conv:${fresh.id}`, []).catch((err) => {
@@ -183,7 +202,48 @@ export function useChat(ctx) {
     if (disposed) return
     chat.index = next
     chat.currentId = (findConversation(chat.index, chat.currentId) || chat.index[0]).id
+    // 选中助理跟随最近用过的会话，不单独落盘
+    chat.currentAssistantId = findConversation(chat.index, chat.currentId)?.assistantId ?? DEFAULT_ASSISTANT_ID
     await loadCurrent()
+  }
+
+  // 助理切换下拉与管理面板共用
+  function currentAssistant() {
+    return findAssistant(chat.assistants, chat.currentAssistantId) ?? { ...DEFAULT_ASSISTANT }
+  }
+
+  // 切助理跳到它最近的会话；一个没有就自动新建（否则发送会把新助理的
+  // 提示词拼进旧助理的会话）。busy/loading 时只关菜单，不许切
+  function switchAssistant(id) {
+    chat.assistantMenuOpen = false
+    if (chat.busy || chat.loading) return
+    if (!findAssistant(chat.assistants, id)) return
+    if (id === chat.currentAssistantId) return
+    chat.currentAssistantId = id
+    chat.readFailed = false
+    chat.tail = null
+    const target = chat.index.find((c) => c.assistantId === id)
+    if (target) {
+      if (target.id === chat.currentId) return
+      chat.currentId = target.id
+      chat.history = []
+      chat.notice = ''
+      void loadCurrent()
+    } else {
+      createConversation()
+    }
+  }
+
+  function toggleAssistantMenu() {
+    chat.assistantMenuOpen = !chat.assistantMenuOpen
+  }
+
+  function openAssistantPanel() {
+    chat.assistantPanelOpen = true
+  }
+
+  function closeAssistantPanel() {
+    chat.assistantPanelOpen = false
   }
 
   // 旧 488-500：面板入口卡，失败原因写在卡片上
@@ -215,10 +275,10 @@ export function useChat(ctx) {
     void loadCurrent()
   }
 
-  // 旧 1053-1077
+  // 旧 1053-1077：新会话挂当前助理
   function createConversation() {
     if (chat.busy || chat.loading) return
-    const fresh = newConversation(nextId(), Date.now())
+    const fresh = newConversation(nextId(), Date.now(), chat.currentAssistantId)
     const next = addConversation(chat.index, fresh)
     if (!next) {
       chat.notice = CONVERSATION_FULL
@@ -258,7 +318,7 @@ export function useChat(ctx) {
       if (next) {
         chat.currentId = next.id
       } else {
-        const fresh = newConversation(nextId(), Date.now())
+        const fresh = newConversation(nextId(), Date.now(), chat.currentAssistantId)
         chat.index = addConversation(chat.index, fresh) ?? [fresh]
         chat.currentId = fresh.id
         ctx.services.storage.set(`conv:${chat.currentId}`, []).catch(() => undefined)
@@ -350,7 +410,7 @@ export function useChat(ctx) {
       images.length > 0 ? { role: 'user', content: text, images } : { role: 'user', content: text }
 
     chat.attachments.forEach((item) => dataUrls.set(item.name, item.dataUrl))
-    const messages = buildRequest(chat.history, message, Object.fromEntries(dataUrls))
+    const messages = buildRequest(chat.history, message, Object.fromEntries(dataUrls), chat.currentAssistant().prompt)
 
     chat.draft = ''
     chat.attachments = []
@@ -449,6 +509,11 @@ export function useChat(ctx) {
     locked,
     init,
     openWindow,
+    currentAssistant,
+    switchAssistant,
+    toggleAssistantMenu,
+    openAssistantPanel,
+    closeAssistantPanel,
     switchConversation,
     createConversation,
     removeConversation,

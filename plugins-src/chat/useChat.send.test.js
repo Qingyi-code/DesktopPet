@@ -1,35 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { useChat } from './useChat.js'
-
-/** 假宿主：storage 用 Map 顶，llm 按给定分片流式吐字；gate 传入时在最后一片前挂起 */
-function makeCtx(chunks, gate) {
-  const storage = new Map()
-  return {
-    isExpanded: true,
-    log: { info: () => {}, warn: () => {} },
-    requestExpand: vi.fn(),
-    services: {
-      storage: {
-        get: async (key) => storage.get(key),
-        set: async (key, value) => void storage.set(key, value),
-        remove: async (key) => void storage.delete(key),
-      },
-      files: {
-        save: async () => ({ name: 'f0.jpg', mime: 'image/jpeg', url: 'blob:f0' }),
-        remove: async () => {},
-        url: (name) => `asset://${name}`,
-      },
-      llm: {
-        chat: async function* () {
-          for (let i = 0; i < chunks.length; i += 1) {
-            if (gate && i === chunks.length - 1) await gate
-            yield chunks[i]
-          }
-        },
-      },
-    },
-  }
-}
+import { makeCtx } from './test-helpers.js'
 
 describe('send 的流式气泡收起', () => {
   it('回复入历史后 tail 必须为 null，否则同一份回复显示两遍', async () => {
