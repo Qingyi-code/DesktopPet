@@ -282,7 +282,8 @@ function setCols(value: number): void {
   if (ready && items.value.length > 0) reflow()
 }
 
-/** 卡片外观由面板窗口统一写到根元素，CardFrame 只负责读 CSS 变量 */
+/** 卡片外观由面板窗口统一写到根元素，CardFrame 只负责读 CSS 变量。
+ *  --dp-card-opacity 是**卡片背景**的不透明度（color-mix 掺透明），内容不受影响 */
 function applyPanelSettings(settings: Settings): void {
   const raw = Number(settings.panel.cardOpacity)
   const opacity = Number.isFinite(raw) ? Math.min(1, Math.max(0.3, raw)) : 1
