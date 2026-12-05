@@ -1,6 +1,7 @@
 mod click_through;
 mod layout;
 mod lifecycle;
+mod llm_key;
 mod log_dir;
 mod notify;
 mod plugin_admin;
@@ -43,6 +44,9 @@ pub fn run() {
             plugin_files::plugin_files_dir,
             settings::load_settings,
             settings::save_settings,
+            llm_key::llm_set_key,
+            llm_key::llm_key_status,
+            llm_key::llm_clear_key,
             theme_file::theme_import,
             theme_file::theme_export,
             log_dir::open_log_dir,
