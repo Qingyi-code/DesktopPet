@@ -95,6 +95,8 @@ export async function requestExpand(
     decorations: true,
     resizable: true,
     skipTaskbar: false,
+    // 系统层会拦在网页前面，插件就收不到 `drop` 的文件
+    dragDropEnabled: false,
   })
 
   const created = await new Promise<boolean>((resolve) => {
