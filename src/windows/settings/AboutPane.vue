@@ -1,27 +1,20 @@
 <template>
   <div class="pane">
-    <div class="row">
-      <span class="row-label">版本</span>
-      <span>{{ version }}</span>
-    </div>
-    <div class="row">
-      <span class="row-label">简介</span>
-      <span>{{ shortDescription }}</span>
-    </div>
-    <div class="row">
-      <span class="row-label">许可</span>
-      <span>MIT · {{ copyright }}</span>
-    </div>
-    <div class="row">
-      <span class="row-label">日志</span>
-      <button type="button" class="dp-btn" @click="openLogs">打开日志目录</button>
-    </div>
-    <div class="row">
-      <span class="row-label">更新</span>
-      <a href="https://github.com/" target="_blank" rel="noreferrer">前往下载页</a>
-      <span class="hint">v1 不做应用内自动更新</span>
-    </div>
-    <p v-if="message" class="message">{{ message }}</p>
+    <DpSection title="应用信息">
+      <DpRow label="版本"><span>{{ version }}</span></DpRow>
+      <DpRow label="简介"><span>{{ shortDescription }}</span></DpRow>
+      <DpRow label="许可"><span>MIT · {{ copyright }}</span></DpRow>
+    </DpSection>
+    <DpSection title="维护">
+      <DpRow label="日志">
+        <button type="button" class="dp-btn" @click="openLogs">打开日志目录</button>
+      </DpRow>
+      <DpRow label="更新">
+        <a href="https://github.com/" target="_blank" rel="noreferrer">前往下载页</a>
+        <template #hint>v1 不做应用内自动更新</template>
+      </DpRow>
+    </DpSection>
+    <p v-if="message" class="dp-message error">{{ message }}</p>
   </div>
 </template>
 
@@ -29,6 +22,8 @@
 import { ref } from 'vue'
 import { getVersion } from '@tauri-apps/api/app'
 import { invoke } from '@tauri-apps/api/core'
+import DpRow from '../../components/ui/DpRow.vue'
+import DpSection from '../../components/ui/DpSection.vue'
 import tauriConfig from '../../../src-tauri/tauri.conf.json'
 
 const { shortDescription, copyright } = tauriConfig.bundle
@@ -56,23 +51,6 @@ async function openLogs(): Promise<void> {
 .pane {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  font-size: 12px;
-}
-.row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.row-label {
-  flex: 0 0 76px;
-  opacity: 0.7;
-}
-.hint {
-  font-size: 11px;
-  opacity: 0.55;
-}.message {
-  color: var(--dp-color-error, #b3261e);
+  gap: 16px;
 }
 </style>

@@ -1,34 +1,34 @@
 <template>
   <div class="pane">
-    <div class="row">
-      <span class="row-label">关闭面板时</span>
-      <div class="choices">
-        <label v-for="behavior in CLOSE_BEHAVIORS" :key="behavior.id" class="choice">
-          <input
-            type="radio"
-            name="close-panel"
-            :value="behavior.id"
-            :checked="settings.general.closePanel === behavior.id"
-            @change="update({ general: { closePanel: behavior.id } })"
-          />
-          {{ behavior.label }}
-        </label>
-      </div>
-    </div>
-
-    <div class="row">
-      <span class="row-label">界面语言</span>
-      <div class="choices">
+    <DpSection title="通用行为">
+      <DpRow label="关闭面板时">
+        <div class="dp-choices">
+          <label v-for="behavior in CLOSE_BEHAVIORS" :key="behavior.id" class="dp-choice">
+            <input
+              type="radio"
+              class="dp-radio"
+              name="close-panel"
+              :value="behavior.id"
+              :checked="settings.general.closePanel === behavior.id"
+              @change="update({ general: { closePanel: behavior.id } })"
+            />
+            {{ behavior.label }}
+          </label>
+        </div>
+      </DpRow>
+      <DpRow label="界面语言">
         <select class="dp-select" disabled>
           <option>简体中文</option>
         </select>
-        <span class="hint">英文翻译未完成，先置灰</span>
-      </div>
-    </div>
+        <template #hint>英文翻译未完成，先置灰</template>
+      </DpRow>
+    </DpSection>
   </div>
 </template>
 
 <script setup lang="ts">
+import DpRow from '../../components/ui/DpRow.vue'
+import DpSection from '../../components/ui/DpSection.vue'
 import type { Settings, SettingsPatch } from '../../services/settings'
 
 defineProps<{ settings: Settings }>()
@@ -48,38 +48,6 @@ function update(patch: SettingsPatch): void {
 .pane {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-}
-
-.row {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  font-size: 12px;
-}
-
-.row-label {
-  flex: 0 0 76px;
-  padding-top: 3px;
-  opacity: 0.7;
-}
-
-.choices {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.choice {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  cursor: pointer;
-}
-
-.hint {
-  font-size: 11px;
-  opacity: 0.55;
+  gap: 16px;
 }
 </style>
