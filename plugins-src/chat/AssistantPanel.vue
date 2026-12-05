@@ -12,6 +12,7 @@ const promptDraft = ref('')
 const avatarPreview = ref('') // 本地 dataUrl 预览，保存时才落 files
 const avatarFile = ref(null)
 const fileInput = ref(null)
+const formError = ref('')
 
 const AVATAR_ISSUE = '这张图做不了头像'
 const editingAssistant = computed(() =>
@@ -36,13 +37,17 @@ function resetDraft() {
   promptDraft.value = ''
   avatarPreview.value = ''
   avatarFile.value = null
+  formError.value = ''
 }
 
 function startEdit(a) {
   editingId.value = a.id
+  // 编辑态要能看到现有名称与提示词，只清头像草稿
   nameDraft.value = a.name
   promptDraft.value = a.prompt
-  resetDraft()
+  avatarPreview.value = ''
+  avatarFile.value = null
+  formError.value = ''
 }
 
 function startCreate() {
@@ -66,20 +71,26 @@ const initial = (name) => Array.from(String(name ?? ''))[0] ?? '?'
 async function onAvatarChange(event) {
   const file = event.target.files?.[0]
   event.target.value = ''
-  if (!file || checkImage(file, 0)) {
-    props.chat.hint = AVATAR_ISSUE
+  if (!file) return // 取消选择不算错误
+  if (checkImage(file, 0)) {
+    formError.value = AVATAR_ISSUE
     return
   }
   try {
     const blob = await compressImage(file, null)
     avatarPreview.value = await blobToDataUrl(blob)
     avatarFile.value = file
+    formError.value = ''
   } catch {
-    props.chat.hint = AVATAR_ISSUE
+    formError.value = AVATAR_ISSUE
   }
 }
 
 async function save() {
+  if (nameDraft.value.trim() === '') {
+    formError.value = '给助理起个名字'
+    return
+  }
   const ok = await props.chat.saveAssistant(
     {
       id: editingId.value === 'new' ? undefined : editingId.value,
@@ -88,7 +99,11 @@ async function save() {
     },
     avatarFile.value
   )
-  if (ok) startList()
+  if (!ok) {
+    formError.value = props.chat.notice || '保存失败，稍后再试'
+    return
+  }
+  startList()
 }
 </script>
 
@@ -151,6 +166,7 @@ async function save() {
           <div class="chat-assistant-form-actions">
             <button type="button" class="chat-btn is-wide" @click="save()">保存</button>
             <button type="button" class="chat-side-close" @click="startList()">取消</button>
+            <span v-if="formError" class="chat-assistant-form-error">{{ formError }}</span>
           </div>
         </div>
       </template>

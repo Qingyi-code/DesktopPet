@@ -23,7 +23,7 @@ const initial = (name) => Array.from(String(name ?? ''))[0] ?? '?'
           <span class="chat-assistant-name">{{ chat.currentAssistant().name }}</span>
           <span>▾</span>
         </button>
-        <button type="button" class="chat-side-close" title="收起" @click="chat.sideOpen = false">×</button>
+        <button type="button" class="chat-side-close" title="收起" @click="chat.sideOpen = false; chat.closeAssistantMenu()">×</button>
         <div v-if="chat.assistantMenuOpen" class="chat-assistant-menu">
           <div
             v-for="a in chat.assistants"

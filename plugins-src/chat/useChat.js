@@ -222,6 +222,7 @@ export function useChat(ctx) {
     if (chat.busy || chat.loading) return
     if (!findAssistant(chat.assistants, id)) return
     if (id === chat.currentAssistantId) return
+    const previousAssistantId = chat.currentAssistantId
     chat.currentAssistantId = id
     chat.readFailed = false
     chat.tail = null
@@ -232,8 +233,10 @@ export function useChat(ctx) {
       chat.history = []
       chat.notice = ''
       void loadCurrent()
-    } else {
-      createConversation()
+    } else if (!createConversation()) {
+      // 会话满等新建失败：回退助理选择，否则下一轮 send 会把新助理的
+      // 提示词拼进旧助理的历史
+      chat.currentAssistantId = previousAssistantId
     }
   }
 
@@ -364,14 +367,14 @@ export function useChat(ctx) {
     void loadCurrent()
   }
 
-  // 旧 1053-1077：新会话挂当前助理
+  // 旧 1053-1077：新会话挂当前助理；返回是否创建成功（供切助理回退判断）
   function createConversation() {
-    if (chat.busy || chat.loading) return
+    if (chat.busy || chat.loading) return false
     const fresh = newConversation(nextId(), Date.now(), chat.currentAssistantId)
     const next = addConversation(chat.index, fresh)
     if (!next) {
       chat.notice = CONVERSATION_FULL
-      return
+      return false
     }
     chat.index = next
     chat.currentId = fresh.id
@@ -384,6 +387,7 @@ export function useChat(ctx) {
     })
     chat.notice = ''
     chat.sideOpen = false
+    return true
   }
 
   // 旧 931-965：删文件（索引记的 + 当前会话里看得到的）、迁 currentId、空则新建
@@ -449,7 +453,13 @@ export function useChat(ctx) {
     if (locked()) return
     if (chat.armedId === key) {
       disarm()
-      removeConversation(key === CURRENT_ARM ? chat.currentId : key)
+      if (key === CURRENT_ARM) {
+        removeConversation(chat.currentId)
+      } else if (typeof key === 'string' && key.startsWith('assist:')) {
+        removeAssistantById(key.slice('assist:'.length))
+      } else {
+        removeConversation(key)
+      }
       return
     }
     disarm()

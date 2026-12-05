@@ -138,3 +138,41 @@ describe('助理 CRUD', () => {
     expect(chat.assistants).toEqual(before)
   })
 })
+
+describe('最终审查修复', () => {
+  it('面板的两次点击删除经由 armDelete 走级联删除', async () => {
+    const ctx = makeCtx([])
+    await ctx.services.storage.set('assistants', [{ id: 'a1', name: '写手', prompt: 'p', avatar: 'av.jpg' }])
+    await ctx.services.storage.set('conversations', [
+      { id: 'c1', title: 't', createdAt: 1, updatedAt: 2, assistantId: 'a1', files: ['pic1.jpg'] },
+    ])
+    const chat = useChat(ctx)
+    await chat.init()
+    chat.armDelete('assist:a1')
+    expect(chat.armedId).toBe('assist:a1')
+    chat.armDelete('assist:a1')
+    expect(chat.assistants.map((a) => a.id)).toEqual(['default'])
+    expect(ctx.removedFiles).toContain('pic1.jpg')
+    expect(ctx.removedFiles).toContain('av.jpg')
+    expect(ctx.removedKeys).toContain('conv:c1')
+  })
+
+  it('会话满时切到无会话的助理：回退助理选择，不串提示词', async () => {
+    const ctx = makeCtx([])
+    const convs = Array.from({ length: 30 }, (_, i) => ({
+      id: `c${i}`,
+      title: 't',
+      createdAt: i,
+      updatedAt: i,
+      assistantId: 'default',
+    }))
+    await ctx.services.storage.set('conversations', convs)
+    const chat = useChat(ctx)
+    await chat.init()
+    chat.assistants.push({ id: 'a1', name: '写手', prompt: '你是写手', avatar: null })
+    chat.switchAssistant('a1')
+    expect(chat.currentAssistantId).toBe('default')
+    expect(chat.notice).toBe('会话太多了，删掉一些再新建')
+    expect(chat.index.find((c) => c.id === chat.currentId).assistantId).toBe('default')
+  })
+})

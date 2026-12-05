@@ -3270,12 +3270,13 @@ function vs(e) {
 	}
 	function m(e) {
 		if (a.assistantMenuOpen = !1, a.busy || a.loading || !Xo(a.assistants, e) || e === a.currentAssistantId) return;
+		let t = a.currentAssistantId;
 		a.currentAssistantId = e, a.readFailed = !1, a.tail = null;
-		let t = a.index.find((t) => t.assistantId === e);
-		if (t) {
-			if (t.id === a.currentId) return;
-			a.currentId = t.id, a.history = [], a.notice = "", d();
-		} else w();
+		let n = a.index.find((t) => t.assistantId === e);
+		if (n) {
+			if (n.id === a.currentId) return;
+			a.currentId = n.id, a.history = [], a.notice = "", d();
+		} else w() || (a.currentAssistantId = t);
 	}
 	function h() {
 		a.assistantMenuOpen = !a.assistantMenuOpen;
@@ -3342,11 +3343,11 @@ function vs(e) {
 		a.busy || a.loading || e === a.currentId && !a.readFailed ? a.sideOpen = !1 : (a.currentId = e, a.history = [], a.readFailed = !1, a.tail = null, a.notice = "", a.sideOpen = !1, d());
 	}
 	function w() {
-		if (a.busy || a.loading) return;
+		if (a.busy || a.loading) return !1;
 		let t = Lo(o(), Date.now(), a.currentAssistantId), n = Bo(a.index, t);
-		n ? (a.index = n, a.currentId = t.id, a.history = [], a.readFailed = !1, a.tail = null, c(), e.services.storage.set(`conv:${t.id}`, []).catch((e) => {
+		return n ? (a.index = n, a.currentId = t.id, a.history = [], a.readFailed = !1, a.tail = null, c(), e.services.storage.set(`conv:${t.id}`, []).catch((e) => {
 			a.notice = es(e);
-		}), a.notice = "", a.sideOpen = !1) : a.notice = _s;
+		}), a.notice = "", a.sideOpen = !1, !0) : (a.notice = _s, !1);
 	}
 	function ee(t) {
 		if (!a.currentId || s()) return;
@@ -3379,7 +3380,7 @@ function vs(e) {
 		r &&= (clearTimeout(r), null), a.armedId = "";
 	}
 	function ie(e) {
-		s() || (a.armedId === e ? (T(), ee(e === "__current__" ? a.currentId : e)) : (T(), a.armedId = e, r = setTimeout(() => T(), 3e3)));
+		s() || (a.armedId === e ? (T(), e === "__current__" ? ee(a.currentId) : typeof e == "string" && e.startsWith("assist:") ? x(e.slice(7)) : ee(e)) : (T(), a.armedId = e, r = setTimeout(() => T(), 3e3)));
 	}
 	function E(t) {
 		a.attachments = a.attachments.filter((e) => e.name !== t), i.delete(t), e.services.files.remove(t).catch((t) => e.log.warn("删除未发送的图片失败", t));
@@ -3562,7 +3563,9 @@ var ys = { class: "chat-entry-note" }, bs = {
 				type: "button",
 				class: "chat-side-close",
 				title: "收起",
-				onClick: i[1] ||= (t) => e.chat.sideOpen = !1
+				onClick: i[1] ||= (t) => {
+					e.chat.sideOpen = !1, e.chat.closeAssistantMenu();
+				}
 			}, "×"),
 			e.chat.assistantMenuOpen ? (Y(), X("div", Es, [(Y(!0), X(K, null, hr(e.chat.assistants, (t) => (Y(), X("div", {
 				key: t.id,
@@ -3775,49 +3778,54 @@ var ys = { class: "chat-entry-note" }, bs = {
 }, sc = { class: "chat-assistant-card" }, cc = { class: "chat-assistant-card-head" }, lc = { class: "chat-assistant-rows" }, uc = { class: "chat-assistant-avatar is-lg" }, dc = ["src"], fc = { class: "chat-assistant-name" }, pc = ["onClick"], mc = ["onClick"], hc = ["disabled", "title"], gc = {
 	key: 1,
 	class: "chat-assistant-form"
-}, _c = { class: "chat-assistant-avatar is-xl" }, vc = ["src"], yc = { class: "chat-assistant-form-actions" }, bc = "这张图做不了头像", xc = {
+}, _c = { class: "chat-assistant-avatar is-xl" }, vc = ["src"], yc = { class: "chat-assistant-form-actions" }, bc = {
+	key: 0,
+	class: "chat-assistant-form-error"
+}, xc = "这张图做不了头像", Sc = {
 	__name: "AssistantPanel",
 	props: { chat: {
 		type: Object,
 		required: !0
 	} },
 	setup(e) {
-		let t = e, n = /* @__PURE__ */ z(""), r = /* @__PURE__ */ z(""), i = /* @__PURE__ */ z(""), a = /* @__PURE__ */ z(""), o = /* @__PURE__ */ z(null), s = /* @__PURE__ */ z(null), c = _a(() => n.value === "new" ? null : t.chat.assistants.find((e) => e.id === n.value) ?? null);
+		let t = e, n = /* @__PURE__ */ z(""), r = /* @__PURE__ */ z(""), i = /* @__PURE__ */ z(""), a = /* @__PURE__ */ z(""), o = /* @__PURE__ */ z(null), s = /* @__PURE__ */ z(null), c = /* @__PURE__ */ z(""), l = _a(() => n.value === "new" ? null : t.chat.assistants.find((e) => e.id === n.value) ?? null);
 		Pn(() => t.chat.assistantPanelOpen, (e) => {
-			e && l();
+			e && u();
 		});
-		function l() {
-			n.value = "", u();
-		}
 		function u() {
-			r.value = "", i.value = "", a.value = "", o.value = null;
+			n.value = "", d();
 		}
-		function d(e) {
-			n.value = e.id, r.value = e.name, i.value = e.prompt, u();
+		function d() {
+			r.value = "", i.value = "", a.value = "", o.value = null, c.value = "";
 		}
-		function f() {
-			n.value = "new", u();
+		function f(e) {
+			n.value = e.id, r.value = e.name, i.value = e.prompt, a.value = "", o.value = null, c.value = "";
 		}
-		function p(e) {
+		function p() {
+			n.value = "new", d();
+		}
+		function m(e) {
 			return n.value === e.id && a.value ? a.value : e.avatar ? t.chat.fileUrl(e.avatar) : "";
 		}
-		let m = _a(() => a.value ? a.value : c.value?.avatar ? t.chat.fileUrl(c.value.avatar) : ""), h = (e) => Array.from(String(e ?? ""))[0] ?? "?";
-		async function g(e) {
-			let n = e.target.files?.[0];
-			if (e.target.value = "", !n || rs(n, 0)) t.chat.hint = bc;
-			else try {
-				let e = await ms(n, null);
-				a.value = await ps(e), o.value = n;
-			} catch {
-				t.chat.hint = bc;
+		let h = _a(() => a.value ? a.value : l.value?.avatar ? t.chat.fileUrl(l.value.avatar) : ""), g = (e) => Array.from(String(e ?? ""))[0] ?? "?";
+		async function _(e) {
+			let t = e.target.files?.[0];
+			if (e.target.value = "", t) {
+				if (rs(t, 0)) c.value = xc;
+				else try {
+					let e = await ms(t, null);
+					a.value = await ps(e), o.value = t, c.value = "";
+				} catch {
+					c.value = xc;
+				}
 			}
 		}
-		async function _() {
-			await t.chat.saveAssistant({
+		async function v() {
+			r.value.trim() === "" ? c.value = "给助理起个名字" : await t.chat.saveAssistant({
 				id: n.value === "new" ? void 0 : n.value,
 				name: r.value,
 				prompt: i.value
-			}, o.value) && l();
+			}, o.value) ? u() : c.value = t.chat.notice || "保存失败，稍后再试";
 		}
 		return (t, a) => e.chat.assistantPanelOpen ? (Y(), X("div", {
 			key: 0,
@@ -3832,16 +3840,16 @@ var ys = { class: "chat-entry-note" }, bs = {
 			key: t.id,
 			class: "chat-assistant-manage-row"
 		}, [
-			Z("span", uc, [p(t) ? (Y(), X("img", {
+			Z("span", uc, [m(t) ? (Y(), X("img", {
 				key: 0,
-				src: p(t),
+				src: m(t),
 				alt: ""
-			}, null, 8, dc)) : (Y(), X(K, { key: 1 }, [Wi(A(h(t.name)), 1)], 64))]),
+			}, null, 8, dc)) : (Y(), X(K, { key: 1 }, [Wi(A(g(t.name)), 1)], 64))]),
 			Z("span", fc, A(t.name), 1),
 			Z("button", {
 				type: "button",
 				class: "chat-assistant-edit",
-				onClick: (e) => d(t)
+				onClick: (e) => f(t)
 			}, "编辑", 8, pc),
 			t.id === "default" ? Gi("", !0) : (Y(), X("button", {
 				key: 0,
@@ -3854,13 +3862,13 @@ var ys = { class: "chat-entry-note" }, bs = {
 			class: "chat-new",
 			disabled: e.chat.assistants.length >= B(20),
 			title: e.chat.assistants.length >= B(20) ? "助理太多了，删掉一些再新建" : "新助理",
-			onClick: a[1] ||= (e) => f()
+			onClick: a[1] ||= (e) => p()
 		}, " + 新助理 ", 8, hc)], 64)) : (Y(), X("div", gc, [
-			Z("div", _c, [m.value ? (Y(), X("img", {
+			Z("div", _c, [h.value ? (Y(), X("img", {
 				key: 0,
-				src: m.value,
+				src: h.value,
 				alt: ""
-			}, null, 8, vc)) : (Y(), X(K, { key: 1 }, [Wi(A(h(r.value)), 1)], 64))]),
+			}, null, 8, vc)) : (Y(), X(K, { key: 1 }, [Wi(A(g(r.value)), 1)], 64))]),
 			Z("button", {
 				type: "button",
 				class: "chat-assistant-upload",
@@ -3872,7 +3880,7 @@ var ys = { class: "chat-entry-note" }, bs = {
 				type: "file",
 				accept: "image/*",
 				hidden: "",
-				onChange: g
+				onChange: _
 			}, null, 544),
 			On(Z("input", {
 				"onUpdate:modelValue": a[3] ||= (e) => r.value = e,
@@ -3885,18 +3893,22 @@ var ys = { class: "chat-entry-note" }, bs = {
 				rows: "5",
 				placeholder: "系统提示词：告诉这个助理它是谁、怎么回答"
 			}, null, 512), [[po, i.value]]),
-			Z("div", yc, [Z("button", {
-				type: "button",
-				class: "chat-btn is-wide",
-				onClick: a[5] ||= (e) => _()
-			}, "保存"), Z("button", {
-				type: "button",
-				class: "chat-side-close",
-				onClick: a[6] ||= (e) => l()
-			}, "取消")])
+			Z("div", yc, [
+				Z("button", {
+					type: "button",
+					class: "chat-btn is-wide",
+					onClick: a[5] ||= (e) => v()
+				}, "保存"),
+				Z("button", {
+					type: "button",
+					class: "chat-side-close",
+					onClick: a[6] ||= (e) => u()
+				}, "取消"),
+				c.value ? (Y(), X("span", bc, A(c.value), 1)) : Gi("", !0)
+			])
 		]))])])) : Gi("", !0);
 	}
-}, Sc = { class: "chat-main" }, Cc = { class: "chat-foot" }, wc = ["disabled"], Tc = { class: "chat-notice" }, Ec = { class: "chat-count" }, Dc = {
+}, Cc = { class: "chat-main" }, wc = { class: "chat-foot" }, Tc = ["disabled"], Ec = { class: "chat-notice" }, Dc = { class: "chat-count" }, Oc = {
 	__name: "ChatWindow",
 	props: { chat: {
 		type: Object,
@@ -3928,7 +3940,7 @@ var ys = { class: "chat-entry-note" }, bs = {
 			onDrop: o
 		}, [
 			Q(zs, { chat: e.chat }, null, 8, ["chat"]),
-			Z("main", Sc, [
+			Z("main", Cc, [
 				e.chat.sideOpen ? Gi("", !0) : (Y(), X("button", {
 					key: 0,
 					type: "button",
@@ -3938,25 +3950,25 @@ var ys = { class: "chat-entry-note" }, bs = {
 				}, "☰")),
 				Q(Ys, { chat: e.chat }, null, 8, ["chat"]),
 				Q(ic, { chat: e.chat }, null, 8, ["chat"]),
-				Z("div", Cc, [
+				Z("div", wc, [
 					Z("button", {
 						type: "button",
 						class: k(["chat-clear", { "is-armed": e.chat.armedId === B(hs) }]),
 						disabled: e.chat.locked(),
 						onClick: s[1] ||= (t) => e.chat.armDelete(B("__current__"))
-					}, A(e.chat.armedId === B("__current__") ? "确认删除？" : "删除对话"), 11, wc),
-					Z("span", Tc, A(e.chat.notice), 1),
-					Z("span", Ec, A(r.value), 1)
+					}, A(e.chat.armedId === B("__current__") ? "确认删除？" : "删除对话"), 11, Tc),
+					Z("span", Ec, A(e.chat.notice), 1),
+					Z("span", Dc, A(r.value), 1)
 				])
 			]),
 			Q(oc, {
 				src: e.chat.lightboxSrc,
 				onClose: s[2] ||= (t) => e.chat.closeLightbox()
 			}, null, 8, ["src"]),
-			Q(xc, { chat: e.chat }, null, 8, ["chat"])
+			Q(Sc, { chat: e.chat }, null, 8, ["chat"])
 		], 544));
 	}
-}, Oc = {
+}, kc = {
 	__name: "App",
 	props: { ctx: {
 		type: Object,
@@ -3966,7 +3978,7 @@ var ys = { class: "chat-entry-note" }, bs = {
 		let t = e, n = vs(t.ctx);
 		return ar(() => {
 			t.ctx.isExpanded && n.init();
-		}), cr(() => n.dispose()), (e, r) => t.ctx.isExpanded ? (Y(), Ii(Dc, {
+		}), cr(() => n.dispose()), (e, r) => t.ctx.isExpanded ? (Y(), Ii(Oc, {
 			key: 1,
 			chat: B(n)
 		}, null, 8, ["chat"])) : (Y(), Ii(bs, {
@@ -3974,17 +3986,17 @@ var ys = { class: "chat-entry-note" }, bs = {
 			chat: B(n)
 		}, null, 8, ["chat"]));
 	}
-}, kc = "chat", Ac = "\n.chat-host { height: 100%; }\n.chat-entry {\n  display: flex; flex-direction: column; align-items: center; justify-content: center;\n  gap: 6px; height: 100%; box-sizing: border-box; cursor: pointer;\n  color: var(--dp-color-on-surface); font-family: inherit; text-align: center;\n}\n.chat-entry:hover .chat-entry-title { color: var(--dp-color-primary); }\n.chat-entry-icon { font-size: 26px; line-height: 1; }\n.chat-entry-title { margin: 0; font-size: var(--dp-font-md); font-weight: 600; }\n.chat-entry-hint { margin: 0; font-size: var(--dp-font-xs); color: var(--dp-color-on-surface-variant); }\n.chat-entry-note { margin: 0; font-size: var(--dp-font-xs); color: var(--dp-color-error); }\n\n.chat-shell {\n  position: relative; display: flex; height: 100%; box-sizing: border-box;\n  color: var(--dp-color-on-surface); font-family: inherit;\n}\n.chat-side {\n  width: 220px; flex: none; display: none; flex-direction: column; gap: 8px;\n  padding: 10px 8px; box-sizing: border-box; overflow: hidden;\n  border-right: 1px solid var(--dp-color-outline-variant);\n}\n/* 开合两个宽段统一由 sideOpen 驱动（is-open），窄段只是初始值不同 */\n.chat-side.is-open { display: flex; }\n.chat-side-head { display: flex; flex-direction: column; gap: 6px; }\n.chat-side-head-row { display: flex; }\n.chat-assistant-row { display: flex; align-items: center; gap: 4px; position: relative; }\n.chat-assistant-btn {\n  flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px;\n  border: 1px solid var(--dp-color-outline-variant); border-radius: 10px;\n  background: transparent; color: inherit; font: inherit; font-size: var(--dp-font-sm);\n  padding: 6px 8px; text-align: left; cursor: pointer;\n}\n.chat-assistant-btn:hover { background: var(--dp-color-surface-container-high); }\n.chat-assistant-avatar {\n  width: 20px; height: 20px; flex: none; border-radius: 50%; overflow: hidden;\n  display: flex; align-items: center; justify-content: center;\n  background: var(--dp-color-surface-container-highest); font-size: 11px;\n}\n.chat-assistant-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }\n.chat-assistant-name {\n  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;\n}\n.chat-side-close {\n  flex: none; width: 28px; height: 28px; border: 0; border-radius: 8px; cursor: pointer;\n  background: transparent; color: inherit; font: inherit; padding: 0;\n}\n.chat-side-close:hover { background: var(--dp-color-surface-container-high); }\n.chat-assistant-menu {\n  position: absolute; top: 100%; left: 0; right: 0; z-index: 4;\n  display: flex; flex-direction: column; gap: 2px; padding: 6px;\n  border-radius: 10px; background: var(--dp-color-surface-container-high);\n  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25); max-height: 240px; overflow-y: auto;\n}\n.chat-assistant-item {\n  display: flex; align-items: center; gap: 8px; padding: 6px 8px;\n  border-radius: 8px; cursor: pointer; font-size: var(--dp-font-sm);\n}\n.chat-assistant-item:hover { background: var(--dp-color-surface-container-low); }\n.chat-assistant-item.is-active { background: var(--dp-color-surface-container-lowest); }\n.chat-assistant-count { margin-left: auto; color: var(--dp-color-on-surface-variant); font-size: var(--dp-font-xs); }\n.chat-assistant-new {\n  border: 0; background: transparent; color: inherit; font: inherit;\n  font-size: var(--dp-font-sm); padding: 6px 8px; border-radius: 8px;\n  text-align: left; cursor: pointer;\n}\n.chat-assistant-new:hover { background: var(--dp-color-surface-container-low); }\n.chat-new {\n  flex: 1; border: 1px solid var(--dp-color-outline-variant); border-radius: 10px;\n  background: transparent; color: inherit; font: inherit; font-size: var(--dp-font-sm);\n  padding: 8px 10px; text-align: left; cursor: pointer;\n}\n.chat-new:hover { background: var(--dp-color-surface-container-high); }\n.chat-new:disabled { opacity: 0.5; cursor: default; }\n.chat-side-list {\n  flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px;\n}\n.chat-side-item {\n  display: flex; align-items: center; gap: 4px; padding: 7px 8px;\n  border-radius: 8px; cursor: pointer;\n}\n.chat-side-item:hover { background: var(--dp-color-surface-container-low); }\n.chat-side-item.is-active { background: var(--dp-color-surface-container-high); }\n.chat-side-item-title {\n  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;\n  font-size: var(--dp-font-sm);\n}\n.chat-side-item-del {\n  flex: none; border: 0; background: transparent; color: inherit; font: inherit;\n  padding: 0 2px; cursor: pointer; opacity: 0; white-space: nowrap;\n}\n.chat-side-item:hover .chat-side-item-del,\n.chat-side-item-del.is-armed { opacity: 1; }\n.chat-side-item-del.is-armed { color: var(--dp-color-error); }\n.chat-rename {\n  width: 100%; min-width: 0; box-sizing: border-box; font: inherit; font-size: var(--dp-font-sm);\n  padding: 2px 4px; border-radius: 6px; outline: none; color: inherit;\n  border: 1px solid var(--dp-color-primary); background: transparent;\n}\n\n.chat-main {\n  flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 0 24px;\n  box-sizing: border-box;\n}\n.chat-drawer {\n  display: block; position: absolute; top: 8px; left: 8px; z-index: 2;\n  width: 32px; height: 32px; border: 0; border-radius: 8px; cursor: pointer;\n  background: var(--dp-color-surface-container-high); color: inherit; font: inherit;\n}\n.chat-log {\n  flex: 1; min-height: 0; overflow-y: auto; width: 100%; max-width: 640px; margin: 0 auto;\n  display: flex; flex-direction: column; gap: 14px; padding: 18px 0 8px; box-sizing: border-box;\n}\n.chat-empty {\n  margin: auto; font-size: var(--dp-font-md); color: var(--dp-color-on-surface-variant);\n}\n.chat-row { display: flex; }\n.chat-row.is-user { justify-content: flex-end; }\n.chat-bubble {\n  max-width: 82%; padding: 10px 14px; border-radius: 16px; white-space: pre-wrap;\n  word-break: break-word; font-size: var(--dp-font-md); line-height: 1.7;\n  background: var(--dp-color-surface-container-high);\n}\n.chat-row.is-user .chat-bubble { background: var(--dp-color-primary); color: var(--dp-color-on-primary); }\n.chat-row.is-assistant .chat-bubble {\n  max-width: 100%; padding: 2px 0; background: transparent; color: inherit;\n}\n.chat-bubble.is-error {\n  background: transparent; border: 1px solid var(--dp-color-error); color: var(--dp-color-error);\n}\n.chat-bubble.is-streaming::after { content: '▍'; animation: chat-blink 1s steps(1) infinite; }\n@keyframes chat-blink { 50% { opacity: 0; } }\n\n.chat-hint, .chat-compose, .chat-foot {\n  width: 100%; max-width: 640px; margin: 0 auto; box-sizing: border-box;\n}\n.chat-hint { font-size: var(--dp-font-xs); color: var(--dp-color-on-surface-variant); padding-bottom: 6px; }\n.chat-compose {\n  display: flex; flex-direction: column; gap: 6px; padding: 8px;\n  border-radius: 18px; background: var(--dp-color-surface-container-high);\n}\n.chat-compose-row { display: flex; align-items: flex-end; gap: 8px; }\n.chat-plus {\n  flex: none; width: 36px; height: 36px; border-radius: 50%; cursor: pointer;\n  border: 1px solid var(--dp-color-outline-variant); background: transparent;\n  color: var(--dp-color-on-surface-variant); font: inherit; font-size: 18px; line-height: 1;\n}\n.chat-plus:disabled { opacity: 0.45; cursor: default; }\n.chat-attach-strip { display: flex; gap: 8px; flex-wrap: wrap; padding: 2px 2px 0; }\n.chat-attach {\n  position: relative; width: 64px; height: 64px; border-radius: 10px; overflow: hidden;\n  background: var(--dp-color-surface-container-highest);\n}\n.chat-attach img { width: 100%; height: 100%; object-fit: cover; display: block; }\n.chat-attach-del {\n  position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; padding: 0;\n  border: 0; border-radius: 50%; cursor: pointer; font: inherit; font-size: 11px; line-height: 1;\n  background: var(--dp-color-on-surface); color: var(--dp-color-surface);\n}\n.chat-thumbs { display: flex; gap: 8px; flex-wrap: wrap; }\n.chat-thumb {\n  width: 104px; height: 104px; padding: 0; border: 0; border-radius: 10px; overflow: hidden;\n  cursor: zoom-in; background: var(--dp-color-surface-container-highest);\n}\n.chat-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }\n.chat-text { white-space: pre-wrap; }\n.chat-lightbox {\n  position: fixed; inset: 0; z-index: 10; display: flex; align-items: center;\n  justify-content: center; padding: 24px; cursor: zoom-out;\n  background: rgba(0, 0, 0, 0.72);\n}\n.chat-lightbox[hidden] { display: none; }\n.chat-lightbox img { max-width: 100%; max-height: 100%; border-radius: 8px; }\n\n.chat-assistant-panel {\n  position: fixed; inset: 0; z-index: 10; display: flex; align-items: center;\n  justify-content: center; padding: 24px; cursor: default;\n  background: rgba(0, 0, 0, 0.72);\n}\n.chat-assistant-card {\n  width: min(480px, 92%); max-height: 86%; overflow-y: auto; box-sizing: border-box;\n  display: flex; flex-direction: column; gap: 12px; padding: 16px;\n  border-radius: 14px; background: var(--dp-color-surface); color: var(--dp-color-on-surface);\n}\n.chat-assistant-card-head {\n  display: flex; align-items: center; justify-content: space-between;\n  font-size: var(--dp-font-md); font-weight: 600;\n}\n.chat-assistant-card-close {\n  width: 28px; height: 28px; border: 0; border-radius: 8px; cursor: pointer;\n  background: transparent; color: inherit; font: inherit; padding: 0;\n}\n.chat-assistant-card-close:hover { background: var(--dp-color-surface-container-high); }\n.chat-assistant-rows { display: flex; flex-direction: column; gap: 4px; }\n.chat-assistant-manage-row {\n  display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px;\n}\n.chat-assistant-manage-row:hover { background: var(--dp-color-surface-container-low); }\n.chat-assistant-avatar.is-lg { width: 32px; height: 32px; font-size: 14px; }\n.chat-assistant-avatar.is-xl { width: 64px; height: 64px; font-size: 24px; }\n.chat-assistant-edit {\n  flex: none; border: 0; background: transparent; color: inherit; font: inherit;\n  font-size: var(--dp-font-sm); cursor: pointer; padding: 4px 6px; border-radius: 6px;\n}\n.chat-assistant-edit:hover { background: var(--dp-color-surface-container-high); }\n.chat-side-item-del.is-visible { opacity: 1; }\n.chat-assistant-form { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }\n.chat-assistant-upload {\n  border: 1px solid var(--dp-color-outline-variant); border-radius: 8px;\n  background: transparent; color: inherit; font: inherit; font-size: var(--dp-font-sm);\n  padding: 5px 10px; cursor: pointer;\n}\n.chat-assistant-upload:hover { background: var(--dp-color-surface-container-high); }\n.chat-prompt {\n  width: 100%; box-sizing: border-box; resize: vertical; min-height: 80px;\n  border: 1px solid var(--dp-color-outline-variant); border-radius: 8px;\n  background: transparent; color: inherit; font: inherit; font-size: var(--dp-font-sm);\n  line-height: 1.6; padding: 8px; outline: none;\n}\n.chat-assistant-form-actions { display: flex; align-items: center; gap: 8px; width: 100%; }\n.chat-btn.is-wide { width: auto; padding: 0 18px; border-radius: 10px; }\n.chat-input {\n  flex: 1; min-width: 0; min-height: 32px; max-height: 120px; resize: none;\n  border: 0; background: transparent; color: inherit; font: inherit;\n  font-size: var(--dp-font-md); line-height: 1.6; padding: 6px 4px; outline: none;\n}\n.chat-input::placeholder { color: var(--dp-color-on-surface-variant); }\n.chat-btn {\n  flex: none; width: 36px; height: 36px; border: 0; border-radius: 50%; cursor: pointer;\n  font: inherit; font-size: var(--dp-font-md); font-weight: 600;\n  background: var(--dp-color-primary); color: var(--dp-color-on-primary);\n}\n.chat-btn:disabled {\n  background: var(--dp-color-surface-container-highest);\n  color: var(--dp-color-on-surface-variant); cursor: default;\n}\n.chat-btn.is-stop { background: var(--dp-color-on-surface); color: var(--dp-color-surface); }\n\n.chat-foot {\n  display: flex; justify-content: space-between; align-items: center; gap: 12px;\n  padding: 8px 0 10px; font-size: var(--dp-font-xs); color: var(--dp-color-on-surface-variant);\n}\n.chat-clear {\n  border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; padding: 0;\n}\n.chat-clear:hover, .chat-clear.is-armed { color: var(--dp-color-error); }\n.chat-count { margin-left: auto; }\n.chat-notice { color: var(--dp-color-error); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n\n@media (max-width: 759px) {\n  .chat-side {\n    position: absolute; top: 0; bottom: 0; left: 0; z-index: 3;\n    background: var(--dp-color-surface);\n  }\n  .chat-main { padding-top: 40px; }\n}\n", jc = { mount(e, t) {
+}, Ac = "chat", jc = "\n.chat-host { height: 100%; }\n.chat-entry {\n  display: flex; flex-direction: column; align-items: center; justify-content: center;\n  gap: 6px; height: 100%; box-sizing: border-box; cursor: pointer;\n  color: var(--dp-color-on-surface); font-family: inherit; text-align: center;\n}\n.chat-entry:hover .chat-entry-title { color: var(--dp-color-primary); }\n.chat-entry-icon { font-size: 26px; line-height: 1; }\n.chat-entry-title { margin: 0; font-size: var(--dp-font-md); font-weight: 600; }\n.chat-entry-hint { margin: 0; font-size: var(--dp-font-xs); color: var(--dp-color-on-surface-variant); }\n.chat-entry-note { margin: 0; font-size: var(--dp-font-xs); color: var(--dp-color-error); }\n\n.chat-shell {\n  position: relative; display: flex; height: 100%; box-sizing: border-box;\n  color: var(--dp-color-on-surface); font-family: inherit;\n}\n.chat-side {\n  width: 220px; flex: none; display: none; flex-direction: column; gap: 8px;\n  padding: 10px 8px; box-sizing: border-box; overflow: hidden;\n  border-right: 1px solid var(--dp-color-outline-variant);\n}\n/* 开合两个宽段统一由 sideOpen 驱动（is-open），窄段只是初始值不同 */\n.chat-side.is-open { display: flex; }\n.chat-side-head { display: flex; flex-direction: column; gap: 6px; }\n.chat-side-head-row { display: flex; }\n.chat-assistant-row { display: flex; align-items: center; gap: 4px; position: relative; }\n.chat-assistant-btn {\n  flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px;\n  border: 1px solid var(--dp-color-outline-variant); border-radius: 10px;\n  background: transparent; color: inherit; font: inherit; font-size: var(--dp-font-sm);\n  padding: 6px 8px; text-align: left; cursor: pointer;\n}\n.chat-assistant-btn:hover { background: var(--dp-color-surface-container-high); }\n.chat-assistant-avatar {\n  width: 20px; height: 20px; flex: none; border-radius: 50%; overflow: hidden;\n  display: flex; align-items: center; justify-content: center;\n  background: var(--dp-color-surface-container-highest); font-size: 11px;\n}\n.chat-assistant-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }\n.chat-assistant-name {\n  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;\n}\n.chat-side-close {\n  flex: none; width: 28px; height: 28px; border: 0; border-radius: 8px; cursor: pointer;\n  background: transparent; color: inherit; font: inherit; padding: 0;\n}\n.chat-side-close:hover { background: var(--dp-color-surface-container-high); }\n.chat-assistant-menu {\n  position: absolute; top: 100%; left: 0; right: 0; z-index: 4;\n  display: flex; flex-direction: column; gap: 2px; padding: 6px;\n  border-radius: 10px; background: var(--dp-color-surface-container-high);\n  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25); max-height: 240px; overflow-y: auto;\n}\n.chat-assistant-item {\n  display: flex; align-items: center; gap: 8px; padding: 6px 8px;\n  border-radius: 8px; cursor: pointer; font-size: var(--dp-font-sm);\n}\n.chat-assistant-item:hover { background: var(--dp-color-surface-container-low); }\n.chat-assistant-item.is-active { background: var(--dp-color-surface-container-lowest); }\n.chat-assistant-count { margin-left: auto; color: var(--dp-color-on-surface-variant); font-size: var(--dp-font-xs); }\n.chat-assistant-new {\n  border: 0; background: transparent; color: inherit; font: inherit;\n  font-size: var(--dp-font-sm); padding: 6px 8px; border-radius: 8px;\n  text-align: left; cursor: pointer;\n}\n.chat-assistant-new:hover { background: var(--dp-color-surface-container-low); }\n.chat-new {\n  flex: 1; border: 1px solid var(--dp-color-outline-variant); border-radius: 10px;\n  background: transparent; color: inherit; font: inherit; font-size: var(--dp-font-sm);\n  padding: 8px 10px; text-align: left; cursor: pointer;\n}\n.chat-new:hover { background: var(--dp-color-surface-container-high); }\n.chat-new:disabled { opacity: 0.5; cursor: default; }\n.chat-side-list {\n  flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px;\n}\n.chat-side-item {\n  display: flex; align-items: center; gap: 4px; padding: 7px 8px;\n  border-radius: 8px; cursor: pointer;\n}\n.chat-side-item:hover { background: var(--dp-color-surface-container-low); }\n.chat-side-item.is-active { background: var(--dp-color-surface-container-high); }\n.chat-side-item-title {\n  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;\n  font-size: var(--dp-font-sm);\n}\n.chat-side-item-del {\n  flex: none; border: 0; background: transparent; color: inherit; font: inherit;\n  padding: 0 2px; cursor: pointer; opacity: 0; white-space: nowrap;\n}\n.chat-side-item:hover .chat-side-item-del,\n.chat-side-item-del.is-armed { opacity: 1; }\n.chat-side-item-del.is-armed { color: var(--dp-color-error); }\n.chat-rename {\n  width: 100%; min-width: 0; box-sizing: border-box; font: inherit; font-size: var(--dp-font-sm);\n  padding: 2px 4px; border-radius: 6px; outline: none; color: inherit;\n  border: 1px solid var(--dp-color-primary); background: transparent;\n}\n\n.chat-main {\n  flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 0 24px;\n  box-sizing: border-box;\n}\n.chat-drawer {\n  display: block; position: absolute; top: 8px; left: 8px; z-index: 2;\n  width: 32px; height: 32px; border: 0; border-radius: 8px; cursor: pointer;\n  background: var(--dp-color-surface-container-high); color: inherit; font: inherit;\n}\n.chat-log {\n  flex: 1; min-height: 0; overflow-y: auto; width: 100%; max-width: 640px; margin: 0 auto;\n  display: flex; flex-direction: column; gap: 14px; padding: 18px 0 8px; box-sizing: border-box;\n}\n.chat-empty {\n  margin: auto; font-size: var(--dp-font-md); color: var(--dp-color-on-surface-variant);\n}\n.chat-row { display: flex; }\n.chat-row.is-user { justify-content: flex-end; }\n.chat-bubble {\n  max-width: 82%; padding: 10px 14px; border-radius: 16px; white-space: pre-wrap;\n  word-break: break-word; font-size: var(--dp-font-md); line-height: 1.7;\n  background: var(--dp-color-surface-container-high);\n}\n.chat-row.is-user .chat-bubble { background: var(--dp-color-primary); color: var(--dp-color-on-primary); }\n.chat-row.is-assistant .chat-bubble {\n  max-width: 100%; padding: 2px 0; background: transparent; color: inherit;\n}\n.chat-bubble.is-error {\n  background: transparent; border: 1px solid var(--dp-color-error); color: var(--dp-color-error);\n}\n.chat-bubble.is-streaming::after { content: '▍'; animation: chat-blink 1s steps(1) infinite; }\n@keyframes chat-blink { 50% { opacity: 0; } }\n\n.chat-hint, .chat-compose, .chat-foot {\n  width: 100%; max-width: 640px; margin: 0 auto; box-sizing: border-box;\n}\n.chat-hint { font-size: var(--dp-font-xs); color: var(--dp-color-on-surface-variant); padding-bottom: 6px; }\n.chat-compose {\n  display: flex; flex-direction: column; gap: 6px; padding: 8px;\n  border-radius: 18px; background: var(--dp-color-surface-container-high);\n}\n.chat-compose-row { display: flex; align-items: flex-end; gap: 8px; }\n.chat-plus {\n  flex: none; width: 36px; height: 36px; border-radius: 50%; cursor: pointer;\n  border: 1px solid var(--dp-color-outline-variant); background: transparent;\n  color: var(--dp-color-on-surface-variant); font: inherit; font-size: 18px; line-height: 1;\n}\n.chat-plus:disabled { opacity: 0.45; cursor: default; }\n.chat-attach-strip { display: flex; gap: 8px; flex-wrap: wrap; padding: 2px 2px 0; }\n.chat-attach {\n  position: relative; width: 64px; height: 64px; border-radius: 10px; overflow: hidden;\n  background: var(--dp-color-surface-container-highest);\n}\n.chat-attach img { width: 100%; height: 100%; object-fit: cover; display: block; }\n.chat-attach-del {\n  position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; padding: 0;\n  border: 0; border-radius: 50%; cursor: pointer; font: inherit; font-size: 11px; line-height: 1;\n  background: var(--dp-color-on-surface); color: var(--dp-color-surface);\n}\n.chat-thumbs { display: flex; gap: 8px; flex-wrap: wrap; }\n.chat-thumb {\n  width: 104px; height: 104px; padding: 0; border: 0; border-radius: 10px; overflow: hidden;\n  cursor: zoom-in; background: var(--dp-color-surface-container-highest);\n}\n.chat-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }\n.chat-text { white-space: pre-wrap; }\n.chat-lightbox {\n  position: fixed; inset: 0; z-index: 10; display: flex; align-items: center;\n  justify-content: center; padding: 24px; cursor: zoom-out;\n  background: rgba(0, 0, 0, 0.72);\n}\n.chat-lightbox[hidden] { display: none; }\n.chat-lightbox img { max-width: 100%; max-height: 100%; border-radius: 8px; }\n\n.chat-assistant-panel {\n  position: fixed; inset: 0; z-index: 10; display: flex; align-items: center;\n  justify-content: center; padding: 24px; cursor: default;\n  background: rgba(0, 0, 0, 0.72);\n}\n.chat-assistant-card {\n  width: min(480px, 92%); max-height: 86%; overflow-y: auto; box-sizing: border-box;\n  display: flex; flex-direction: column; gap: 12px; padding: 16px;\n  border-radius: 14px; background: var(--dp-color-surface); color: var(--dp-color-on-surface);\n}\n.chat-assistant-card-head {\n  display: flex; align-items: center; justify-content: space-between;\n  font-size: var(--dp-font-md); font-weight: 600;\n}\n.chat-assistant-card-close {\n  width: 28px; height: 28px; border: 0; border-radius: 8px; cursor: pointer;\n  background: transparent; color: inherit; font: inherit; padding: 0;\n}\n.chat-assistant-card-close:hover { background: var(--dp-color-surface-container-high); }\n.chat-assistant-rows { display: flex; flex-direction: column; gap: 4px; }\n.chat-assistant-manage-row {\n  display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px;\n}\n.chat-assistant-manage-row:hover { background: var(--dp-color-surface-container-low); }\n.chat-assistant-avatar.is-lg { width: 32px; height: 32px; font-size: 14px; }\n.chat-assistant-avatar.is-xl { width: 64px; height: 64px; font-size: 24px; }\n.chat-assistant-edit {\n  flex: none; border: 0; background: transparent; color: inherit; font: inherit;\n  font-size: var(--dp-font-sm); cursor: pointer; padding: 4px 6px; border-radius: 6px;\n}\n.chat-assistant-edit:hover { background: var(--dp-color-surface-container-high); }\n.chat-side-item-del.is-visible { opacity: 1; }\n.chat-assistant-form { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }\n.chat-assistant-upload {\n  border: 1px solid var(--dp-color-outline-variant); border-radius: 8px;\n  background: transparent; color: inherit; font: inherit; font-size: var(--dp-font-sm);\n  padding: 5px 10px; cursor: pointer;\n}\n.chat-assistant-upload:hover { background: var(--dp-color-surface-container-high); }\n.chat-prompt {\n  width: 100%; box-sizing: border-box; resize: vertical; min-height: 80px;\n  border: 1px solid var(--dp-color-outline-variant); border-radius: 8px;\n  background: transparent; color: inherit; font: inherit; font-size: var(--dp-font-sm);\n  line-height: 1.6; padding: 8px; outline: none;\n}\n.chat-assistant-form-actions { display: flex; align-items: center; gap: 8px; width: 100%; }\n.chat-assistant-form-error {\n  color: var(--dp-color-error); font-size: var(--dp-font-xs);\n  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;\n}\n.chat-btn.is-wide { width: auto; padding: 0 18px; border-radius: 10px; }\n.chat-input {\n  flex: 1; min-width: 0; min-height: 32px; max-height: 120px; resize: none;\n  border: 0; background: transparent; color: inherit; font: inherit;\n  font-size: var(--dp-font-md); line-height: 1.6; padding: 6px 4px; outline: none;\n}\n.chat-input::placeholder { color: var(--dp-color-on-surface-variant); }\n.chat-btn {\n  flex: none; width: 36px; height: 36px; border: 0; border-radius: 50%; cursor: pointer;\n  font: inherit; font-size: var(--dp-font-md); font-weight: 600;\n  background: var(--dp-color-primary); color: var(--dp-color-on-primary);\n}\n.chat-btn:disabled {\n  background: var(--dp-color-surface-container-highest);\n  color: var(--dp-color-on-surface-variant); cursor: default;\n}\n.chat-btn.is-stop { background: var(--dp-color-on-surface); color: var(--dp-color-surface); }\n\n.chat-foot {\n  display: flex; justify-content: space-between; align-items: center; gap: 12px;\n  padding: 8px 0 10px; font-size: var(--dp-font-xs); color: var(--dp-color-on-surface-variant);\n}\n.chat-clear {\n  border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; padding: 0;\n}\n.chat-clear:hover, .chat-clear.is-armed { color: var(--dp-color-error); }\n.chat-count { margin-left: auto; }\n.chat-notice { color: var(--dp-color-error); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n\n@media (max-width: 759px) {\n  .chat-side {\n    position: absolute; top: 0; bottom: 0; left: 0; z-index: 3;\n    background: var(--dp-color-surface);\n  }\n  .chat-main { padding-top: 40px; }\n}\n", Mc = { mount(e, t) {
 	let n = document.createElement("style");
-	n.textContent = Ac;
+	n.textContent = jc;
 	let r = document.createElement("div");
 	r.className = "chat-host", e.append(n, r);
-	let i = So(Oc, { ctx: t });
+	let i = So(kc, { ctx: t });
 	return i.mount(r), () => {
 		i.unmount(), n.remove(), r.remove();
 	};
 } };
-function Mc(e) {
-	e.registerCard(kc, jc), e.log.info("聊天已激活");
+function Nc(e) {
+	e.registerCard(Ac, Mc), e.log.info("聊天已激活");
 }
-export { Mc as activate };
+export { Nc as activate };

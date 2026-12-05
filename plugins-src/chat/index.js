@@ -225,6 +225,10 @@ const STYLE = `
   line-height: 1.6; padding: 8px; outline: none;
 }
 .chat-assistant-form-actions { display: flex; align-items: center; gap: 8px; width: 100%; }
+.chat-assistant-form-error {
+  color: var(--dp-color-error); font-size: var(--dp-font-xs);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
 .chat-btn.is-wide { width: auto; padding: 0 18px; border-radius: 10px; }
 .chat-input {
   flex: 1; min-width: 0; min-height: 32px; max-height: 120px; resize: none;
