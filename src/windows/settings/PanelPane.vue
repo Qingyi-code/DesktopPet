@@ -1,58 +1,55 @@
 <template>
   <div class="pane">
-    <div class="row">
-      <span class="row-label">卡片透明度</span>
-      <input
-        class="dp-number"
-        type="number"
-        min="0.3"
-        max="1"
-        step="0.1"
-        :value="settings.panel.cardOpacity"
-        @change="onOpacity"
-      />
-      <span class="hint">0.3 – 1</span>
-    </div>
-
-    <div class="row">
-      <span class="row-label">列数</span>
-      <input
-        class="dp-number"
-        type="number"
-        min="4"
-        max="12"
-        step="1"
-        :value="settings.panel.cols"
-        @change="onCols"
-      />
-      <span class="hint">4 – 12</span>
-    </div>
-
-    <div class="row">
-      <span class="row-label">卡片标题</span>
-      <label class="choice">
+    <DpSection title="外观">
+      <DpRow label="卡片透明度">
         <input
-          type="checkbox"
-          :checked="settings.panel.showCardTitle"
-          @change="update({ panel: { showCardTitle: !settings.panel.showCardTitle } })"
+          class="dp-number"
+          type="number"
+          min="0.3"
+          max="1"
+          step="0.1"
+          :value="settings.panel.cardOpacity"
+          @change="onOpacity"
         />
-        显示标题栏
-      </label>
-    </div>
-
-    <div class="row">
-      <span class="row-label">布局</span>
+        <template #hint>0.3 – 1</template>
+      </DpRow>
+      <DpRow label="列数">
+        <input
+          class="dp-number"
+          type="number"
+          min="4"
+          max="12"
+          step="1"
+          :value="settings.panel.cols"
+          @change="onCols"
+        />
+        <template #hint>4 – 12</template>
+      </DpRow>
+      <DpRow label="卡片标题">
+        <label class="dp-choice">
+          <input
+            type="checkbox"
+            class="dp-check"
+            :checked="settings.panel.showCardTitle"
+            @change="update({ panel: { showCardTitle: !settings.panel.showCardTitle } })"
+          />
+          显示标题栏
+        </label>
+      </DpRow>
+    </DpSection>
+    <DpSection title="布局">
       <button type="button" class="dp-btn danger" @click="resetLayout">重置布局</button>
-      <span class="hint">卡片位置会全部清空，实例数据保留</span>
-    </div>
-
-    <p v-if="message" class="message">{{ message }}</p>
+      <span class="dp-hint">卡片位置会全部清空，实例数据保留</span>
+    </DpSection>
+    <p v-if="message" class="dp-message ok">{{ message }}</p>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref } from 'vue'
 import { emit } from '@tauri-apps/api/event'
+import DpSection from '../../components/ui/DpSection.vue'
+import DpRow from '../../components/ui/DpRow.vue'
 import { normalizeCols } from '../../lib/grid'
 import { saveLayout } from '../../services/layout'
 import type { Settings, SettingsPatch } from '../../services/settings'
@@ -94,29 +91,6 @@ async function resetLayout(): Promise<void> {
 .pane {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  font-size: 12px;
-}
-.row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.row-label {
-  flex: 0 0 76px;
-  opacity: 0.7;
-}
-.choice {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  cursor: pointer;
-}
-.hint {
-  font-size: 11px;
-  opacity: 0.55;
-}.message {
-  color: var(--dp-color-success, #2e6b45);
+  gap: 16px;
 }
 </style>
