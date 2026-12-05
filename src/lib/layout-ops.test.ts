@@ -3,6 +3,8 @@ import {
   applyUndo,
   beginRemove,
   findFirstFit,
+  needsReflow,
+  reflowItems,
   removeItem,
   insertItem,
   maxBottom,
@@ -154,5 +156,91 @@ describe('seedItems', () => {
 
   it('空卡片目录产出空布局', () => {
     expect(seedItems([])).toEqual([])
+  })
+
+  it('按给定列数播种：4 列时第 3 张 2 宽卡换行', () => {
+    const wide = [spec('a', 2, 2), spec('b', 2, 2), spec('c', 2, 2)]
+    expect(seedItems(wide, 4).map((i) => [i.i, i.x, i.y])).toEqual([
+      ['inst_seed_0', 0, 0],
+      ['inst_seed_1', 2, 0],
+      ['inst_seed_2', 0, 2],
+    ])
+  })
+})
+
+const spec = (key: string, w: number, h: number): CardSpec => ({
+  key,
+  cardId: key,
+  title: key,
+  pluginId: 'p',
+  pluginName: 'P',
+  defaultSizeId: 's',
+  sizes: [{ id: 's', w, h }],
+})
+
+describe('needsReflow', () => {
+  const cards = [spec('a', 2, 2)]
+
+  it('刚好贴右边不算越界', () => {
+    expect(needsReflow([{ i: 'a', cardKey: 'a', sizeId: 's', x: 6, y: 0 }], cards, 8)).toBe(false)
+  })
+
+  it('x + w 超过列数即要重排', () => {
+    expect(needsReflow([{ i: 'a', cardKey: 'a', sizeId: 's', x: 7, y: 0 }], cards, 8)).toBe(true)
+    expect(needsReflow([{ i: 'a', cardKey: 'a', sizeId: 's', x: 11, y: 0 }], cards, 8)).toBe(true)
+  })
+
+  it('插件已删除的 1×1 卡也要查越界', () => {
+    expect(needsReflow([{ i: 'g', cardKey: 'gone', sizeId: 's', x: 8, y: 0 }], cards, 8)).toBe(true)
+  })
+})
+
+describe('reflowItems', () => {
+  it('按阅读顺序重装成新列数', () => {
+    const cards = [spec('a', 2, 2), spec('b', 2, 2), spec('c', 1, 1)]
+    const items = [
+      { i: 'a', cardKey: 'a', sizeId: 's', x: 6, y: 0 },
+      { i: 'b', cardKey: 'b', sizeId: 's', x: 8, y: 2 },
+      { i: 'c', cardKey: 'c', sizeId: 's', x: 0, y: 5 },
+    ]
+    expect(reflowItems(items, cards, 4)).toEqual([
+      { i: 'a', cardKey: 'a', sizeId: 's', x: 0, y: 0 },
+      { i: 'b', cardKey: 'b', sizeId: 's', x: 2, y: 0 },
+      { i: 'c', cardKey: 'c', sizeId: 's', x: 0, y: 2 },
+    ])
+  })
+
+  it('4 列下 3 宽卡仍合法且互不重叠', () => {
+    const cards = [spec('a', 3, 3), spec('b', 3, 3), spec('c', 2, 2)]
+    const items = [
+      { i: 'a', cardKey: 'a', sizeId: 's', x: 5, y: 0 },
+      { i: 'b', cardKey: 'b', sizeId: 's', x: 5, y: 3 },
+      { i: 'c', cardKey: 'c', sizeId: 's', x: 0, y: 9 },
+    ]
+    const next = reflowItems(items, cards, 4)
+
+    expect(next).toHaveLength(3)
+    expect(next.map((i) => i.i)).toEqual(['a', 'b', 'c'])
+    expect(next.every((i) => i.x >= 0 && i.y >= 0)).toBe(true)
+
+    const rects = next.map((i) => {
+      const had = cards.find((c) => c.key === i.cardKey)!
+      return { x: i.x, y: i.y, w: Math.min(had.sizes[0].w, 4), h: had.sizes[0].h }
+    })
+    for (const rect of rects) expect(rect.x + rect.w).toBeLessThanOrEqual(4)
+    for (let a = 0; a < rects.length; a++) {
+      for (let b = a + 1; b < rects.length; b++) {
+        const p = rects[a]
+        const q = rects[b]
+        expect(p.x < q.x + q.w && q.x < p.x + p.w && p.y < q.y + q.h && q.y < p.y + p.h).toBe(false)
+      }
+    }
+  })
+
+  it('不修改入参', () => {
+    const cards = [spec('a', 2, 2)]
+    const items = [{ i: 'a', cardKey: 'a', sizeId: 's', x: 6, y: 0 }]
+    reflowItems(items, cards, 4)
+    expect(items[0]).toEqual({ i: 'a', cardKey: 'a', sizeId: 's', x: 6, y: 0 })
   })
 })

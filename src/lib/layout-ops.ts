@@ -76,11 +76,15 @@ export function maxBottom(items: StoredItem[], cards: CardSpec[]): number {
 }
 
 /** 首启播种：每个卡片按默认档放一张。id 固定，纯函数里不能用 randomUUID。 */
-export function seedItems(cards: CardSpec[]): StoredItem[] {
+export function seedItems(cards: CardSpec[], cols = DEFAULT_GRID_COLS): StoredItem[] {
   const items: StoredItem[] = []
   cards.forEach((card, index) => {
     const size = resolveSize(card, card.defaultSizeId)
-    const pos = findFirstFit(toGridRects(items, cards), { w: size.w, h: size.h })
+    const pos = findFirstFit(
+      toGridRects(items, cards),
+      { w: Math.min(size.w, cols), h: size.h },
+      cols
+    )
     items.push({
       i: `inst_seed_${index}`,
       cardKey: card.key,
@@ -89,4 +93,33 @@ export function seedItems(cards: CardSpec[]): StoredItem[] {
     })
   })
   return items
+}
+
+/** 任一卡片在当前列数下越界（含插件已删除、按 1×1 算的卡片）就要重排 */
+export function needsReflow(items: StoredItem[], cards: CardSpec[], cols: number): boolean {
+  return items.some((item) => {
+    const card = cards.find((c) => c.key === item.cardKey)
+    const w = card ? Math.min(resolveSize(card, item.sizeId).w, cols) : 1
+    return item.x < 0 || item.x + w > cols
+  })
+}
+
+/**
+ * 列数变小后旧坐标失效。按 (y, x) 阅读顺序重装：位置会变，但数量守恒、
+ * 不重叠、可测。返回新数组，不改入参。
+ */
+export function reflowItems(items: StoredItem[], cards: CardSpec[], cols: number): StoredItem[] {
+  const ordered = [...items].sort((a, b) => a.y - b.y || a.x - b.x)
+  const placed: StoredItem[] = []
+  for (const item of ordered) {
+    const card = cards.find((c) => c.key === item.cardKey)
+    const size = card ? resolveSize(card, item.sizeId) : { id: item.sizeId, w: 1, h: 1 }
+    const pos = findFirstFit(
+      toGridRects(placed, cards),
+      { w: Math.min(size.w, cols), h: size.h },
+      cols
+    )
+    placed.push({ ...item, ...pos })
+  }
+  return placed
 }
