@@ -2829,61 +2829,73 @@ function fo(e) {
 	return g(e) ? document.querySelector(e) : e;
 }
 // notes.js
-var po = "写点什么";
-function mo(e, t) {
+var po = "写点什么", mo = "随手记";
+function ho(e, t) {
 	return typeof e == "string" && e !== "" && t === "";
 }
+function go(e) {
+	let t = typeof e == "string" ? e.trim() : "";
+	return t === "" ? mo : t;
+}
 // App.vue
-var ho = { class: "nv" }, go = ["placeholder"], _o = {
+var _o = { class: "nv" }, vo = ["placeholder"], yo = ["placeholder"], bo = {
 	key: 0,
 	class: "nv-status"
-}, vo = {
+}, xo = {
 	__name: "App",
 	props: { ctx: {
 		type: Object,
 		required: !0
 	} },
 	setup(e) {
-		let t = e, n = /* @__PURE__ */ Bt(""), r = /* @__PURE__ */ Bt(!1), i = !1, a = null, o = (e) => {
-			t.ctx.services.storage.set("text", e).then(() => {
-				r.value = !1;
-			}).catch((e) => {
-				r.value = !0, t.ctx.log.warn("保存便签失败", e);
+		let t = e, n = /* @__PURE__ */ Bt(""), r = /* @__PURE__ */ Bt(""), i = /* @__PURE__ */ Bt(!1), a = !1, o = null, s = null, c = (e, n) => {
+			t.ctx.services.storage.set(e, n).then(() => {
+				i.value = !1;
+			}).catch((n) => {
+				i.value = !0, t.ctx.log.warn(`保存${e === "title" ? "标题" : "便签"}失败`, n);
 			});
 		};
-		return On(n, () => {
-			a !== null && window.clearTimeout(a), a = window.setTimeout(() => {
-				a = null, o(n.value);
+		return On(r, () => {
+			o !== null && window.clearTimeout(o), o = window.setTimeout(() => {
+				o = null, c("text", r.value);
+			}, 400);
+		}), On(n, () => {
+			s !== null && window.clearTimeout(s), s = window.setTimeout(() => {
+				s = null, c("title", n.value.trim());
 			}, 400);
 		}), (async () => {
-			let e = await t.ctx.services.storage.get("text").catch((e) => {
-				t.ctx.log.warn("读取便签失败", e);
-			});
-			i = !0, mo(e, n.value) && (n.value = e);
+			let [e, i] = await Promise.all([t.ctx.services.storage.get("text"), t.ctx.services.storage.get("title")]).catch((e) => (t.ctx.log.warn("读取随手记失败", e), []));
+			a = !0, ho(e, r.value) && (r.value = e), n.value = go(i);
 		})(), nr(() => {
-			a !== null && (window.clearTimeout(a), a = null), i && o(n.value);
-		}), (e, t) => (Ti(), Ai("div", ho, [
-			t[1] ||= Ii("h1", { class: "nv-title" }, "随手记", -1),
-			Sn(Ii("textarea", {
+			o !== null && (window.clearTimeout(o), o = null), s !== null && (window.clearTimeout(s), s = null), a && (c("text", r.value), c("title", n.value.trim()));
+		}), (e, t) => (Ti(), Ai("div", _o, [
+			Sn(Ii("input", {
 				"onUpdate:modelValue": t[0] ||= (e) => n.value = e,
+				class: "nv-title",
+				type: "text",
+				placeholder: Ut(mo),
+				spellcheck: !1
+			}, null, 8, vo), [[ao, n.value]]),
+			Sn(Ii("textarea", {
+				"onUpdate:modelValue": t[1] ||= (e) => r.value = e,
 				class: "nv-box",
 				placeholder: Ut(po),
 				spellcheck: !1
-			}, null, 8, go), [[ao, n.value]]),
-			r.value ? (Ti(), Ai("p", _o, "未保存")) : Hi("", !0)
+			}, null, 8, yo), [[ao, r.value]]),
+			i.value ? (Ti(), Ai("p", bo, "未保存")) : Hi("", !0)
 		]));
 	}
-}, yo = "note", bo = "\n.nv-host { height: 100%; }\n.nv {\n  display: flex; flex-direction: column; height: 100%; box-sizing: border-box; gap: 2px;\n  color: var(--dp-color-on-surface); font-family: inherit;\n}\n.nv-title {\n  margin: 0; padding: 2px 0 6px;\n  font-size: var(--dp-font-md); font-weight: 600; line-height: 1.2;\n  text-align: center; color: var(--dp-color-on-surface);\n  border-bottom: 1px solid var(--dp-color-outline-variant);\n}\n.nv-box {\n  flex: 1; width: 100%; min-height: 0; resize: none; border: 0; outline: none;\n  background: transparent; color: var(--dp-color-on-surface); font: inherit;\n  font-size: var(--dp-font-sm); padding: 4px; box-sizing: border-box; line-height: 1.5;\n}\n.nv-box::placeholder { color: var(--dp-color-on-surface-variant); }\n.nv-status {\n  margin: 0; min-height: 12px; font-size: var(--dp-font-xs); text-align: right;\n  color: var(--dp-color-error);\n}\n", xo = { mount(e, t) {
+}, So = "note", Co = "\n.nv-host { height: 100%; }\n.nv {\n  --nv-rule: var(--dp-color-outline-variant); /* 实色兜底，下一行 color-mix 不被支持时生效 */\n  --nv-rule: color-mix(in srgb, var(--dp-color-outline-variant) 50%, transparent);\n  display: flex; flex-direction: column; height: 100%; box-sizing: border-box; gap: 2px;\n  color: var(--dp-color-on-surface); font-family: inherit;\n}\n.nv-title {\n  margin: 0; padding: 2px 0 6px; border: 0; outline: none; width: 100%;\n  background: transparent; font: inherit; font-weight: 600;\n  font-size: var(--dp-font-md); line-height: 1.2; text-align: center;\n  color: var(--dp-color-on-surface);\n  border-bottom: 1px solid var(--dp-color-outline-variant); box-sizing: border-box;\n}\n.nv-title::placeholder { color: var(--dp-color-on-surface-variant); font-weight: 600; }\n/* 横线贴着每行文字底部走：行高 1.5em，横线画在每个 1.5em 瓦片的末 1px；\n   attachment: local 让横线跟着内容滚动，position-y 对齐上内边距 */\n.nv-box {\n  flex: 1; width: 100%; min-height: 0; resize: none; border: 0; outline: none;\n  background-color: transparent;\n  background-image: linear-gradient(to bottom, transparent calc(1.5em - 1px), var(--nv-rule) 0);\n  background-size: 100% 1.5em;\n  background-position: 0 4px;\n  background-attachment: local;\n  color: var(--dp-color-on-surface); font: inherit;\n  font-size: var(--dp-font-sm); padding: 4px; box-sizing: border-box; line-height: 1.5;\n}\n.nv-box::placeholder { color: var(--dp-color-on-surface-variant); }\n.nv-status {\n  margin: 0; min-height: 12px; font-size: var(--dp-font-xs); text-align: right;\n  color: var(--dp-color-error);\n}\n", wo = { mount(e, t) {
 	let n = document.createElement("style");
-	n.textContent = bo;
+	n.textContent = Co;
 	let r = document.createElement("div");
 	r.className = "nv-host", e.append(n, r);
-	let i = lo(vo, { ctx: t });
+	let i = lo(xo, { ctx: t });
 	return i.mount(r), () => {
 		i.unmount(), n.remove(), r.remove();
 	};
 } };
-function So(e) {
-	e.registerCard(yo, xo), e.log.info("随手记 Vue 已激活");
+function To(e) {
+	e.registerCard(So, wo), e.log.info("随手记 Vue 已激活");
 }
-export { So as activate };
+export { To as activate };
