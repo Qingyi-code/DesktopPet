@@ -1,18 +1,6 @@
 <template>
   <div class="pane">
     <DpSection title="外观">
-      <DpRow label="卡片透明度">
-        <input
-          class="dp-number"
-          type="number"
-          min="0.3"
-          max="1"
-          step="0.1"
-          :value="settings.panel.cardOpacity"
-          @change="onOpacity"
-        />
-        <template #hint>0.3 – 1</template>
-      </DpRow>
       <DpRow label="列数">
         <input
           class="dp-number"
@@ -59,12 +47,6 @@ const message = ref('')
 
 function update(patch: SettingsPatch): void {
   emitUpdate('update', patch)
-}
-
-function onOpacity(event: Event): void {
-  const value = Number((event.target as HTMLInputElement).value)
-  const clamped = Math.min(1, Math.max(0.3, Number.isFinite(value) ? value : 1))
-  update({ panel: { cardOpacity: clamped } })
 }
 
 /** 空输入不算 0：还原成当前值，不要夹到 4 */
