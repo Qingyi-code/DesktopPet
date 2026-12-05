@@ -102,14 +102,17 @@ const emit = defineEmits<{
 }
 
 .swatch-grid {
+  /* 内层圆角 = 卡片圆角(md 14px) − 卡片内边距(6px)，走全局 token */
+  border-radius: var(--dp-shape-radius-sm, 8px);
+  overflow: hidden;
+  flex: 1;
+  width: 100%;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 2px;
+  gap: 0;
 }
 
 .swatch {
-  height: 14px;
-  border-radius: 3px;
-  border: 1px solid var(--dp-color-outline-variant, #c9d2de);
+  height: 100%;
 }
 </style>
