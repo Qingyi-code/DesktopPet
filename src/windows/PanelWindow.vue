@@ -323,6 +323,12 @@ async function refreshFromSettings(): Promise<void> {
     closeWindowsOfMissingPlugins(catalog)
     cards.value = catalog.cards
     configurePluginRuntime(catalog)
+    // 插件恢复（重新启用/装回）后尺寸才可知：之前按 1×1 占位的布局可能重叠，补一次重排
+    if (ready && needsReflow(items.value, cards.value, cols.value)) {
+      items.value = reflowItems(items.value, cards.value, cols.value)
+      syncLayout()
+      persist()
+    }
     if (catalog.warnings.length > 0) {
       console.warn('插件扫描告警\n' + catalog.warnings.join('\n'))
     }
@@ -450,7 +456,11 @@ async function addCard(payload: { cardKey: string; sizeId: string }): Promise<vo
   if (!card) return
 
   const size = resolveSize(card, payload.sizeId)
-  const pos = findFirstFit(toGridRects(items.value, cards.value), { w: size.w, h: size.h }, cols.value)
+  const pos = findFirstFit(
+    toGridRects(items.value, cards.value, cols.value),
+    { w: size.w, h: size.h },
+    cols.value
+  )
   const instanceId = `inst_${crypto.randomUUID().slice(0, 8)}`
 
   items.value = [

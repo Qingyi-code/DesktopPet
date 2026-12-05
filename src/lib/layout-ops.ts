@@ -1,8 +1,12 @@
 import { DEFAULT_GRID_COLS, resolveSize, toRenderItems } from './grid'
 import type { CardSpec, GridRect, StoredItem } from './grid'
 
-export function toGridRects(items: StoredItem[], cards: CardSpec[]): GridRect[] {
-  return toRenderItems(items, cards).map(({ x, y, w, h }) => ({ x, y, w, h }))
+export function toGridRects(
+  items: StoredItem[],
+  cards: CardSpec[],
+  cols = DEFAULT_GRID_COLS
+): GridRect[] {
+  return toRenderItems(items, cards, cols).map(({ x, y, w, h }) => ({ x, y, w, h }))
 }
 
 /**
@@ -81,7 +85,7 @@ export function seedItems(cards: CardSpec[], cols = DEFAULT_GRID_COLS): StoredIt
   cards.forEach((card, index) => {
     const size = resolveSize(card, card.defaultSizeId)
     const pos = findFirstFit(
-      toGridRects(items, cards),
+      toGridRects(items, cards, cols),
       { w: Math.min(size.w, cols), h: size.h },
       cols
     )
@@ -95,31 +99,67 @@ export function seedItems(cards: CardSpec[], cols = DEFAULT_GRID_COLS): StoredIt
   return items
 }
 
-/** 任一卡片在当前列数下越界（含插件已删除、按 1×1 算的卡片）就要重排 */
+/**
+ * 布局在当前列数下不可用就要重排：越界，或两张卡互相重叠。
+ * 查不到清单的卡片按 1×1 保守估算——判多了只是多做一次重排。
+ */
 export function needsReflow(items: StoredItem[], cards: CardSpec[], cols: number): boolean {
-  return items.some((item) => {
+  const rects = items.map((item) => {
     const card = cards.find((c) => c.key === item.cardKey)
-    const w = card ? Math.min(resolveSize(card, item.sizeId).w, cols) : 1
-    return item.x < 0 || item.x + w > cols
+    const size = card ? resolveSize(card, item.sizeId) : { w: 1, h: 1 }
+    return { x: item.x, y: item.y, w: Math.min(size.w, cols), h: size.h }
   })
+
+  const outOfBounds = rects.some((r) => r.x < 0 || r.x + r.w > cols)
+  if (outOfBounds) return true
+
+  for (let a = 0; a < rects.length; a++) {
+    for (let b = a + 1; b < rects.length; b++) {
+      const p = rects[a]
+      const q = rects[b]
+      if (p.x < q.x + q.w && q.x < p.x + p.w && p.y < q.y + q.h && q.y < p.y + p.h) {
+        return true
+      }
+    }
+  }
+  return false
 }
 
 /**
  * 列数变小后旧坐标失效。按 (y, x) 阅读顺序重装：位置会变，但数量守恒、
  * 不重叠、可测。返回新数组，不改入参。
+ *
+ * 查不到清单的卡片（插件被禁用/卸载）尺寸未知：先把它钉在原位占住格子，
+ * 已知卡片再绕开它排。按 1×1 猜它的尺寸并压缩整份布局，插件回来后必然重叠。
  */
 export function reflowItems(items: StoredItem[], cards: CardSpec[], cols: number): StoredItem[] {
   const ordered = [...items].sort((a, b) => a.y - b.y || a.x - b.x)
   const placed: StoredItem[] = []
+  const positions = new Map<string, { x: number; y: number }>()
+
+  for (const item of ordered) {
+    if (cards.some((c) => c.key === item.cardKey)) continue
+    const pos = { x: Math.max(0, Math.min(item.x, cols - 1)), y: Math.max(0, item.y) }
+    placed.push({ ...item, ...pos })
+    positions.set(item.i, pos)
+  }
+
   for (const item of ordered) {
     const card = cards.find((c) => c.key === item.cardKey)
-    const size = card ? resolveSize(card, item.sizeId) : { id: item.sizeId, w: 1, h: 1 }
+    if (!card) continue
+    const size = resolveSize(card, item.sizeId)
     const pos = findFirstFit(
-      toGridRects(placed, cards),
+      toGridRects(placed, cards, cols),
       { w: Math.min(size.w, cols), h: size.h },
       cols
     )
     placed.push({ ...item, ...pos })
+    positions.set(item.i, pos)
   }
-  return placed
+
+  // 输出保持入参数组顺序：插件看到的实例序号不因重排而变
+  return items.map((item) => {
+    const pos = positions.get(item.i)
+    return pos ? { ...item, ...pos } : { ...item }
+  })
 }

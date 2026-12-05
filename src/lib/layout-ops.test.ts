@@ -193,6 +193,20 @@ describe('needsReflow', () => {
   it('插件已删除的 1×1 卡也要查越界', () => {
     expect(needsReflow([{ i: 'g', cardKey: 'gone', sizeId: 's', x: 8, y: 0 }], cards, 8)).toBe(true)
   })
+
+  it('两张卡互相重叠也要重排', () => {
+    const pair = [spec('a', 2, 2), spec('b', 2, 2)]
+    expect(
+      needsReflow(
+        [
+          { i: 'a', cardKey: 'a', sizeId: 's', x: 0, y: 0 },
+          { i: 'b', cardKey: 'b', sizeId: 's', x: 1, y: 1 },
+        ],
+        pair,
+        8
+      )
+    ).toBe(true)
+  })
 })
 
 describe('reflowItems', () => {
@@ -242,5 +256,16 @@ describe('reflowItems', () => {
     const items = [{ i: 'a', cardKey: 'a', sizeId: 's', x: 6, y: 0 }]
     reflowItems(items, cards, 4)
     expect(items[0]).toEqual({ i: 'a', cardKey: 'a', sizeId: 's', x: 6, y: 0 })
+  })
+
+  it('查不到清单的卡片保持原位，已知卡片绕开它', () => {
+    const cards = [spec('a', 2, 2)]
+    const items = [
+      { i: 'a', cardKey: 'a', sizeId: 's', x: 5, y: 0 },
+      { i: 'orphan', cardKey: 'gone', sizeId: 's', x: 2, y: 0 },
+    ]
+    const next = reflowItems(items, cards, 4)
+    expect(next.find((i) => i.i === 'orphan')).toMatchObject({ x: 2, y: 0 })
+    expect(next.find((i) => i.i === 'a')).toMatchObject({ x: 0, y: 0 })
   })
 })
