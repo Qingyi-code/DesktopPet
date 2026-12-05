@@ -151,5 +151,6 @@ defineExpose({ clickThroughSupported })
   display: flex;
   flex-direction: column;
   gap: 24px;
+  font-size: var(--dp-font-sm, 12px);
 }
 </style>

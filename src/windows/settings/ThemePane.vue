@@ -38,21 +38,6 @@
     </DpSection>
 
     <DpSection title="配色编辑">
-      <button
-        type="button"
-        class="dp-btn primary sm save-action"
-        :disabled="!settings.general.themeDirty"
-        @click="startSave"
-      >
-        将当前配色保存到主题库
-      </button>
-
-      <form v-if="saveOpen" class="save-row" @submit.prevent="confirmSave">
-        <input v-model="saveName" class="dp-input name-input" placeholder="主题名称" />
-        <button type="submit" class="dp-btn primary">确定</button>
-        <button type="button" class="dp-btn" @click="saveOpen = false">取消</button>
-        <span v-if="saveError" class="dp-message error">{{ saveError }}</span>
-      </form>
 
       <div class="scheme-tabs">
         <button
@@ -102,6 +87,22 @@
           <button type="button" class="dp-icon-btn" title="恢复默认" @click="resetOne(token)">↩</button>
         </div>
       </div>
+
+            <button
+        type="button"
+        class="dp-btn primary sm save-action"
+        :disabled="!settings.general.themeDirty"
+        @click="startSave"
+      >
+        将当前配色保存到主题库
+      </button>
+
+      <form v-if="saveOpen" class="save-row" @submit.prevent="confirmSave">
+        <input v-model="saveName" class="dp-input name-input" placeholder="主题名称" />
+        <button type="submit" class="dp-btn primary">确定</button>
+        <button type="button" class="dp-btn" @click="saveOpen = false">取消</button>
+        <span v-if="saveError" class="dp-message error">{{ saveError }}</span>
+      </form>
     </DpSection>
 
     <ul v-if="menu" class="menu" :style="{ left: `${menu.x}px`, top: `${menu.y}px` }">
@@ -423,7 +424,7 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   gap: 24px;
-  font-size: 12px;
+  font-size: var(--dp-font-sm, 12px);
 }
 
 /* 块内容容器会把按钮拉伸到整行宽，收回到内容宽 */
@@ -518,7 +519,7 @@ onUnmounted(() => {
   padding: 5px 10px;
   min-width: 96px;
   text-align: left;
-  font-size: 12px;
+  font-size: var(--dp-font-sm, 12px);
   background: transparent;
   color: inherit;
   cursor: pointer;

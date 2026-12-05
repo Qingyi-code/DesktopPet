@@ -90,7 +90,7 @@ const { settings, update } = useSettings()
   border-radius: 8px;
   padding: 7px 10px;
   text-align: left;
-  font-size: 12px;
+  font-size: var(--dp-font-sm, 12px);
   cursor: pointer;
   background: transparent;
   color: inherit;
@@ -116,7 +116,7 @@ const { settings, update } = useSettings()
 
 .pane-placeholder {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--dp-font-sm, 12px);
   opacity: 0.6;
 }
 </style>
