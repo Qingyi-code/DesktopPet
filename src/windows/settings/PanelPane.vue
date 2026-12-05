@@ -15,6 +15,20 @@
     </div>
 
     <div class="row">
+      <span class="row-label">列数</span>
+      <input
+        class="dp-number"
+        type="number"
+        min="4"
+        max="12"
+        step="1"
+        :value="settings.panel.cols"
+        @change="onCols"
+      />
+      <span class="hint">4 – 12</span>
+    </div>
+
+    <div class="row">
       <span class="row-label">卡片标题</span>
       <label class="choice">
         <input
@@ -39,6 +53,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { emit } from '@tauri-apps/api/event'
+import { normalizeCols } from '../../lib/grid'
 import { saveLayout } from '../../services/layout'
 import type { Settings, SettingsPatch } from '../../services/settings'
 
@@ -55,6 +70,15 @@ function onOpacity(event: Event): void {
   const value = Number((event.target as HTMLInputElement).value)
   const clamped = Math.min(1, Math.max(0.3, Number.isFinite(value) ? value : 1))
   update({ panel: { cardOpacity: clamped } })
+}
+
+/** 空输入不算 0：还原成当前值，不要夹到 4 */
+function onCols(event: Event): void {
+  const input = event.target as HTMLInputElement
+  const raw = input.value.trim()
+  const next = raw === '' ? props.settings.panel.cols : normalizeCols(Number(raw))
+  input.value = String(next)
+  update({ panel: { cols: next } })
 }
 
 async function resetLayout(): Promise<void> {
