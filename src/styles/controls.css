@@ -149,6 +149,20 @@
   color: var(--dp-color-on-primary, #ffffff);
 }
 
+/*
+ * 通用 .dp-btn:hover 的权重 (0,3,0) 高于 .dp-btn.primary (0,2,0)，
+ * 会把 primary 的主色底覆盖成容器灰，必须用更高权重的专属态压回来。
+ */
+.dp-btn.primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--dp-color-primary, #0b57d0) 85%, #000000);
+  border-color: color-mix(in srgb, var(--dp-color-primary, #0b57d0) 85%, #000000);
+}
+
+.dp-btn.primary:active:not(:disabled) {
+  background: color-mix(in srgb, var(--dp-color-primary, #0b57d0) 72%, #000000);
+  border-color: color-mix(in srgb, var(--dp-color-primary, #0b57d0) 72%, #000000);
+}
+
 .dp-btn.sm {
   height: 26px;
   padding: 0 10px;
