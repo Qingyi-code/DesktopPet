@@ -1,0 +1,46 @@
+<script setup lang="ts">
+defineProps<{ title: string }>()
+</script>
+
+<template>
+  <section class="dp-section">
+    <div class="dp-section-head">
+      <h3 class="dp-section-title">{{ title }}</h3>
+      <div v-if="$slots.actions" class="dp-section-actions"><slot name="actions" /></div>
+    </div>
+    <div class="dp-section-body"><slot /></div>
+  </section>
+</template>
+
+<style scoped>
+.dp-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dp-section-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dp-section-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.dp-section-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dp-section-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+</style>
