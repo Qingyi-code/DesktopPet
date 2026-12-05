@@ -237,9 +237,18 @@ mount(el, card)            每个实例一次
 - 不要给根节点设 `background`、`border`、`box-shadow`：宿主用它们表达 hover / 拖动 / 加载态，盖上去会打架。
 - 不要画 `1px` 分隔线、不要用渐变；要分区就铺一块 `surface-container-high` 的实底。
 - 圆角只用 `--dp-shape-radius-sm` / `md` / `lg`。
+- 字号只用宿主的四档 token，**不要写死 px**：
+
+```css
+.title { font-size: var(--dp-font-md); font-weight: 600; }  /* 块标题 */
+.body  { font-size: var(--dp-font-sm); }                    /* 正文（默认） */
+.hint  { font-size: var(--dp-font-xs); opacity: 0.55; }     /* 辅助文字 */
+```
+
+  层级从大到小是 `md(13px) > sm(12px) > xs(11px)`；同一层级内要强调就用 `font-weight: 600`，**不要加大字号**——插件的标题不允许比宿主的分组标题更大。
 - canvas 场景用 `card.theme.getColor('primary')` 取实际色值，并订阅 `card.theme.onChange(cb)` 重绘。
 
-完整的 17 个 token 清单见 [`docs/plugin-api.md#theme`](plugin-api.md#theme)。
+完整的 21 个 token 清单（含字号）见 [`docs/plugin-api.md#theme`](plugin-api.md#theme)。
 
 ---
 

@@ -203,13 +203,13 @@ if (!ok) { /* 没送达 */ }
 
 | 方法 | 签名 | 语义 |
 | --- | --- | --- |
-| `getColor` | `(token: string) => string` | 读宿主 token 的实际色值。传 `'--dp-color-primary'` 或简写 `'primary'` 都行；拿不到返回空串 |
+| `getColor` | `(token: string) => string` | 读宿主 token 的实际值。颜色 token 传 `'--dp-color-primary'` 或简写 `'primary'` 都行；其余 token 必须传 `--` 开头的全名；拿不到返回空串 |
 | `scheme` | `() => 'light' \| 'dark'` | 当前生效的明暗（用户强制浅/深色时与系统无关） |
 | `onChange` | `(cb: () => void) => () => void` | 明暗或主题变化时触发，供 canvas 重绘；返回取消订阅 |
 
 `onChange` 在换主题、换明暗、以及"跟随系统"时系统切换这三个场景都会触发；同一套主题重复应用不会重复触发。回调里调 `getColor` 拿到的已经是新主题的色值。
 
-宿主当前提供的 token（`src/styles/tokens.css`，共 17 个）：
+宿主当前提供的 token（`src/styles/tokens.css`，共 21 个）：
 
 颜色（14 个）：
 
@@ -219,7 +219,18 @@ if (!ok) { /* 没送达 */ }
 
 `--dp-shape-radius-sm`、`--dp-shape-radius-md`、`--dp-shape-radius-lg`
 
-CSS 里直接 `var(--dp-color-surface)` 即可；`getColor` 的简写只对颜色 token 生效，形状 token 要传全名。
+字号（4 个）：
+
+| token | 值 | 用途 |
+| --- | --- | --- |
+| `--dp-font-md` | 13px | 块标题（配 `font-weight: 600`） |
+| `--dp-font-sm` | 12px | 正文与控件默认字号 |
+| `--dp-font-xs` | 11px | 辅助文字（hint、徽标） |
+| `--dp-font-lg` | 15px | 图标按钮字形 |
+
+CSS 里直接 `var(--dp-color-surface)` 即可；`getColor` 的简写只对颜色 token 生效，形状与字号 token 要传全名（如 `getColor('--dp-font-sm')`）。
+
+字号 token 是**静态值**：不随主题、明暗变化，也不会触发 `onChange`——字体层级是宿主的固定规范，插件照着用即可，不要自己缓存或监听。
 
 <a id="日志"></a>
 ## Logger
