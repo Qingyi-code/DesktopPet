@@ -48,7 +48,7 @@
       <div class="panel-canvas" ref="canvasEl" @contextmenu.prevent="onCanvasContextMenu">
         <GridLayout
           v-model:layout="layout"
-          :col-num="DEFAULT_GRID_COLS"
+          :col-num="cols"
           :row-height="colW"
           :margin="[GRID_MARGIN, GRID_MARGIN]"
           :responsive="false"
@@ -137,12 +137,21 @@ import {
   GRID_MARGIN,
   columnWidth,
   fromRenderItems,
+  normalizeCols,
   resolveSize,
   toRenderItems,
 } from '../lib/grid'
 import type { CardSpec, RenderItem, StoredItem } from '../lib/grid'
 import { shouldIgnoreKeyTarget } from '../lib/keyboard'
-import { applyUndo, beginRemove, findFirstFit, seedItems, toGridRects } from '../lib/layout-ops'
+import {
+  applyUndo,
+  beginRemove,
+  findFirstFit,
+  needsReflow,
+  reflowItems,
+  seedItems,
+  toGridRects,
+} from '../lib/layout-ops'
 import type { UndoState } from '../lib/layout-ops'
 import { parseRoute, toHash } from '../lib/route'
 import type { Route } from '../lib/route'
@@ -165,7 +174,8 @@ import { useGridWidth } from './panel/useGridWidth'
 
 const canvasEl = ref<HTMLElement | null>(null)
 const gridWidth = useGridWidth(canvasEl)
-const colW = computed(() => columnWidth(gridWidth.value))
+const cols = ref(DEFAULT_GRID_COLS)
+const colW = computed(() => columnWidth(gridWidth.value, cols.value))
 
 const items = ref<StoredItem[]>([])
 /** 组件窗口的几何记忆，只关乎"下次开在哪"，不代表现在开着窗口 */
@@ -257,7 +267,38 @@ function persist(): void {
 }
 
 function syncLayout(): void {
-  layout.value = toRenderItems(items.value, cards.value)
+  layout.value = toRenderItems(items.value, cards.value, cols.value)
+}
+
+let reflowing = false
+
+function clearUndo(): void {
+  if (undoTimer !== null) {
+    window.clearTimeout(undoTimer)
+    undoTimer = null
+  }
+  pendingUndo.value = null
+  undoVisible.value = false
+}
+
+/** 列数变了就按阅读顺序重装；旧坐标在新网格里没有意义，撤销快照一并作废 */
+function reflow(): void {
+  const next = reflowItems(items.value, cards.value, cols.value)
+  reflowing = true
+  items.value = next
+  layout.value = toRenderItems(next, cards.value, cols.value)
+  clearUndo()
+  persist()
+  void nextTick(() => {
+    reflowing = false
+  })
+}
+
+function setCols(value: number): void {
+  const next = normalizeCols(value)
+  if (next === cols.value) return
+  cols.value = next
+  if (ready && items.value.length > 0) reflow()
 }
 
 /** 卡片外观由面板窗口统一写到根元素，CardFrame 只负责读 CSS 变量 */
@@ -267,6 +308,7 @@ function applyPanelSettings(settings: Settings): void {
   const root = document.documentElement
   root.style.setProperty('--dp-card-opacity', String(opacity))
   root.style.setProperty('--dp-card-show-title', settings.panel.showCardTitle ? 'block' : 'none')
+  setCols(settings.panel.cols)
 }
 
 /** 设置页写盘后广播；这里同步内存布局，不靠刷新页面或切 hash */
@@ -320,17 +362,23 @@ onMounted(async () => {
     if (result.missing) {
       // 首启播种：只在 layout.json 不存在时发生。用户把卡片删光后文件还在
       // （items: []），不该被重新塞满。
-      items.value = seedItems(cards.value)
+      items.value = seedItems(cards.value, cols.value)
       persist()
     } else if (result.corrupt) {
       // 先备份再重建，否则下面这次 persist 会把用户的原始文件覆盖掉
       await invoke('backup_layout').catch(() => undefined)
-      items.value = seedItems(cards.value)
+      items.value = seedItems(cards.value, cols.value)
       persist()
       notice.value = '布局文件已损坏，原文件已备份为 layout.json.bad'
     } else {
       items.value = result.items
       windows.value = result.windows
+      // 设置丢失回落到 8 列、布局文件手改、上次重排中断都可能让 x 越界：
+      // 就地重排一次并落盘，别让卡片落在网格外面看不见
+      if (needsReflow(items.value, cards.value, cols.value)) {
+        items.value = reflowItems(items.value, cards.value, cols.value)
+        persist()
+      }
     }
   } catch (err) {
     console.error('读取布局失败', err)
@@ -360,7 +408,8 @@ function selectInstance(instanceId: string): void {
 }
 
 function onLayoutUpdated(): void {
-  if (!ready) return
+  // 重排自己写了一次 layout；随后这次回写只会把同一份坐标再写一遍盘
+  if (!ready || reflowing) return
   items.value = fromRenderItems(layout.value, items.value)
   persist()
 }
@@ -370,7 +419,7 @@ function moveInstance(instanceId: string, dx: number, dy: number): void {
   const card = item ? cardsByKey.value.get(item.cardKey) : undefined
   if (!item || !card) return
   const size = resolveSize(card, item.sizeId)
-  const x = Math.max(0, Math.min(item.x + dx, DEFAULT_GRID_COLS - size.w))
+  const x = Math.max(0, Math.min(item.x + dx, cols.value - size.w))
   const y = Math.max(0, item.y + dy)
   items.value = items.value.map((entry) => (entry.i === instanceId ? { ...entry, x, y } : entry))
   syncLayout()
@@ -422,7 +471,7 @@ async function addCard(payload: { cardKey: string; sizeId: string }): Promise<vo
   if (!card) return
 
   const size = resolveSize(card, payload.sizeId)
-  const pos = findFirstFit(toGridRects(items.value, cards.value), { w: size.w, h: size.h })
+  const pos = findFirstFit(toGridRects(items.value, cards.value), { w: size.w, h: size.h }, cols.value)
   const instanceId = `inst_${crypto.randomUUID().slice(0, 8)}`
 
   items.value = [
