@@ -767,13 +767,13 @@ function R(e) {
 	return e ? e.__v_isRef === !0 : !1;
 }
 // @__NO_SIDE_EFFECTS__
-function Kt(e) {
-	return qt(e, !1);
+function z(e) {
+	return Kt(e, !1);
 }
-function qt(e, t) {
-	return /* @__PURE__ */ R(e) ? e : new Jt(e, t);
+function Kt(e, t) {
+	return /* @__PURE__ */ R(e) ? e : new qt(e, t);
 }
-var Jt = class {
+var qt = class {
 	constructor(e, t) {
 		this.dep = new Xe(), this.__v_isRef = !0, this.__v_isShallow = !1, this._rawValue = t ? e : /* @__PURE__ */ I(e), this._value = t ? e : L(e), this.__v_isShallow = t;
 	}
@@ -785,20 +785,20 @@ var Jt = class {
 		e = n ? e : /* @__PURE__ */ I(e), D(e, t) && (this._rawValue = e, this._value = n ? e : L(e), this.dep.trigger());
 	}
 };
-function Yt(e) {
+function B(e) {
 	return /* @__PURE__ */ R(e) ? e.value : e;
 }
-var Xt = {
-	get: (e, t, n) => t === "__v_raw" ? e : Yt(Reflect.get(e, t, n)),
+var Jt = {
+	get: (e, t, n) => t === "__v_raw" ? e : B(Reflect.get(e, t, n)),
 	set: (e, t, n, r) => {
 		let i = e[t];
 		return /* @__PURE__ */ R(i) && !/* @__PURE__ */ R(n) ? (i.value = n, !0) : Reflect.set(e, t, n, r);
 	}
 };
-function Zt(e) {
-	return /* @__PURE__ */ Vt(e) ? e : new Proxy(e, Xt);
+function Yt(e) {
+	return /* @__PURE__ */ Vt(e) ? e : new Proxy(e, Jt);
 }
-var Qt = class {
+var Xt = class {
 	constructor(e, t, n) {
 		this.fn = e, this.setter = t, this._value = void 0, this.dep = new Xe(this), this.__v_isRef = !0, this.deps = void 0, this.depsTail = void 0, this.flags = 16, this.globalVersion = Je - 1, this.next = void 0, this.effect = this, this.__v_isReadonly = !t, this.isSSR = n;
 	}
@@ -814,19 +814,19 @@ var Qt = class {
 	}
 };
 // @__NO_SIDE_EFFECTS__
-function $t(e, t, n = !1) {
+function Zt(e, t, n = !1) {
 	let r, i;
-	return h(e) ? r = e : (r = e.get, i = e.set), new Qt(r, i, n);
+	return h(e) ? r = e : (r = e.get, i = e.set), new Xt(r, i, n);
 }
-var en = {}, tn = /* @__PURE__ */ new WeakMap(), nn = void 0;
-function rn(e, t = !1, n = nn) {
+var Qt = {}, $t = /* @__PURE__ */ new WeakMap(), en = void 0;
+function tn(e, t = !1, n = en) {
 	if (n) {
-		let t = tn.get(n);
-		t || tn.set(n, t = []), t.push(e);
+		let t = $t.get(n);
+		t || $t.set(n, t = []), t.push(e);
 	}
 }
-function an(e, n, i = t) {
-	let { immediate: a, deep: o, once: s, scheduler: l, augmentJob: u, call: f } = i, p = (e) => o ? e : /* @__PURE__ */ F(e) || o === !1 || o === 0 ? on(e, 1) : on(e), m, g, _, v, y = !1, b = !1;
+function nn(e, n, i = t) {
+	let { immediate: a, deep: o, once: s, scheduler: l, augmentJob: u, call: f } = i, p = (e) => o ? e : /* @__PURE__ */ F(e) || o === !1 || o === 0 ? rn(e, 1) : rn(e), m, g, _, v, y = !1, b = !1;
 	if (/* @__PURE__ */ R(e) ? (g = () => e.value, y = /* @__PURE__ */ F(e)) : /* @__PURE__ */ Vt(e) ? (g = () => p(e), y = !0) : d(e) ? (b = !0, y = e.some((e) => /* @__PURE__ */ Vt(e) || /* @__PURE__ */ F(e)), g = () => e.map((e) => {
 		if (/* @__PURE__ */ R(e)) return e.value;
 		if (/* @__PURE__ */ Vt(e)) return p(e);
@@ -840,16 +840,16 @@ function an(e, n, i = t) {
 				Ke();
 			}
 		}
-		let t = nn;
-		nn = m;
+		let t = en;
+		en = m;
 		try {
 			return f ? f(e, 3, [v]) : e(v);
 		} finally {
-			nn = t;
+			en = t;
 		}
 	} : r, n && o) {
 		let e = g, t = o === !0 ? 1e400 : o;
-		g = () => on(e(), t);
+		g = () => rn(e(), t);
 	}
 	let x = ke(), S = () => {
 		m.stop(), x && x.active && c(x.effects, m);
@@ -864,72 +864,72 @@ function an(e, n, i = t) {
 			}
 		};
 	}
-	let C = b ? Array(e.length).fill(en) : en, w = (e) => {
+	let C = b ? Array(e.length).fill(Qt) : Qt, w = (e) => {
 		if (m.flags & 1 && (m.dirty || e)) {
 			if (n) {
 				let t = m.run();
 				if (e || o || y || (b ? t.some((e, t) => D(e, C[t])) : D(t, C))) {
-					let e = nn;
+					let e = en;
 					Ge();
 					try {
-						_ && _(), nn = m;
+						_ && _(), en = m;
 						let e = [
 							t,
-							C === en ? void 0 : b && C[0] === en ? [] : C,
+							C === Qt ? void 0 : b && C[0] === Qt ? [] : C,
 							v
 						];
 						C = t, f ? f(n, 3, e) : n(...e);
 					} finally {
-						nn = e, Ke();
+						en = e, Ke();
 					}
 				}
 			} else m.run();
 		}
 	};
-	return u && u(w), m = new je(g), m.scheduler = l ? () => l(w, !1) : w, v = (e) => rn(e, !1, m), _ = m.onStop = () => {
-		let e = tn.get(m);
+	return u && u(w), m = new je(g), m.scheduler = l ? () => l(w, !1) : w, v = (e) => tn(e, !1, m), _ = m.onStop = () => {
+		let e = $t.get(m);
 		if (e) {
 			if (f) f(e, 4);
 			else for (let t of e) t();
-			tn.delete(m);
+			$t.delete(m);
 		}
 	}, n ? a ? w(!0) : C = m.run() : l ? l(w.bind(null, !0), !0) : m.run(), S.pause = m.pause.bind(m), S.resume = m.resume.bind(m), S.stop = S, S;
 }
-function on(e, t = 1e400, n) {
+function rn(e, t = 1e400, n) {
 	if (t <= 0 || !v(e) || e.__v_skip || (n ||= /* @__PURE__ */ new Map(), (n.get(e) || 0) >= t)) return e;
-	if (n.set(e, t), t--, /* @__PURE__ */ R(e)) on(e.value, t, n);
-	else if (d(e)) for (let r = 0; r < e.length; r++) on(e[r], t, n);
+	if (n.set(e, t), t--, /* @__PURE__ */ R(e)) rn(e.value, t, n);
+	else if (d(e)) for (let r = 0; r < e.length; r++) rn(e[r], t, n);
 	else if (p(e) || f(e)) e.forEach((e) => {
-		on(e, t, n);
+		rn(e, t, n);
 	});
 	else if (C(e)) {
-		for (let r in e) on(e[r], t, n);
-		for (let r of Object.getOwnPropertySymbols(e)) Object.prototype.propertyIsEnumerable.call(e, r) && on(e[r], t, n);
+		for (let r in e) rn(e[r], t, n);
+		for (let r of Object.getOwnPropertySymbols(e)) Object.prototype.propertyIsEnumerable.call(e, r) && rn(e[r], t, n);
 	}
 	return e;
 }
 // node_modules/.pnpm/@vue+runtime-core@3.5.46/node_modules/@vue/runtime-core/dist/runtime-core.esm-bundler.js
-function sn(e, t, n, r) {
+function an(e, t, n, r) {
 	try {
 		return r ? e(...r) : e();
 	} catch (e) {
-		cn(e, t, n);
+		on(e, t, n);
 	}
 }
-function z(e, t, n, r) {
+function V(e, t, n, r) {
 	if (h(e)) {
-		let i = sn(e, t, n, r);
+		let i = an(e, t, n, r);
 		return i && y(i) && i.catch((e) => {
-			cn(e, t, n, void 0, !0);
+			on(e, t, n, void 0, !0);
 		}), i;
 	}
 	if (d(e)) {
 		let i = [];
-		for (let a = 0; a < e.length; a++) i.push(z(e[a], t, n, r));
+		for (let a = 0; a < e.length; a++) i.push(V(e[a], t, n, r));
 		return i;
 	}
 }
-function cn(e, n, r, i = !0, a = !1) {
+function on(e, n, r, i = !0, a = !1) {
 	let o = n ? n.vnode : null, { errorHandler: s, throwUnhandledErrorInProduction: c } = n && n.appContext.config || t;
 	if (n) {
 		let t = n.parent, i = n.proxy, o = `https://vuejs.org/error-reference/#runtime-${r}`;
@@ -941,7 +941,7 @@ function cn(e, n, r, i = !0, a = !1) {
 			t = t.parent;
 		}
 		if (s) {
-			Ge(), sn(s, null, 10, [
+			Ge(), an(s, null, 10, [
 				e,
 				i,
 				o
@@ -949,60 +949,60 @@ function cn(e, n, r, i = !0, a = !1) {
 			return;
 		}
 	}
-	ln(e, r, o, i, c);
+	sn(e, r, o, i, c);
 }
-function ln(e, t, n, r = !0, i = !1) {
+function sn(e, t, n, r = !0, i = !1) {
 	if (i) throw e;
 	console.error(e);
 }
-var B = [], V = -1, H = [], un = null, dn = 0, fn = /* @__PURE__ */ Promise.resolve(), pn = null;
+var H = [], cn = -1, ln = [], un = null, dn = 0, fn = /* @__PURE__ */ Promise.resolve(), pn = null;
 function mn(e) {
 	let t = pn || fn;
 	return e ? t.then(this ? e.bind(this) : e) : t;
 }
 function hn(e) {
-	let t = V + 1, n = B.length;
+	let t = cn + 1, n = H.length;
 	for (; t < n;) {
-		let r = t + n >>> 1, i = B[r], a = Cn(i);
+		let r = t + n >>> 1, i = H[r], a = Cn(i);
 		a < e || a === e && i.flags & 2 ? t = r + 1 : n = r;
 	}
 	return t;
 }
 function gn(e) {
 	if (!(e.flags & 1)) {
-		let t = Cn(e), n = B[B.length - 1];
-		!n || !(e.flags & 2) && t >= Cn(n) ? B.push(e) : B.splice(hn(t), 0, e), e.flags |= 1, _n();
+		let t = Cn(e), n = H[H.length - 1];
+		!n || !(e.flags & 2) && t >= Cn(n) ? H.push(e) : H.splice(hn(t), 0, e), e.flags |= 1, _n();
 	}
 }
 function _n() {
 	pn ||= fn.then(wn);
 }
 function vn(e) {
-	if (!d(e)) un && e.id === -1 ? un.splice(dn + 1, 0, e) : e.flags & 1 || (H.push(e), e.flags |= 1);
-	else for (let t = 0; t < e.length; t++) H.push(e[t]);
+	if (!d(e)) un && e.id === -1 ? un.splice(dn + 1, 0, e) : e.flags & 1 || (ln.push(e), e.flags |= 1);
+	else for (let t = 0; t < e.length; t++) ln.push(e[t]);
 	_n();
 }
-function yn(e, t, n, r = V + 1) {
-	for (; r < B.length; r++) {
-		let n = B[r];
+function yn(e, t, n, r = cn + 1) {
+	for (; r < H.length; r++) {
+		let n = H[r];
 		if (n && n.flags & 2) {
 			if (e && n.id !== e.uid || t !== void 0 && !(n.id >= t)) continue;
-			B.splice(r, 1), r = e ? r - 1 : V, n.flags & 4 && (n.flags &= -2), n(), n.flags & 4 || (n.flags &= -2);
+			H.splice(r, 1), r = e ? r - 1 : cn, n.flags & 4 && (n.flags &= -2), n(), n.flags & 4 || (n.flags &= -2);
 		}
 	}
 }
 function bn(e, t, n = 0) {
-	if (H.length) {
-		let e = H, r = 0;
+	if (ln.length) {
+		let e = ln, r = 0;
 		if (t) {
 			e = [];
-			for (let i = 0; i < H.length; i++) {
-				let a = H[i];
-				(a.i === void 0 ? t.has(a) : !a.i || a.i.uid < n) ? H[r++] = a : e.push(a);
+			for (let i = 0; i < ln.length; i++) {
+				let a = ln[i];
+				(a.i === void 0 ? t.has(a) : !a.i || a.i.uid < n) ? ln[r++] = a : e.push(a);
 			}
 		}
 		let i = [...new Set(e)].sort((e, t) => Cn(e) - Cn(t));
-		if (H.length = r, un) {
+		if (ln.length = r, un) {
 			for (let e = 0; e < i.length; e++) un.push(i[e]);
 			return;
 		}
@@ -1019,7 +1019,7 @@ function Sn(e, t) {
 		e();
 		return;
 	}
-	let n = t === void 0 ? void 0 : new Set(H);
+	let n = t === void 0 ? void 0 : new Set(ln);
 	e(), xn = !0;
 	try {
 		yn(void 0, t), bn(void 0, n, t);
@@ -1030,16 +1030,16 @@ function Sn(e, t) {
 var Cn = (e) => e.id == null ? e.flags & 2 ? -1 : 1e400 : e.id;
 function wn(e) {
 	try {
-		for (V = 0; V < B.length; V++) {
-			let e = B[V];
-			e && !(e.flags & 8) && (e.flags & 4 && (e.flags &= -2), sn(e, e.i, e.i ? 15 : 14), e.flags & 4 || (e.flags &= -2));
+		for (cn = 0; cn < H.length; cn++) {
+			let e = H[cn];
+			e && !(e.flags & 8) && (e.flags & 4 && (e.flags &= -2), an(e, e.i, e.i ? 15 : 14), e.flags & 4 || (e.flags &= -2));
 		}
 	} finally {
-		for (; V < B.length; V++) {
-			let e = B[V];
+		for (; cn < H.length; cn++) {
+			let e = H[cn];
 			e && (e.flags &= -2);
 		}
-		V = -1, B.length = 0, bn(e), pn = null, (B.length || H.length) && wn(e);
+		cn = -1, H.length = 0, bn(e), pn = null, (H.length || ln.length) && wn(e);
 	}
 }
 var U = null, Tn = null;
@@ -1070,7 +1070,7 @@ function On(e, n) {
 		a && (h(a) && (a = {
 			mounted: a,
 			updated: a
-		}), a.deep && on(o), i.push({
+		}), a.deep && rn(o), i.push({
 			dir: a,
 			instance: r,
 			value: o,
@@ -1096,7 +1096,7 @@ function kn(e, t, n, r) {
 		let l = a[c];
 		o ? l.oldValue = o[c].value : r === "mounted" && l.oldValue !== void 0 && (l = s({}, l, { oldValue: void 0 }));
 		let u = l.dir[r];
-		u && (Ge(), z(u, n, 8, [
+		u && (Ge(), V(u, n, 8, [
 			e.el,
 			l,
 			i,
@@ -1134,7 +1134,7 @@ function Fn(e, n, i = t) {
 		}
 	}
 	let p = $;
-	u.call = (e, t, n) => z(e, p, t, n);
+	u.call = (e, t, n) => V(e, p, t, n);
 	let m = !1;
 	c === "post" ? u.scheduler = (e) => {
 		e.i = p, G(e, p && p.suspense);
@@ -1143,7 +1143,7 @@ function Fn(e, n, i = t) {
 	}), u.augmentJob = (e) => {
 		n && (e.flags |= 4), m && (e.flags |= 2, p && (e.id = p.uid, e.i = p));
 	};
-	let h = an(e, n, u);
+	let h = nn(e, n, u);
 	return sa && (f ? f.push(h) : d && h()), h;
 }
 function In(e, t, n) {
@@ -1233,7 +1233,7 @@ function Jn(e, n, r, a, o = !1) {
 			x(m, e.k) && (m.value = null), e.k && (_[e.k] = null);
 		}
 	}
-	if (h(p)) sn(p, f, 12, [l, _]);
+	if (h(p)) an(p, f, 12, [l, _]);
 	else {
 		let t = g(p), n = /* @__PURE__ */ R(p);
 		if (t || n) {
@@ -1292,7 +1292,7 @@ function nr(e, t, n = $, r = !1) {
 	if (n) {
 		let i = n[e] || (n[e] = []), a = t.__weh ||= (...r) => {
 			Ge();
-			let i = ia(n), a = z(t, n, e, r);
+			let i = ia(n), a = V(t, n, e, r);
 			return i(), Ke(), a;
 		};
 		return r ? i.unshift(a) : i.push(a), a;
@@ -1450,7 +1450,7 @@ function Cr(e, t, n = r) {
 	}
 }
 function wr(e, t, n) {
-	z(d(e) ? e.map((e) => e.bind(t.proxy)) : e.bind(t.proxy), t, n);
+	V(d(e) ? e.map((e) => e.bind(t.proxy)) : e.bind(t.proxy), t, n);
 }
 function Tr(e, t, n, r) {
 	let i = r.includes(".") ? Ln(n, r) : () => n[r];
@@ -1596,7 +1596,7 @@ function Lr(e, t) {
 				o.push(e);
 			},
 			unmount() {
-				c && (z(o, l._instance, 16), e(null, l._container), delete l._container.__vue_app__);
+				c && (V(o, l._instance, 16), e(null, l._container), delete l._container.__vue_app__);
 			},
 			provide(e, t) {
 				return i.provides[e] = t, l;
@@ -1620,12 +1620,12 @@ function Br(e, n, ...r) {
 	let i = e.vnode.props || t, a = r, o = n.startsWith("update:"), s = o && zr(i, n.slice(7));
 	s && (s.trim && (a = r.map((e) => g(e) ? e.trim() : e)), s.number && (a = a.map(ce)));
 	let c, l = i[c = oe(n)] || i[c = oe(T(n))];
-	!l && o && (l = i[c = oe(E(n))]), l && z(l, e, 6, a);
+	!l && o && (l = i[c = oe(E(n))]), l && V(l, e, 6, a);
 	let u = i[c + "Once"];
 	if (u) {
 		if (!e.emitted) e.emitted = {};
 		else if (e.emitted[c]) return;
-		e.emitted[c] = !0, z(u, e, 6, a);
+		e.emitted[c] = !0, V(u, e, 6, a);
 	}
 }
 var Vr = /* @__PURE__ */ new WeakMap();
@@ -1660,7 +1660,7 @@ function Wr(e) {
 			}) : e(f, null)), y = t.props ? c : Kr(c);
 		}
 	} catch (t) {
-		ji.length = 0, cn(t, e, 1), v = Q(q);
+		ji.length = 0, on(t, e, 1), v = Q(q);
 	}
 	let b = v;
 	if (y && g !== !1) {
@@ -2440,7 +2440,7 @@ function Yi(...e) {
 	return t;
 }
 function Xi(e, t, n, r = null) {
-	z(e, t, 7, [n, r]);
+	V(e, t, 7, [n, r]);
 }
 var Zi = /* @__PURE__ */ Fr(), Qi = 0;
 function $i() {
@@ -2548,7 +2548,7 @@ function la(e, t) {
 	let { setup: r } = n;
 	if (r) {
 		Ge();
-		let n = e.setupContext = r.length > 1 ? ma(e) : null, i = ia(e), a = sn(r, e, 0, [e.props, n]), o = y(a);
+		let n = e.setupContext = r.length > 1 ? ma(e) : null, i = ia(e), a = an(r, e, 0, [e.props, n]), o = y(a);
 		if (Ke(), i(), (o || e.sp) && !Xn(e) && Gn(e), o) {
 			if (a.then(aa, aa), t) return a.then((n) => {
 				ra(!0);
@@ -2558,14 +2558,14 @@ function la(e, t) {
 					ra(!1);
 				}
 			}).catch((t) => {
-				cn(t, e, 0, void 0, !0), e.ssrRender = (e, t) => t("<!---->");
+				on(t, e, 0, void 0, !0), e.ssrRender = (e, t) => t("<!---->");
 			});
 			e.asyncDep = a;
 		} else ua(e, a, t);
 	} else da(e, t);
 }
 function ua(e, t, n) {
-	h(t) ? e.type.__ssrInlineRender ? e.ssrRender = t : e.render = t : v(t) && (e.setupState = Zt(t)), da(e, n);
+	h(t) ? e.type.__ssrInlineRender ? e.ssrRender = t : e.render = t : v(t) && (e.setupState = Yt(t)), da(e, n);
 }
 function da(e, t, n) {
 	let i = e.type;
@@ -2594,7 +2594,7 @@ function ma(e) {
 	};
 }
 function ha(e) {
-	return e.exposed ? e.exposeProxy ||= new Proxy(Zt(Wt(e.exposed)), {
+	return e.exposed ? e.exposeProxy ||= new Proxy(Yt(Wt(e.exposed)), {
 		get(t, n) {
 			if (n in t) return t[n];
 			if (n in _r) return _r[n](e);
@@ -2607,7 +2607,7 @@ function ha(e) {
 function ga(e) {
 	return h(e) && "__vccOpts" in e;
 }
-var _a = (e, t) => /* @__PURE__ */ $t(e, t, sa), va = "3.5.46", ya = void 0, ba = typeof window < "u" && window.trustedTypes;
+var _a = (e, t) => /* @__PURE__ */ Zt(e, t, sa), va = "3.5.46", ya = void 0, ba = typeof window < "u" && window.trustedTypes;
 if (ba) try {
 	ya = /* @__PURE__ */ ba.createPolicy("vue", { createHTML: (e) => e });
 } catch {}
@@ -2790,9 +2790,9 @@ function to(e, t) {
 			let i = r.slice(), a = [e];
 			for (let n = 0; n < i.length && !e._stopped; n++) {
 				let e = i[n];
-				e && z(e, t, 5, a);
+				e && V(e, t, 5, a);
 			}
-		} else z(r, t, 5, [e]);
+		} else V(r, t, 5, [e]);
 	};
 	return n.value = e, n.attached = eo(), n;
 }
@@ -2815,12 +2815,48 @@ function ao(e, t) {
 	let r = T(t);
 	return Array.isArray(n) ? n.some((e) => T(e) === r) : Object.keys(n).some((e) => T(e) === r);
 }
-var oo = [
+var oo = (e) => {
+	let t = e.props["onUpdate:modelValue"] || !1;
+	return d(t) ? (e) => O(t, e) : t;
+};
+function so(e) {
+	e.target.composing = !0;
+}
+function co(e) {
+	let t = e.target;
+	t.composing && (t.composing = !1, t.dispatchEvent(new Event("input")));
+}
+var lo = /* @__PURE__ */ Symbol("_assign"), uo = /* @__PURE__ */ Symbol("_initialValue");
+function fo(e, t, n) {
+	return t && (e = e.trim()), n && (e = ce(e)), e;
+}
+var po = {
+	created(e, { modifiers: { lazy: t, trim: n, number: r } }, i) {
+		e.parentNode && (e.type === "text" ? e[uo] = e.defaultValue.replace(/[\r\n]/g, "") : e.type === "textarea" && (e[uo] = e.defaultValue.replace(/\r\n?/g, "\n"))), e[lo] = oo(i);
+		let a = r || i.props && i.props.type === "number";
+		Ga(e, t ? "change" : "input", (t) => {
+			t.target.composing || e[lo](fo(e.value, n, a));
+		}), (n || a) && Ga(e, "change", () => {
+			e.value = fo(e.value, n, a);
+		}), t || (Ga(e, "compositionstart", so), Ga(e, "compositionend", co), Ga(e, "change", co));
+	},
+	mounted(e, { value: t, modifiers: { trim: n, number: r } }) {
+		let i = t ?? "", a = e[uo];
+		delete e[uo], a !== void 0 && (e.type === "text" || e.type === "textarea") && e.value !== a ? e[lo](fo(e.value, n, r)) : e.value = i;
+	},
+	beforeUpdate(e, { value: t, oldValue: n, modifiers: { lazy: r, trim: i, number: a } }, o) {
+		if (e[lo] = oo(o), e.composing) return;
+		let s = (a || e.type === "number") && !/^0\d/.test(e.value) ? ce(e.value) : e.value, c = t ?? "";
+		if (s === c) return;
+		let l = e.getRootNode();
+		(l instanceof Document || l instanceof ShadowRoot) && l.activeElement === e && e.type !== "range" && (r && t === n || i && e.value.trim() === c) || (e.value = c);
+	}
+}, mo = [
 	"ctrl",
 	"shift",
 	"alt",
 	"meta"
-], so = {
+], ho = {
 	stop: (e) => e.stopPropagation(),
 	prevent: (e) => e.preventDefault(),
 	self: (e) => e.target !== e.currentTarget,
@@ -2831,18 +2867,18 @@ var oo = [
 	left: (e) => "button" in e && e.button !== 0,
 	middle: (e) => "button" in e && e.button !== 1,
 	right: (e) => "button" in e && e.button !== 2,
-	exact: (e, t) => oo.some((n) => e[`${n}Key`] && !t.includes(n))
-}, co = (e, t) => {
+	exact: (e, t) => mo.some((n) => e[`${n}Key`] && !t.includes(n))
+}, go = (e, t) => {
 	if (!e) return e;
 	let n = e._withMods ||= {}, r = t.join(".");
 	return n[r] || (n[r] = ((n, ...r) => {
 		for (let e = 0; e < t.length; e++) {
-			let r = so[t[e]];
+			let r = ho[t[e]];
 			if (r && r(n, t)) return;
 		}
 		return e(n, ...r);
 	}));
-}, lo = {
+}, _o = {
 	esc: "escape",
 	space: " ",
 	up: "arrow-up",
@@ -2850,43 +2886,43 @@ var oo = [
 	right: "arrow-right",
 	down: "arrow-down",
 	delete: "backspace"
-}, uo = (e, t) => {
+}, vo = (e, t) => {
 	let n = e._withKeys ||= {}, r = t.join(".");
 	return n[r] || (n[r] = ((n) => {
 		if (!("key" in n)) return;
 		let r = E(n.key);
-		if (t.some((e) => e === r || lo[e] === r)) return e(n);
+		if (t.some((e) => e === r || _o[e] === r)) return e(n);
 	}));
-}, fo = /* @__PURE__ */ s({ patchProp: ro }, Ea), po;
-function mo() {
-	return po ||= gi(fo);
+}, yo = /* @__PURE__ */ s({ patchProp: ro }, Ea), bo;
+function xo() {
+	return bo ||= gi(yo);
 }
-var ho = ((...e) => {
-	let t = mo().createApp(...e), { mount: n } = t;
+var So = ((...e) => {
+	let t = xo().createApp(...e), { mount: n } = t;
 	return t.mount = (e) => {
-		let r = _o(e);
+		let r = wo(e);
 		if (!r) return;
 		let i = t._component;
 		h(i) || i.render || i.template || (i.template = r.innerHTML), r.nodeType === 1 && (r.textContent = "");
-		let a = n(r, !1, go(r));
+		let a = n(r, !1, Co(r));
 		return r instanceof Element && (r.removeAttribute("v-cloak"), r.setAttribute("data-v-app", "")), a;
 	}, t;
 });
-function go(e) {
+function Co(e) {
 	if (e instanceof SVGElement) return "svg";
 	if (typeof MathMLElement == "function" && e instanceof MathMLElement) return "mathml";
 }
-function _o(e) {
+function wo(e) {
 	return g(e) ? document.querySelector(e) : e;
 }
-var vo = "你是一个简洁、直接的中文助手。回答尽量短，必要时才展开。", yo = ["user", "assistant"];
-function bo(e, t = 40) {
+var To = "你是一个简洁、直接的中文助手。回答尽量短，必要时才展开。", Eo = ["user", "assistant"];
+function Do(e, t = 40) {
 	let n = e.slice(-t), r = 0;
 	for (; r < n.length && n[r].role === "assistant";) r += 1;
 	return n.slice(r);
 }
-function xo(e) {
-	return Array.isArray(e) ? bo(e.filter((e) => e && typeof e == "object" && yo.includes(e.role) && typeof e.content == "string").map(({ role: e, content: t, images: n }) => {
+function Oo(e) {
+	return Array.isArray(e) ? Do(e.filter((e) => e && typeof e == "object" && Eo.includes(e.role) && typeof e.content == "string").map(({ role: e, content: t, images: n }) => {
 		let r = Array.isArray(n) ? n.filter((e) => e && typeof e.name == "string" && typeof e.mime == "string").map(({ name: e, mime: t }) => ({
 			name: e,
 			mime: t
@@ -2901,102 +2937,149 @@ function xo(e) {
 		};
 	})) : [];
 }
-function So(e, t, n = 40) {
-	return yo.includes(t.role) ? bo([...e, t], n) : e.slice();
+function ko(e, t, n = 40) {
+	return Eo.includes(t.role) ? Do([...e, t], n) : e.slice();
 }
-var Co = 16, wo = "新对话", To = "以前的对话", Eo = "图片对话", Do = "[图片]";
-function Oo(e) {
+var Ao = 16, jo = "新对话", Mo = "以前的对话", No = "图片对话", Po = "[图片]";
+function Fo(e) {
 	let t = String(e ?? "").trim().replace(/\s+/g, " ");
-	if (t === "") return wo;
+	if (t === "") return jo;
 	let n = Array.from(t);
-	return n.length > Co ? `${n.slice(0, Co).join("")}…` : t;
+	return n.length > Ao ? `${n.slice(0, Ao).join("")}…` : t;
 }
-function ko(e, t) {
-	if (e !== wo) return null;
+function Io(e, t) {
+	if (e !== jo) return null;
 	let n = typeof t.content == "string" ? t.content : "";
-	return n.trim() === "" ? Array.isArray(t.images) && t.images.length > 0 ? Eo : null : Oo(n);
+	return n.trim() === "" ? Array.isArray(t.images) && t.images.length > 0 ? No : null : Fo(n);
 }
-function Ao(e, t) {
+function Lo(e, t, n = Ko) {
 	return {
 		id: e,
-		title: wo,
+		title: jo,
 		createdAt: t,
-		updatedAt: t
+		updatedAt: t,
+		assistantId: n
 	};
 }
-function jo(e) {
-	return Array.isArray(e) ? e.filter((e) => e && typeof e == "object" && typeof e.id == "string" && e.id !== "" && typeof e.title == "string" && Number.isFinite(e.createdAt) && Number.isFinite(e.updatedAt)).map(({ id: e, title: t, createdAt: n, updatedAt: r, files: i }) => {
-		let a = Array.isArray(i) ? i.filter((e) => typeof e == "string" && e !== "") : [], o = {
+function Ro(e, t = null) {
+	return Array.isArray(e) ? e.filter((e) => e && typeof e == "object" && typeof e.id == "string" && e.id !== "" && typeof e.title == "string" && Number.isFinite(e.createdAt) && Number.isFinite(e.updatedAt)).map(({ id: e, title: n, createdAt: r, updatedAt: i, files: a, assistantId: o }) => {
+		let s = Array.isArray(a) ? a.filter((e) => typeof e == "string" && e !== "") : [], c = {
 			id: e,
-			title: t,
-			createdAt: n,
-			updatedAt: r
+			title: n,
+			createdAt: r,
+			updatedAt: i
 		};
-		return a.length > 0 && (o.files = a), o;
+		return s.length > 0 && (c.files = s), c.assistantId = typeof o == "string" && o !== "" ? o : Ko, t && !t.includes(c.assistantId) && (c.assistantId = Ko), c;
 	}).sort((e, t) => t.updatedAt - e.updatedAt).slice(0, 30) : [];
 }
-function Mo(e, t) {
+function zo(e, t) {
 	return e.find((e) => e.id === t) ?? null;
 }
-function No(e, t, n = 30) {
+function Bo(e, t, n = 30) {
 	return e.length >= n ? null : [t, ...e];
 }
-function Po(e, t, n) {
+function Vo(e, t, n) {
 	let r = String(n ?? "").trim().replace(/\s+/g, " ");
 	return e.map((e) => e.id === t && r !== "" ? {
 		...e,
 		title: r
 	} : e);
 }
-function Fo(e, t) {
+function Ho(e, t) {
 	return e.filter((e) => e.id !== t);
 }
-function Io(e, t, n) {
+function Uo(e, t, n) {
 	return e.map((e) => e.id === t ? {
 		...e,
 		files: n.slice()
 	} : e);
 }
-function Lo(e, t, n) {
-	let r = Mo(e, t);
+function Wo(e, t, n) {
+	let r = zo(e, t);
 	return r ? [{
 		...r,
 		updatedAt: n
 	}, ...e.filter((e) => e.id !== t)] : e.slice();
 }
-function Ro(e, t, n, r) {
+function Go(e, t, n, r) {
 	if (Array.isArray(e) && e.length > 0) return null;
-	let i = xo(t);
+	let i = Oo(t);
 	return i.length === 0 ? null : {
 		conversation: {
 			id: n,
-			title: To,
+			title: Mo,
 			createdAt: r,
 			updatedAt: r
 		},
 		messages: i
 	};
 }
-function zo(e) {
+var Ko = "default", qo = {
+	id: Ko,
+	name: "默认助理",
+	prompt: To,
+	avatar: null
+};
+function Jo(e) {
+	if (!e || typeof e != "object" || typeof e.id != "string" || e.id === "" || typeof e.name != "string" || e.name.trim() === "" || typeof e.prompt != "string") return null;
+	let t = {
+		id: e.id,
+		name: e.name,
+		prompt: e.prompt
+	};
+	return typeof e.avatar == "string" && e.avatar !== "" && (t.avatar = e.avatar), t;
+}
+function Yo(e) {
+	let t = null, n = [];
+	if (Array.isArray(e)) {
+		let r = /* @__PURE__ */ new Set();
+		for (let i of e) {
+			let e = Jo(i);
+			e && !r.has(e.id) && (r.add(e.id), e.id === "default" ? t = e : n.push(e));
+		}
+	}
+	return [t ? {
+		...qo,
+		...t
+	} : { ...qo }, ...n].slice(0, 20);
+}
+function Xo(e, t) {
+	return e.find((e) => e.id === t) ?? null;
+}
+function Zo(e, t, n = 20) {
+	return e.length >= n ? null : [...e, t];
+}
+function Qo(e, t, n) {
+	let r = typeof n?.name == "string" && n.name.trim() !== "" ? n.name : null, i = typeof n?.prompt == "string" && n.prompt.trim() !== "" ? n.prompt : null, a = n && (typeof n.avatar == "string" || n.avatar === null) ? n.avatar : void 0;
+	return e.map((e) => {
+		if (e.id !== t) return e;
+		let n = { ...e };
+		return r !== null && (n.name = r), i !== null && (n.prompt = i), a !== void 0 && (n.avatar = a), n;
+	});
+}
+function $o(e, t) {
+	return t === "default" ? e : e.filter((e) => e.id !== t);
+}
+function es(e) {
 	let t = e instanceof Error ? e.message : String(e ?? "");
 	return t.includes("QUOTA_EXCEEDED") ? t.includes("262144") ? "这个会话太长了，删掉些旧消息再试" : "存储空间满了，删掉一些旧会话再试" : "保存失败，稍后再试";
 }
-function Bo(e, t, n = 0) {
+function ts(e, t, n = 0) {
 	return t ? !1 : n > 0 || typeof e == "string" && e.trim() !== "";
 }
-var Vo = [
+var ns = [
 	"image/png",
 	"image/jpeg",
 	"image/webp",
 	"image/gif"
 ];
-function Ho(e, t) {
-	return !e || !Vo.includes(e.type) ? "type" : Number(e.size) > 0xa00000 ? "size" : t >= 4 ? "count" : null;
+function rs(e, t) {
+	return !e || !ns.includes(e.type) ? "type" : Number(e.size) > 0xa00000 ? "size" : t >= 4 ? "count" : null;
 }
-function Uo(e) {
+function is(e) {
 	return e === "type" ? "只支持 PNG / JPEG / WebP / GIF" : e === "size" ? "这张图超过 10MB" : e === "count" ? "最多 4 张" : "这张图加不进来";
 }
-function Wo(e, t) {
+function as(e, t) {
 	let n = Object.values(t || {}).filter((e) => typeof e == "string" && e !== ""), r = String(e ?? "");
 	if (n.length === 0) return r;
 	let i = n.map((e) => ({
@@ -3008,10 +3091,10 @@ function Wo(e, t) {
 		text: r
 	}), i;
 }
-function Go(e, t, n) {
+function os(e, t, n) {
 	let r = Array.isArray(e.images) && e.images.length > 0, i = (r ? e.images.slice(0, n) : []).map((e) => t[e.name]).filter((e) => typeof e == "string" && e !== "");
 	if (i.length === 0) {
-		let t = r && e.content === "" ? Do : e.content;
+		let t = r && e.content === "" ? Po : e.content;
 		return {
 			role: e.role,
 			content: t
@@ -3019,37 +3102,37 @@ function Go(e, t, n) {
 	}
 	return {
 		role: e.role,
-		content: Wo(e.content, i)
+		content: as(e.content, i)
 	};
 }
-function Ko(e, t, n = {}) {
-	let r = [...e, t], i = 3, a = 8, o = Array(r.length);
-	for (let e = r.length - 1; e >= 0; --e) {
-		let t = r[e], s = e === r.length - 1, c = Array.isArray(t.images) ? t.images.length : 0;
-		if (c === 0 || !s && (i <= 0 || a <= 0)) {
-			o[e] = {
+function ss(e, t, n = {}, r = To) {
+	let i = [...e, t], a = 3, o = 8, s = Array(i.length);
+	for (let e = i.length - 1; e >= 0; --e) {
+		let t = i[e], r = e === i.length - 1, c = Array.isArray(t.images) ? t.images.length : 0;
+		if (c === 0 || !r && (a <= 0 || o <= 0)) {
+			s[e] = {
 				role: t.role,
 				content: t.content
 			};
 			continue;
 		}
-		let l = Go(t, n, s ? c : Math.min(c, a));
-		o[e] = l;
+		let l = os(t, n, r ? c : Math.min(c, o));
+		s[e] = l;
 		let u = Array.isArray(l.content) ? l.content.filter((e) => e.type === "image_url").length : 0;
-		u !== 0 && (a -= u, --i);
+		u !== 0 && (o -= u, --a);
 	}
 	return [{
 		role: "system",
-		content: vo
-	}, ...o];
+		content: r
+	}, ...s];
 }
-function qo(e) {
+function cs(e) {
 	return (e || []).flatMap((e) => Array.isArray(e.images) ? e.images.map((e) => e.name) : []);
 }
-function Jo(e) {
-	return qo(e).length;
+function ls(e) {
+	return cs(e).length;
 }
-var Yo = {
+var us = {
 	config: "请先在 设置 → 模型 里配置接口地址与 Key",
 	auth: "Key 不对或没有权限，去 设置 → 模型 检查",
 	"rate-limit": "请求太频繁，稍后再试",
@@ -3057,20 +3140,20 @@ var Yo = {
 	server: "模型服务出错",
 	aborted: "已停止"
 };
-function Xo(e, t) {
-	return e === "server" && typeof t == "string" && t !== "" ? `模型服务出错：${t}` : Yo[e] ?? "出错了，稍后再试";
+function ds(e, t) {
+	return e === "server" && typeof t == "string" && t !== "" ? `模型服务出错：${t}` : us[e] ?? "出错了，稍后再试";
 }
-function Zo(e) {
+function fs(e) {
 	return e === "too-many-windows" ? "窗口开太多了，关掉几个再试" : e === "not-supported" ? "这张卡不支持独立窗口" : "打开窗口失败";
 }
 // plugins-src/chat/images.js
-function Qo(e) {
+function ps(e) {
 	return new Promise((t, n) => {
 		let r = new FileReader();
 		r.onload = () => t(typeof r.result == "string" ? r.result : ""), r.onerror = () => n(r.error || /* @__PURE__ */ Error("读取图片失败")), r.readAsDataURL(e);
 	});
 }
-async function $o(e, t) {
+async function ms(e, t) {
 	try {
 		let t = await createImageBitmap(e), n = Math.min(1, 1280 / Math.max(t.width, t.height)), r = Math.max(1, Math.round(t.width * n)), i = Math.max(1, Math.round(t.height * n)), a = document.createElement("canvas");
 		a.width = r, a.height = i;
@@ -3082,8 +3165,8 @@ async function $o(e, t) {
 	}
 }
 // plugins-src/chat/useChat.js
-var es = "__current__", ts = Symbol("read-failed"), ns = "会话太多了，删掉一些再新建";
-function rs(e) {
+var hs = "__current__", gs = Symbol("read-failed"), _s = "会话太多了，删掉一些再新建";
+function vs(e) {
 	let t = !1, n = !1, r = null, i = /* @__PURE__ */ new Map(), a = /* @__PURE__ */ Lt({
 		index: [],
 		currentId: null,
@@ -3100,35 +3183,39 @@ function rs(e) {
 		armedId: "",
 		renamingId: "",
 		lightboxSrc: "",
-		entryNote: ""
+		entryNote: "",
+		assistants: [],
+		currentAssistantId: Ko,
+		assistantPanelOpen: !1,
+		assistantMenuOpen: !1
 	}), o = () => crypto.randomUUID();
 	function s() {
 		return a.busy || a.loading || a.readFailed;
 	}
 	function c(t = a.index, n = !0) {
 		e.services.storage.set("conversations", t).catch((t) => {
-			n && (a.notice = zo(t)), e.log.warn("保存会话列表失败", t);
+			n && (a.notice = es(t)), e.log.warn("保存会话列表失败", t);
 		});
 	}
 	function l() {
 		if (!a.currentId) return;
-		let t = a.currentId, n = qo(a.history), r = Mo(a.index, t);
+		let t = a.currentId, n = cs(a.history), r = zo(a.index, t);
 		(r && Array.isArray(r.files) ? r.files : []).filter((e) => !n.includes(e)).forEach((t) => {
 			e.services.files.remove(t).catch((t) => e.log.warn("删除旧图失败", t));
-		}), a.index = Io(Lo(a.index, t, Date.now()), t, n), e.services.storage.set(`conv:${t}`, a.history).catch((t) => {
-			a.notice = zo(t), e.log.warn("保存聊天记录失败", t);
+		}), a.index = Uo(Wo(a.index, t, Date.now()), t, n), e.services.storage.set(`conv:${t}`, a.history).catch((t) => {
+			a.notice = es(t), e.log.warn("保存聊天记录失败", t);
 		}), c();
 	}
 	async function u(n) {
 		let r = [];
-		if (qo(n).forEach((e) => {
+		if (cs(n).forEach((e) => {
 			!i.has(e) && !r.includes(e) && r.push(e);
 		}), r.length === 0) return;
 		let o = !1;
 		for (let n of r) try {
 			let r = await fetch(e.services.files.url(n));
 			if (!r.ok) throw Error(`HTTP ${r.status}`);
-			let a = await Qo(await r.blob());
+			let a = await ps(await r.blob());
 			if (t) return;
 			a !== "" && i.set(n, a);
 		} catch (t) {
@@ -3140,96 +3227,170 @@ function rs(e) {
 		if (!a.currentId) return;
 		let n = a.currentId;
 		a.loading = !0, a.readFailed = !1;
-		let r = await e.services.storage.get(`conv:${n}`).catch((t) => (e.log.warn("读取聊天记录失败", t), ts));
-		t || n !== a.currentId || (r === ts ? (a.loading = !1, a.readFailed = !0, a.history = [], a.tail = null, a.hint = "这段对话读不出来，重新点一下左边的会话再试") : (a.history = xo(r), a.loading = !1, u(a.history)));
+		let r = await e.services.storage.get(`conv:${n}`).catch((t) => (e.log.warn("读取聊天记录失败", t), gs));
+		t || n !== a.currentId || (r === gs ? (a.loading = !1, a.readFailed = !0, a.history = [], a.tail = null, a.hint = "这段对话读不出来，重新点一下左边的会话再试") : (a.history = Oo(r), a.loading = !1, u(a.history)));
 	}
 	async function f() {
-		let n = await e.services.storage.get("conversations").catch((t) => {
+		let n = await e.services.storage.get("assistants").catch((t) => {
+			e.log.warn("读取助理列表失败", t);
+		});
+		if (t) return;
+		a.assistants = Yo(n);
+		let r = await e.services.storage.get("conversations").catch((t) => {
 			e.log.warn("读取会话列表失败", t);
 		});
 		if (t) return;
-		let r = jo(n);
-		if (r.length === 0) {
+		let i = Ro(r, a.assistants.map((e) => e.id));
+		if (i.length === 0) {
 			let n = await e.services.storage.get("history").catch(() => void 0);
 			if (t) return;
-			let i = Ro(r, n, o(), Date.now());
-			if (i) {
-				r = [i.conversation];
+			let r = Go(i, n, o(), Date.now());
+			if (r) {
+				i = [{
+					...r.conversation,
+					assistantId: Ko
+				}];
 				try {
-					await e.services.storage.set(`conv:${i.conversation.id}`, i.messages), await e.services.storage.set("conversations", r), await e.services.storage.remove("history");
+					await e.services.storage.set(`conv:${r.conversation.id}`, r.messages), await e.services.storage.set("conversations", i), await e.services.storage.remove("history");
 				} catch (t) {
-					a.notice = zo(t), e.log.warn("迁移旧对话失败", t);
+					a.notice = es(t), e.log.warn("迁移旧对话失败", t);
 				}
 			}
 		}
-		if (r.length === 0) {
-			let t = Ao(o(), Date.now());
-			r = [t], c(r, !1), e.services.storage.set(`conv:${t.id}`, []).catch((e) => {
-				a.notice = zo(e);
+		if (i.length === 0) {
+			let t = Lo(o(), Date.now(), a.currentAssistantId);
+			i = [t], c(i, !1), e.services.storage.set(`conv:${t.id}`, []).catch((e) => {
+				a.notice = es(e);
 			});
 		}
-		t || (a.index = r, a.currentId = (Mo(a.index, a.currentId) || a.index[0]).id, await d());
+		t || (a.index = i, a.currentId = (zo(a.index, a.currentId) || a.index[0]).id, a.currentAssistantId = zo(a.index, a.currentId)?.assistantId ?? "default", await d());
 	}
 	function p() {
+		return Xo(a.assistants, a.currentAssistantId) ?? { ...qo };
+	}
+	function m(e) {
+		if (a.assistantMenuOpen = !1, a.busy || a.loading || !Xo(a.assistants, e) || e === a.currentAssistantId) return;
+		a.currentAssistantId = e, a.readFailed = !1, a.tail = null;
+		let t = a.index.find((t) => t.assistantId === e);
+		if (t) {
+			if (t.id === a.currentId) return;
+			a.currentId = t.id, a.history = [], a.notice = "", d();
+		} else w();
+	}
+	function h() {
+		a.assistantMenuOpen = !a.assistantMenuOpen;
+	}
+	function g() {
+		a.assistantMenuOpen = !1;
+	}
+	function _() {
+		a.assistantPanelOpen = !0;
+	}
+	function v() {
+		a.assistantPanelOpen = !1;
+	}
+	function y() {
+		e.services.storage.set("assistants", JSON.parse(JSON.stringify(a.assistants))).catch((t) => {
+			a.notice = es(t), e.log.warn("保存助理列表失败", t);
+		});
+	}
+	async function b(t, n) {
+		let r = typeof t?.name == "string" ? t.name.trim() : "";
+		if (r === "") return !1;
+		let i = typeof t?.prompt == "string" ? t.prompt : "", s = Xo(a.assistants, t?.id);
+		if (!s) {
+			let e = {
+				id: o(),
+				name: r,
+				prompt: i,
+				avatar: null
+			}, t = Zo(a.assistants, e);
+			if (!t) return a.notice = "助理太多了，删掉一些再新建", !1;
+			a.assistants = t, s = e;
+		}
+		if (n) try {
+			let t = await ms(n, e.log), r = await e.services.files.save(t, { ext: "jpg" }), i = typeof s.avatar == "string" ? s.avatar : null;
+			a.assistants = Qo(a.assistants, s.id, { avatar: r.name }), i && i !== r.name && e.services.files.remove(i).catch((t) => e.log.warn("删除旧头像失败", t));
+		} catch (t) {
+			e.log.warn("保存头像失败", t);
+		}
+		return a.assistants = Qo(a.assistants, s.id, {
+			name: r,
+			prompt: i
+		}), y(), a.assistantPanelOpen = !1, !0;
+	}
+	function x(t) {
+		if (t === "default") return;
+		let n = Xo(a.assistants, t);
+		n && (a.index.filter((e) => e.assistantId === t).forEach((t) => {
+			let n = new Set(Array.isArray(t.files) ? t.files : []);
+			t.id === a.currentId && cs(a.history).forEach((e) => n.add(e)), n.forEach((t) => {
+				e.services.files.remove(t).catch((t) => e.log.warn("删除图片失败", t));
+			}), e.services.storage.remove(`conv:${t.id}`).catch((t) => {
+				e.log.warn("删除会话失败", t);
+			});
+		}), typeof n.avatar == "string" && e.services.files.remove(n.avatar).catch((t) => e.log.warn("删除头像失败", t)), a.assistants = $o(a.assistants, t), a.index = a.index.filter((e) => e.assistantId !== t), a.armedId = "", c(), y(), a.currentAssistantId === t && m(Ko));
+	}
+	function S() {
 		a.entryNote = "", e.requestExpand({ title: "聊天" }).then((e) => {
-			e.ok || (a.entryNote = Zo(e.reason));
+			e.ok || (a.entryNote = fs(e.reason));
 		}).catch((t) => {
 			a.entryNote = "打开窗口失败", e.log.warn("打开聊天窗口失败", t);
 		});
 	}
-	function m(e) {
+	function C(e) {
 		a.busy || a.loading || e === a.currentId && !a.readFailed ? a.sideOpen = !1 : (a.currentId = e, a.history = [], a.readFailed = !1, a.tail = null, a.notice = "", a.sideOpen = !1, d());
 	}
-	function h() {
+	function w() {
 		if (a.busy || a.loading) return;
-		let t = Ao(o(), Date.now()), n = No(a.index, t);
+		let t = Lo(o(), Date.now(), a.currentAssistantId), n = Bo(a.index, t);
 		n ? (a.index = n, a.currentId = t.id, a.history = [], a.readFailed = !1, a.tail = null, c(), e.services.storage.set(`conv:${t.id}`, []).catch((e) => {
-			a.notice = zo(e);
-		}), a.notice = "", a.sideOpen = !1) : a.notice = ns;
+			a.notice = es(e);
+		}), a.notice = "", a.sideOpen = !1) : a.notice = _s;
 	}
-	function g(t) {
+	function ee(t) {
 		if (!a.currentId || s()) return;
-		let n = Mo(a.index, t), r = new Set(n && Array.isArray(n.files) ? n.files : []);
-		if (t === a.currentId && qo(a.history).forEach((e) => r.add(e)), r.forEach((t) => {
+		let n = zo(a.index, t), r = new Set(n && Array.isArray(n.files) ? n.files : []);
+		if (t === a.currentId && cs(a.history).forEach((e) => r.add(e)), r.forEach((t) => {
 			e.services.files.remove(t).catch((t) => e.log.warn("删除图片失败", t));
-		}), a.index = Fo(a.index, t), c(), e.services.storage.remove(`conv:${t}`).catch((t) => {
+		}), a.index = Ho(a.index, t), c(), e.services.storage.remove(`conv:${t}`).catch((t) => {
 			e.log.warn("删除会话失败", t);
 		}), a.currentId === t) {
 			let t = a.index[0];
 			if (t) a.currentId = t.id;
 			else {
-				let t = Ao(o(), Date.now());
-				a.index = No(a.index, t) ?? [t], a.currentId = t.id, e.services.storage.set(`conv:${a.currentId}`, []).catch(() => void 0), c();
+				let t = Lo(o(), Date.now(), a.currentAssistantId);
+				a.index = Bo(a.index, t) ?? [t], a.currentId = t.id, e.services.storage.set(`conv:${a.currentId}`, []).catch(() => void 0), c();
 			}
 			a.history = [], a.tail = null, d();
 		}
 		a.notice = "";
 	}
-	function _(e) {
+	function te(e) {
 		s() || (a.renamingId = e);
 	}
-	function v(e, t) {
-		a.index = Po(a.index, e, t), c(), a.renamingId = "";
+	function ne(e, t) {
+		a.index = Vo(a.index, e, t), c(), a.renamingId = "";
 	}
-	function y() {
+	function re() {
 		a.renamingId = "";
 	}
-	function b() {
+	function T() {
 		r &&= (clearTimeout(r), null), a.armedId = "";
 	}
-	function x(e) {
-		s() || (a.armedId === e ? (b(), g(e === "__current__" ? a.currentId : e)) : (b(), a.armedId = e, r = setTimeout(() => b(), 3e3)));
+	function ie(e) {
+		s() || (a.armedId === e ? (T(), ee(e === "__current__" ? a.currentId : e)) : (T(), a.armedId = e, r = setTimeout(() => T(), 3e3)));
 	}
-	function S(t) {
+	function E(t) {
 		a.attachments = a.attachments.filter((e) => e.name !== t), i.delete(t), e.services.files.remove(t).catch((t) => e.log.warn("删除未发送的图片失败", t));
 	}
-	async function C(n) {
+	async function ae(n) {
 		for (let r of Array.from(n || [])) {
 			if (t || s()) return;
-			let n = Ho(r, a.attachments.length);
-			if (n) a.hint = Uo(n);
+			let n = rs(r, a.attachments.length);
+			if (n) a.hint = is(n);
 			else try {
-				let n = await $o(r, e.log), o = await e.services.files.save(n, { ext: "jpg" }), s = await Qo(n);
+				let n = await ms(r, e.log), o = await e.services.files.save(n, { ext: "jpg" }), s = await ps(n);
 				if (t) return;
 				a.attachments.push({
 					name: o.name,
@@ -3242,9 +3403,9 @@ function rs(e) {
 			}
 		}
 	}
-	async function w() {
+	async function oe() {
 		let t = a.draft.trim();
-		if (s() || !Bo(t, a.busy, a.attachments.length)) return;
+		if (s() || !ts(t, a.busy, a.attachments.length)) return;
 		let r = a.attachments.map(({ name: e, mime: t }) => ({
 			name: e,
 			mime: t
@@ -3257,10 +3418,10 @@ function rs(e) {
 			content: t
 		};
 		a.attachments.forEach((e) => i.set(e.name, e.dataUrl));
-		let c = Ko(a.history, o, Object.fromEntries(i));
-		a.draft = "", a.attachments = [], a.tail = null, a.hint = "", a.busy = !0, n = !1, a.history = So(a.history, o);
-		let u = Mo(a.index, a.currentId), d = u ? ko(u.title, o) : null;
-		d && (a.index = Po(a.index, a.currentId, d)), l(), a.tail = {
+		let c = ss(a.history, o, Object.fromEntries(i), a.currentAssistant().prompt);
+		a.draft = "", a.attachments = [], a.tail = null, a.hint = "", a.busy = !0, n = !1, a.history = ko(a.history, o);
+		let u = zo(a.index, a.currentId), d = u ? Io(u.title, o) : null;
+		d && (a.index = Vo(a.index, a.currentId, d)), l(), a.tail = {
 			kind: "streaming",
 			text: ""
 		};
@@ -3283,67 +3444,75 @@ function rs(e) {
 		} catch (t) {
 			p = !0, a.tail = {
 				kind: "error",
-				text: Xo(t && t.code, t && t.message)
+				text: ds(t && t.code, t && t.message)
 			}, e.log.warn("聊天请求失败", t);
 		} finally {
 			a.busy = !1, n = !1, m ? a.tail = {
 				kind: "stopped",
 				text: "（已停止）"
-			} : p || (a.tail = null), !p && f !== "" && (a.history = So(a.history, {
+			} : p || (a.tail = null), !p && f !== "" && (a.history = ko(a.history, {
 				role: "assistant",
 				content: f
 			}), l());
 		}
 	}
-	function ee() {
-		a.busy ? n = !0 : w();
+	function D() {
+		a.busy ? n = !0 : oe();
 	}
-	function te(e) {
+	function O(e) {
 		a.lightboxSrc = e;
 	}
-	function ne() {
+	function se() {
 		a.lightboxSrc = "";
 	}
-	function re() {
+	function ce() {
 		a.sideOpen = !a.sideOpen;
 	}
-	function T() {
+	function le() {
 		a.sideOpen = !1;
 	}
-	function ie(t) {
+	function ue(t) {
 		return e.services.files.url(t);
 	}
-	function E() {
-		t = !0, n = !0, b(), a.attachments.forEach((t) => {
+	function de() {
+		t = !0, n = !0, T(), a.attachments.forEach((t) => {
 			e.services.files.remove(t.name).catch(() => void 0);
 		}), a.attachments = [];
 	}
 	return Object.assign(a, {
 		locked: s,
 		init: f,
-		openWindow: p,
-		switchConversation: m,
-		createConversation: h,
-		removeConversation: g,
-		beginRename: _,
-		commitRename: v,
-		cancelRename: y,
-		armDelete: x,
-		disarm: b,
-		removeAttachment: S,
-		addFiles: C,
-		send: w,
-		onSendClick: ee,
-		openLightbox: te,
-		closeLightbox: ne,
-		toggleSide: re,
-		closeSide: T,
-		fileUrl: ie,
-		dispose: E
+		openWindow: S,
+		currentAssistant: p,
+		switchAssistant: m,
+		toggleAssistantMenu: h,
+		closeAssistantMenu: g,
+		openAssistantPanel: _,
+		closeAssistantPanel: v,
+		saveAssistant: b,
+		removeAssistantById: x,
+		switchConversation: C,
+		createConversation: w,
+		removeConversation: ee,
+		beginRename: te,
+		commitRename: ne,
+		cancelRename: re,
+		armDelete: ie,
+		disarm: T,
+		removeAttachment: E,
+		addFiles: ae,
+		send: oe,
+		onSendClick: D,
+		openLightbox: O,
+		closeLightbox: se,
+		toggleSide: ce,
+		closeSide: le,
+		fileUrl: ue,
+		dispose: de
 	}), a;
 }
 // plugins-src/chat/EntryCard.vue
-var is = { class: "chat-entry-note" }, as = {
+var ys = { class: "chat-entry-note" }, bs = {
 	__name: "EntryCard",
 	props: { chat: {
 		type: Object,
@@ -3357,28 +3526,70 @@ var is = { class: "chat-entry-note" }, as = {
 			n[1] ||= Z("div", { class: "chat-entry-icon" }, "💬", -1),
 			n[2] ||= Z("p", { class: "chat-entry-title" }, "点击开始聊天", -1),
 			n[3] ||= Z("p", { class: "chat-entry-hint" }, "在独立窗口里对话", -1),
-			Z("p", is, A(e.chat.entryNote), 1)
+			Z("p", ys, A(e.chat.entryNote), 1)
 		]));
 	}
-}, os = { class: "chat-side-head" }, ss = ["disabled", "title"], cs = { class: "chat-side-list" }, ls = ["onClick"], us = [
+}, xs = { class: "chat-side-head" }, Ss = { class: "chat-assistant-row" }, Cs = { class: "chat-assistant-avatar" }, ws = ["src"], Ts = { class: "chat-assistant-name" }, Es = {
+	key: 0,
+	class: "chat-assistant-menu"
+}, Ds = ["onClick"], Os = { class: "chat-assistant-avatar" }, ks = ["src"], As = { class: "chat-assistant-name" }, js = { class: "chat-assistant-count" }, Ms = { class: "chat-side-head-row" }, Ns = ["disabled", "title"], Ps = { class: "chat-side-list" }, Fs = ["onClick"], Is = [
 	"value",
 	"onKeydown",
 	"onBlur"
-], ds = ["title", "onDblclick"], fs = ["onClick"], ps = {
+], Ls = ["title", "onDblclick"], Rs = ["onClick"], zs = {
 	__name: "SidebarPanel",
 	props: { chat: {
 		type: Object,
 		required: !0
 	} },
 	setup(e) {
-		let t = /* @__PURE__ */ Kt("");
-		return (n, r) => (Y(), X("aside", { class: k(["chat-side", { "is-open": e.chat.sideOpen }]) }, [Z("div", os, [Z("button", {
+		let t = /* @__PURE__ */ z(""), n = (e) => Array.from(String(e ?? ""))[0] ?? "?";
+		return (r, i) => (Y(), X("aside", { class: k(["chat-side", { "is-open": e.chat.sideOpen }]) }, [Z("div", xs, [Z("div", Ss, [
+			Z("button", {
+				type: "button",
+				class: "chat-assistant-btn",
+				onClick: i[0] ||= (t) => e.chat.toggleAssistantMenu()
+			}, [
+				Z("span", Cs, [e.chat.currentAssistant().avatar ? (Y(), X("img", {
+					key: 0,
+					src: e.chat.fileUrl(e.chat.currentAssistant().avatar),
+					alt: ""
+				}, null, 8, ws)) : (Y(), X(K, { key: 1 }, [Wi(A(n(e.chat.currentAssistant().name)), 1)], 64))]),
+				Z("span", Ts, A(e.chat.currentAssistant().name), 1),
+				i[7] ||= Z("span", null, "▾", -1)
+			]),
+			Z("button", {
+				type: "button",
+				class: "chat-side-close",
+				title: "收起",
+				onClick: i[1] ||= (t) => e.chat.sideOpen = !1
+			}, "×"),
+			e.chat.assistantMenuOpen ? (Y(), X("div", Es, [(Y(!0), X(K, null, hr(e.chat.assistants, (t) => (Y(), X("div", {
+				key: t.id,
+				class: k(["chat-assistant-item", { "is-active": t.id === e.chat.currentAssistantId }]),
+				onClick: (n) => e.chat.switchAssistant(t.id)
+			}, [
+				Z("span", Os, [t.avatar ? (Y(), X("img", {
+					key: 0,
+					src: e.chat.fileUrl(t.avatar),
+					alt: ""
+				}, null, 8, ks)) : (Y(), X(K, { key: 1 }, [Wi(A(n(t.name)), 1)], 64))]),
+				Z("span", As, A(t.name), 1),
+				Z("span", js, A(e.chat.index.filter((e) => e.assistantId === t.id).length) + " 条 ", 1)
+			], 10, Ds))), 128)), Z("button", {
+				type: "button",
+				class: "chat-assistant-new",
+				onClick: i[2] ||= (t) => {
+					e.chat.closeAssistantMenu(), e.chat.openAssistantPanel();
+				}
+			}, " + 新助理 ")])) : Gi("", !0)
+		]), Z("div", Ms, [Z("button", {
 			type: "button",
 			class: "chat-new",
-			disabled: e.chat.locked() || e.chat.index.length >= Yt(30),
-			title: e.chat.index.length >= Yt(30) ? "会话太多了，删掉一些再新建" : "新对话",
-			onClick: r[0] ||= (t) => e.chat.createConversation()
-		}, " + 新对话 ", 8, ss)]), Z("div", cs, [(Y(!0), X(K, null, hr(e.chat.index, (n) => (Y(), X("div", {
+			disabled: e.chat.locked() || e.chat.index.length >= B(30),
+			title: e.chat.index.length >= B(30) ? "会话太多了，删掉一些再新建" : "新对话",
+			onClick: i[3] ||= (t) => e.chat.createConversation()
+		}, " + 新对话 ", 8, Ns)])]), Z("div", Ps, [(Y(!0), X(K, null, hr(e.chat.index.filter((t) => t.assistantId === e.chat.currentAssistantId), (n) => (Y(), X("div", {
 			key: n.id,
 			class: k(["chat-side-item", { "is-active": n.id === e.chat.currentId }]),
 			onClick: (t) => e.chat.switchConversation(n.id)
@@ -3388,31 +3599,31 @@ var is = { class: "chat-entry-note" }, as = {
 			value: n.title,
 			ref_for: !0,
 			ref: (e) => e && (e.focus(), e.select()),
-			onInput: r[1] ||= (e) => t.value = e.target.value,
-			onKeydown: [uo(co((r) => e.chat.commitRename(n.id, t.value), ["prevent"]), ["enter"]), r[2] ||= uo(co((t) => e.chat.cancelRename(), ["prevent"]), ["escape"])],
+			onInput: i[4] ||= (e) => t.value = e.target.value,
+			onKeydown: [vo(go((r) => e.chat.commitRename(n.id, t.value), ["prevent"]), ["enter"]), i[5] ||= vo(go((t) => e.chat.cancelRename(), ["prevent"]), ["escape"])],
 			onBlur: (r) => e.chat.renamingId === n.id && e.chat.commitRename(n.id, t.value),
-			onClick: r[3] ||= co(() => {}, ["stop"])
-		}, null, 40, us)) : (Y(), X("span", {
+			onClick: i[6] ||= go(() => {}, ["stop"])
+		}, null, 40, Is)) : (Y(), X("span", {
 			key: 1,
 			class: "chat-side-item-title",
 			title: n.title,
-			onDblclick: co((r) => {
+			onDblclick: go((r) => {
 				t.value = n.title, e.chat.beginRename(n.id);
 			}, ["stop"])
-		}, A(n.title), 41, ds)), Z("button", {
+		}, A(n.title), 41, Ls)), Z("button", {
 			type: "button",
 			class: k(["chat-side-item-del", { "is-armed": e.chat.armedId === n.id }]),
 			title: "删除对话",
-			onClick: co((t) => e.chat.armDelete(n.id), ["stop"])
-		}, A(e.chat.armedId === n.id ? "确认删除？" : "×"), 11, fs)], 10, ls))), 128))])], 2));
+			onClick: go((t) => e.chat.armDelete(n.id), ["stop"])
+		}, A(e.chat.armedId === n.id ? "确认删除？" : "×"), 11, Rs)], 10, Fs))), 128))])], 2));
 	}
-}, ms = { class: "chat-bubble" }, hs = {
+}, Bs = { class: "chat-bubble" }, Vs = {
 	key: 0,
 	class: "chat-thumbs"
-}, gs = ["onClick"], _s = ["src"], vs = {
+}, Hs = ["onClick"], Us = ["src"], Ws = {
 	key: 1,
 	class: "chat-text"
-}, ys = {
+}, Gs = {
 	__name: "MessageBubble",
 	props: {
 		message: {
@@ -3426,7 +3637,7 @@ var is = { class: "chat-entry-note" }, as = {
 	},
 	emits: ["zoom"],
 	setup(e) {
-		return (t, n) => (Y(), X("div", { class: k(["chat-row", `is-${e.message.role}`]) }, [Z("div", ms, [e.message.images && e.message.images.length > 0 ? (Y(), X("div", hs, [(Y(!0), X(K, null, hr(e.message.images, (n) => (Y(), X("button", {
+		return (t, n) => (Y(), X("div", { class: k(["chat-row", `is-${e.message.role}`]) }, [Z("div", Bs, [e.message.images && e.message.images.length > 0 ? (Y(), X("div", Vs, [(Y(!0), X(K, null, hr(e.message.images, (n) => (Y(), X("button", {
 			key: n.name,
 			type: "button",
 			class: "chat-thumb",
@@ -3434,22 +3645,22 @@ var is = { class: "chat-entry-note" }, as = {
 		}, [Z("img", {
 			src: e.chat.fileUrl(n.name),
 			alt: ""
-		}, null, 8, _s)], 8, gs))), 128))])) : Gi("", !0), e.message.content === "" ? Gi("", !0) : (Y(), X("div", vs, A(e.message.content), 1))])], 2));
+		}, null, 8, Us)], 8, Hs))), 128))])) : Gi("", !0), e.message.content === "" ? Gi("", !0) : (Y(), X("div", Ws, A(e.message.content), 1))])], 2));
 	}
-}, bs = {
+}, Ks = {
 	key: 0,
 	class: "chat-empty"
-}, xs = {
+}, qs = {
 	key: 1,
 	class: "chat-row is-assistant"
-}, Ss = { class: "chat-text" }, Cs = {
+}, Js = { class: "chat-text" }, Ys = {
 	__name: "MessageList",
 	props: { chat: {
 		type: Object,
 		required: !0
 	} },
 	setup(e) {
-		let t = e, n = /* @__PURE__ */ Kt(null);
+		let t = e, n = /* @__PURE__ */ z(null);
 		return Pn(() => [t.chat.history.length, t.chat.tail ? t.chat.tail.text.length : 0], () => {
 			mn(() => {
 				n.value && (n.value.scrollTop = n.value.scrollHeight);
@@ -3459,8 +3670,8 @@ var is = { class: "chat-entry-note" }, as = {
 			ref: n,
 			class: "chat-log"
 		}, [
-			e.chat.history.length === 0 && !e.chat.tail ? (Y(), X("p", bs, "开始聊点什么吧")) : Gi("", !0),
-			(Y(!0), X(K, null, hr(e.chat.history, (t, n) => (Y(), Ii(ys, {
+			e.chat.history.length === 0 && !e.chat.tail ? (Y(), X("p", Ks, "开始聊点什么吧")) : Gi("", !0),
+			(Y(!0), X(K, null, hr(e.chat.history, (t, n) => (Y(), Ii(Gs, {
 				key: n,
 				message: t,
 				chat: e.chat,
@@ -3470,20 +3681,20 @@ var is = { class: "chat-entry-note" }, as = {
 				"chat",
 				"onZoom"
 			]))), 128)),
-			e.chat.tail ? (Y(), X("div", xs, [Z("div", { class: k(["chat-bubble", {
+			e.chat.tail ? (Y(), X("div", qs, [Z("div", { class: k(["chat-bubble", {
 				"is-streaming": e.chat.tail.kind === "streaming",
 				"is-error": e.chat.tail.kind === "error"
-			}]) }, [Z("div", Ss, A(e.chat.tail.text), 1)], 2)])) : Gi("", !0)
+			}]) }, [Z("div", Js, A(e.chat.tail.text), 1)], 2)])) : Gi("", !0)
 		], 512));
 	}
-}, ws = { class: "chat-compose" }, Ts = { class: "chat-attach-strip" }, Es = ["src"], Ds = ["onClick"], Os = { class: "chat-compose-row" }, ks = ["disabled"], As = ["value"], js = ["title", "disabled"], Ms = {
+}, Xs = { class: "chat-compose" }, Zs = { class: "chat-attach-strip" }, Qs = ["src"], $s = ["onClick"], ec = { class: "chat-compose-row" }, tc = ["disabled"], nc = ["value"], rc = ["title", "disabled"], ic = {
 	__name: "ComposeBox",
 	props: { chat: {
 		type: Object,
 		required: !0
 	} },
 	setup(e) {
-		let t = e, n = /* @__PURE__ */ Kt(null), r = /* @__PURE__ */ Kt(null);
+		let t = e, n = /* @__PURE__ */ z(null), r = /* @__PURE__ */ z(null);
 		Pn(() => t.chat.currentId, () => {
 			t.chat.busy || mn(() => r.value?.focus());
 		}), Pn(() => t.chat.busy, (e) => {
@@ -3495,25 +3706,25 @@ var is = { class: "chat-entry-note" }, as = {
 		}, a = (e) => {
 			e.isComposing || e.keyCode === 229 || e.key !== "Enter" || e.shiftKey || (e.preventDefault(), t.chat.busy || t.chat.send());
 		};
-		return (t, o) => (Y(), X("div", null, [On(Z("p", { class: "chat-hint" }, A(e.chat.hint), 513), [[ja, e.chat.hint !== ""]]), Z("div", ws, [On(Z("div", Ts, [(Y(!0), X(K, null, hr(e.chat.attachments, (t) => (Y(), X("div", {
+		return (t, o) => (Y(), X("div", null, [On(Z("p", { class: "chat-hint" }, A(e.chat.hint), 513), [[ja, e.chat.hint !== ""]]), Z("div", Xs, [On(Z("div", Zs, [(Y(!0), X(K, null, hr(e.chat.attachments, (t) => (Y(), X("div", {
 			key: t.name,
 			class: "chat-attach"
 		}, [Z("img", {
 			src: t.url,
 			alt: ""
-		}, null, 8, Es), Z("button", {
+		}, null, 8, Qs), Z("button", {
 			type: "button",
 			class: "chat-attach-del",
 			title: "移除",
 			onClick: (n) => e.chat.removeAttachment(t.name)
-		}, " × ", 8, Ds)]))), 128))], 512), [[ja, e.chat.attachments.length > 0]]), Z("div", Os, [
+		}, " × ", 8, $s)]))), 128))], 512), [[ja, e.chat.attachments.length > 0]]), Z("div", ec, [
 			Z("button", {
 				type: "button",
 				class: "chat-plus",
 				title: "添加图片",
-				disabled: e.chat.locked() || e.chat.attachments.length >= Yt(4),
+				disabled: e.chat.locked() || e.chat.attachments.length >= B(4),
 				onClick: o[0] ||= (e) => n.value.click()
-			}, " + ", 8, ks),
+			}, " + ", 8, tc),
 			Z("input", {
 				ref_key: "fileInput",
 				ref: n,
@@ -3532,17 +3743,17 @@ var is = { class: "chat-entry-note" }, as = {
 				value: e.chat.draft,
 				onInput: o[1] ||= (t) => e.chat.draft = t.target.value,
 				onKeydown: a
-			}, null, 40, As),
+			}, null, 40, nc),
 			Z("button", {
 				type: "button",
 				class: k(["chat-btn", { "is-stop": e.chat.busy }]),
 				title: e.chat.busy ? "停止" : "发送",
-				disabled: e.chat.busy ? !1 : e.chat.locked() || !Yt(Bo)(e.chat.draft, e.chat.busy, e.chat.attachments.length),
+				disabled: e.chat.busy ? !1 : e.chat.locked() || !B(ts)(e.chat.draft, e.chat.busy, e.chat.attachments.length),
 				onClick: o[2] ||= (t) => e.chat.onSendClick()
-			}, A(e.chat.busy ? "■" : "↑"), 11, js)
+			}, A(e.chat.busy ? "■" : "↑"), 11, rc)
 		])])]));
 	}
-}, Ns = ["src"], Ps = {
+}, ac = ["src"], oc = {
 	__name: "Lightbox",
 	props: { src: {
 		type: String,
@@ -3559,89 +3770,221 @@ var is = { class: "chat-entry-note" }, as = {
 		}, [Z("img", {
 			src: e.src,
 			alt: ""
-		}, null, 8, Ns)], 512)), [[ja, e.src !== ""]]);
+		}, null, 8, ac)], 512)), [[ja, e.src !== ""]]);
 	}
-}, Fs = { class: "chat-main" }, Is = { class: "chat-foot" }, Ls = ["disabled"], Rs = { class: "chat-notice" }, zs = { class: "chat-count" }, Bs = {
+}, sc = { class: "chat-assistant-card" }, cc = { class: "chat-assistant-card-head" }, lc = { class: "chat-assistant-rows" }, uc = { class: "chat-assistant-avatar is-lg" }, dc = ["src"], fc = { class: "chat-assistant-name" }, pc = ["onClick"], mc = ["onClick"], hc = ["disabled", "title"], gc = {
+	key: 1,
+	class: "chat-assistant-form"
+}, _c = { class: "chat-assistant-avatar is-xl" }, vc = ["src"], yc = { class: "chat-assistant-form-actions" }, bc = "这张图做不了头像", xc = {
+	__name: "AssistantPanel",
+	props: { chat: {
+		type: Object,
+		required: !0
+	} },
+	setup(e) {
+		let t = e, n = /* @__PURE__ */ z(""), r = /* @__PURE__ */ z(""), i = /* @__PURE__ */ z(""), a = /* @__PURE__ */ z(""), o = /* @__PURE__ */ z(null), s = /* @__PURE__ */ z(null), c = _a(() => n.value === "new" ? null : t.chat.assistants.find((e) => e.id === n.value) ?? null);
+		Pn(() => t.chat.assistantPanelOpen, (e) => {
+			e && l();
+		});
+		function l() {
+			n.value = "", u();
+		}
+		function u() {
+			r.value = "", i.value = "", a.value = "", o.value = null;
+		}
+		function d(e) {
+			n.value = e.id, r.value = e.name, i.value = e.prompt, u();
+		}
+		function f() {
+			n.value = "new", u();
+		}
+		function p(e) {
+			return n.value === e.id && a.value ? a.value : e.avatar ? t.chat.fileUrl(e.avatar) : "";
+		}
+		let m = _a(() => a.value ? a.value : c.value?.avatar ? t.chat.fileUrl(c.value.avatar) : ""), h = (e) => Array.from(String(e ?? ""))[0] ?? "?";
+		async function g(e) {
+			let n = e.target.files?.[0];
+			if (e.target.value = "", !n || rs(n, 0)) t.chat.hint = bc;
+			else try {
+				let e = await ms(n, null);
+				a.value = await ps(e), o.value = n;
+			} catch {
+				t.chat.hint = bc;
+			}
+		}
+		async function _() {
+			await t.chat.saveAssistant({
+				id: n.value === "new" ? void 0 : n.value,
+				name: r.value,
+				prompt: i.value
+			}, o.value) && l();
+		}
+		return (t, a) => e.chat.assistantPanelOpen ? (Y(), X("div", {
+			key: 0,
+			class: "chat-assistant-panel",
+			onClick: a[7] ||= go((t) => e.chat.closeAssistantPanel(), ["self"])
+		}, [Z("div", sc, [Z("div", cc, [a[8] ||= Z("span", null, "助理管理", -1), Z("button", {
+			type: "button",
+			class: "chat-assistant-card-close",
+			title: "关闭",
+			onClick: a[0] ||= (t) => e.chat.closeAssistantPanel()
+		}, " × ")]), n.value === "" ? (Y(), X(K, { key: 0 }, [Z("div", lc, [(Y(!0), X(K, null, hr(e.chat.assistants, (t) => (Y(), X("div", {
+			key: t.id,
+			class: "chat-assistant-manage-row"
+		}, [
+			Z("span", uc, [p(t) ? (Y(), X("img", {
+				key: 0,
+				src: p(t),
+				alt: ""
+			}, null, 8, dc)) : (Y(), X(K, { key: 1 }, [Wi(A(h(t.name)), 1)], 64))]),
+			Z("span", fc, A(t.name), 1),
+			Z("button", {
+				type: "button",
+				class: "chat-assistant-edit",
+				onClick: (e) => d(t)
+			}, "编辑", 8, pc),
+			t.id === "default" ? Gi("", !0) : (Y(), X("button", {
+				key: 0,
+				type: "button",
+				class: k(["chat-side-item-del is-visible", { "is-armed": e.chat.armedId === `assist:${t.id}` }]),
+				onClick: (n) => e.chat.armDelete(`assist:${t.id}`)
+			}, A(e.chat.armedId === `assist:${t.id}` ? "确认删除？" : "删除"), 11, mc))
+		]))), 128))]), Z("button", {
+			type: "button",
+			class: "chat-new",
+			disabled: e.chat.assistants.length >= B(20),
+			title: e.chat.assistants.length >= B(20) ? "助理太多了，删掉一些再新建" : "新助理",
+			onClick: a[1] ||= (e) => f()
+		}, " + 新助理 ", 8, hc)], 64)) : (Y(), X("div", gc, [
+			Z("div", _c, [m.value ? (Y(), X("img", {
+				key: 0,
+				src: m.value,
+				alt: ""
+			}, null, 8, vc)) : (Y(), X(K, { key: 1 }, [Wi(A(h(r.value)), 1)], 64))]),
+			Z("button", {
+				type: "button",
+				class: "chat-assistant-upload",
+				onClick: a[2] ||= (e) => s.value.click()
+			}, "上传头像"),
+			Z("input", {
+				ref_key: "fileInput",
+				ref: s,
+				type: "file",
+				accept: "image/*",
+				hidden: "",
+				onChange: g
+			}, null, 544),
+			On(Z("input", {
+				"onUpdate:modelValue": a[3] ||= (e) => r.value = e,
+				class: "chat-rename",
+				placeholder: "助理名称"
+			}, null, 512), [[po, r.value]]),
+			On(Z("textarea", {
+				"onUpdate:modelValue": a[4] ||= (e) => i.value = e,
+				class: "chat-prompt",
+				rows: "5",
+				placeholder: "系统提示词：告诉这个助理它是谁、怎么回答"
+			}, null, 512), [[po, i.value]]),
+			Z("div", yc, [Z("button", {
+				type: "button",
+				class: "chat-btn is-wide",
+				onClick: a[5] ||= (e) => _()
+			}, "保存"), Z("button", {
+				type: "button",
+				class: "chat-side-close",
+				onClick: a[6] ||= (e) => l()
+			}, "取消")])
+		]))])])) : Gi("", !0);
+	}
+}, Sc = { class: "chat-main" }, Cc = { class: "chat-foot" }, wc = ["disabled"], Tc = { class: "chat-notice" }, Ec = { class: "chat-count" }, Dc = {
 	__name: "ChatWindow",
 	props: { chat: {
 		type: Object,
 		required: !0
 	} },
 	setup(e) {
-		let t = e, n = _a(() => {
-			let e = Jo(t.chat.history);
+		let t = e, n = /* @__PURE__ */ z(null);
+		ar(() => {
+			t.chat.sideOpen = (n.value?.clientWidth ?? 0) >= 760;
+		});
+		let r = _a(() => {
+			let e = ls(t.chat.history);
 			return e > 0 ? `${t.chat.history.length} 条 · 图 ${e} 张` : `${t.chat.history.length} 条`;
-		}), r = (e) => {
+		}), i = (e) => {
 			let n = Array.from(e.clipboardData?.files || []).filter((e) => String(e.type).startsWith("image/"));
 			n.length !== 0 && (e.preventDefault(), t.chat.addFiles(n));
-		}, i = (e) => {
-			Array.from(e.dataTransfer?.types || []).includes("Files") && (e.preventDefault(), e.dataTransfer.dropEffect = "copy");
 		}, a = (e) => {
+			Array.from(e.dataTransfer?.types || []).includes("Files") && (e.preventDefault(), e.dataTransfer.dropEffect = "copy");
+		}, o = (e) => {
 			let n = Array.from(e.dataTransfer?.files || []);
 			n.length !== 0 && (e.preventDefault(), t.chat.addFiles(n));
 		};
-		return (t, o) => (Y(), X("div", {
+		return (t, s) => (Y(), X("div", {
+			ref_key: "shellEl",
+			ref: n,
 			class: "chat-shell",
-			onPaste: r,
-			onDragover: i,
-			onDrop: a
+			onPaste: i,
+			onDragover: a,
+			onDrop: o
 		}, [
-			Q(ps, { chat: e.chat }, null, 8, ["chat"]),
-			Z("main", Fs, [
-				Z("button", {
+			Q(zs, { chat: e.chat }, null, 8, ["chat"]),
+			Z("main", Sc, [
+				e.chat.sideOpen ? Gi("", !0) : (Y(), X("button", {
+					key: 0,
 					type: "button",
 					class: "chat-drawer",
 					title: "会话列表",
-					onClick: o[0] ||= (t) => e.chat.toggleSide()
-				}, "☰"),
-				Q(Cs, { chat: e.chat }, null, 8, ["chat"]),
-				Q(Ms, { chat: e.chat }, null, 8, ["chat"]),
-				Z("div", Is, [
+					onClick: s[0] ||= (t) => e.chat.toggleSide()
+				}, "☰")),
+				Q(Ys, { chat: e.chat }, null, 8, ["chat"]),
+				Q(ic, { chat: e.chat }, null, 8, ["chat"]),
+				Z("div", Cc, [
 					Z("button", {
 						type: "button",
-						class: k(["chat-clear", { "is-armed": e.chat.armedId === Yt(es) }]),
+						class: k(["chat-clear", { "is-armed": e.chat.armedId === B(hs) }]),
 						disabled: e.chat.locked(),
-						onClick: o[1] ||= (t) => e.chat.armDelete(Yt("__current__"))
-					}, A(e.chat.armedId === Yt("__current__") ? "确认删除？" : "删除对话"), 11, Ls),
-					Z("span", Rs, A(e.chat.notice), 1),
-					Z("span", zs, A(n.value), 1)
+						onClick: s[1] ||= (t) => e.chat.armDelete(B("__current__"))
+					}, A(e.chat.armedId === B("__current__") ? "确认删除？" : "删除对话"), 11, wc),
+					Z("span", Tc, A(e.chat.notice), 1),
+					Z("span", Ec, A(r.value), 1)
 				])
 			]),
-			Q(Ps, {
+			Q(oc, {
 				src: e.chat.lightboxSrc,
-				onClose: o[2] ||= (t) => e.chat.closeLightbox()
-			}, null, 8, ["src"])
-		], 32));
+				onClose: s[2] ||= (t) => e.chat.closeLightbox()
+			}, null, 8, ["src"]),
+			Q(xc, { chat: e.chat }, null, 8, ["chat"])
+		], 544));
 	}
-}, Vs = {
+}, Oc = {
 	__name: "App",
 	props: { ctx: {
 		type: Object,
 		required: !0
 	} },
 	setup(e) {
-		let t = e, n = rs(t.ctx);
+		let t = e, n = vs(t.ctx);
 		return ar(() => {
 			t.ctx.isExpanded && n.init();
-		}), cr(() => n.dispose()), (e, r) => t.ctx.isExpanded ? (Y(), Ii(Bs, {
+		}), cr(() => n.dispose()), (e, r) => t.ctx.isExpanded ? (Y(), Ii(Dc, {
 			key: 1,
-			chat: Yt(n)
-		}, null, 8, ["chat"])) : (Y(), Ii(as, {
+			chat: B(n)
+		}, null, 8, ["chat"])) : (Y(), Ii(bs, {
 			key: 0,
-			chat: Yt(n)
+			chat: B(n)
 		}, null, 8, ["chat"]));
 	}
-}, Hs = "chat", Us = "\n.chat-host { height: 100%; }\n.chat-entry {\n  display: flex; flex-direction: column; align-items: center; justify-content: center;\n  gap: 6px; height: 100%; box-sizing: border-box; cursor: pointer;\n  color: var(--dp-color-on-surface); font-family: inherit; text-align: center;\n}\n.chat-entry:hover .chat-entry-title { color: var(--dp-color-primary); }\n.chat-entry-icon { font-size: 26px; line-height: 1; }\n.chat-entry-title { margin: 0; font-size: var(--dp-font-md); font-weight: 600; }\n.chat-entry-hint { margin: 0; font-size: var(--dp-font-xs); color: var(--dp-color-on-surface-variant); }\n.chat-entry-note { margin: 0; font-size: var(--dp-font-xs); color: var(--dp-color-error); }\n\n.chat-shell {\n  position: relative; display: flex; height: 100%; box-sizing: border-box;\n  color: var(--dp-color-on-surface); font-family: inherit;\n}\n.chat-side {\n  width: 220px; flex: none; display: flex; flex-direction: column; gap: 8px;\n  padding: 10px 8px; box-sizing: border-box; overflow: hidden;\n  border-right: 1px solid var(--dp-color-outline-variant);\n}\n.chat-side-head { display: flex; }\n.chat-new {\n  flex: 1; border: 1px solid var(--dp-color-outline-variant); border-radius: 10px;\n  background: transparent; color: inherit; font: inherit; font-size: var(--dp-font-sm);\n  padding: 8px 10px; text-align: left; cursor: pointer;\n}\n.chat-new:hover { background: var(--dp-color-surface-container-high); }\n.chat-new:disabled { opacity: 0.5; cursor: default; }\n.chat-side-list {\n  flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px;\n}\n.chat-side-item {\n  display: flex; align-items: center; gap: 4px; padding: 7px 8px;\n  border-radius: 8px; cursor: pointer;\n}\n.chat-side-item:hover { background: var(--dp-color-surface-container-low); }\n.chat-side-item.is-active { background: var(--dp-color-surface-container-high); }\n.chat-side-item-title {\n  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;\n  font-size: var(--dp-font-sm);\n}\n.chat-side-item-del {\n  flex: none; border: 0; background: transparent; color: inherit; font: inherit;\n  padding: 0 2px; cursor: pointer; opacity: 0; white-space: nowrap;\n}\n.chat-side-item:hover .chat-side-item-del,\n.chat-side-item-del.is-armed { opacity: 1; }\n.chat-side-item-del.is-armed { color: var(--dp-color-error); }\n.chat-rename {\n  width: 100%; min-width: 0; box-sizing: border-box; font: inherit; font-size: var(--dp-font-sm);\n  padding: 2px 4px; border-radius: 6px; outline: none; color: inherit;\n  border: 1px solid var(--dp-color-primary); background: transparent;\n}\n\n.chat-main {\n  flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 0 24px;\n  box-sizing: border-box;\n}\n.chat-drawer {\n  display: none; position: absolute; top: 8px; left: 8px; z-index: 2;\n  width: 32px; height: 32px; border: 0; border-radius: 8px; cursor: pointer;\n  background: var(--dp-color-surface-container-high); color: inherit; font: inherit;\n}\n.chat-log {\n  flex: 1; min-height: 0; overflow-y: auto; width: 100%; max-width: 640px; margin: 0 auto;\n  display: flex; flex-direction: column; gap: 14px; padding: 18px 0 8px; box-sizing: border-box;\n}\n.chat-empty {\n  margin: auto; font-size: var(--dp-font-md); color: var(--dp-color-on-surface-variant);\n}\n.chat-row { display: flex; }\n.chat-row.is-user { justify-content: flex-end; }\n.chat-bubble {\n  max-width: 82%; padding: 10px 14px; border-radius: 16px; white-space: pre-wrap;\n  word-break: break-word; font-size: var(--dp-font-md); line-height: 1.7;\n  background: var(--dp-color-surface-container-high);\n}\n.chat-row.is-user .chat-bubble { background: var(--dp-color-primary); color: var(--dp-color-on-primary); }\n.chat-row.is-assistant .chat-bubble {\n  max-width: 100%; padding: 2px 0; background: transparent; color: inherit;\n}\n.chat-bubble.is-error {\n  background: transparent; border: 1px solid var(--dp-color-error); color: var(--dp-color-error);\n}\n.chat-bubble.is-streaming::after { content: '▍'; animation: chat-blink 1s steps(1) infinite; }\n@keyframes chat-blink { 50% { opacity: 0; } }\n\n.chat-hint, .chat-compose, .chat-foot {\n  width: 100%; max-width: 640px; margin: 0 auto; box-sizing: border-box;\n}\n.chat-hint { font-size: var(--dp-font-xs); color: var(--dp-color-on-surface-variant); padding-bottom: 6px; }\n.chat-compose {\n  display: flex; flex-direction: column; gap: 6px; padding: 8px;\n  border-radius: 18px; background: var(--dp-color-surface-container-high);\n}\n.chat-compose-row { display: flex; align-items: flex-end; gap: 8px; }\n.chat-plus {\n  flex: none; width: 36px; height: 36px; border-radius: 50%; cursor: pointer;\n  border: 1px solid var(--dp-color-outline-variant); background: transparent;\n  color: var(--dp-color-on-surface-variant); font: inherit; font-size: 18px; line-height: 1;\n}\n.chat-plus:disabled { opacity: 0.45; cursor: default; }\n.chat-attach-strip { display: flex; gap: 8px; flex-wrap: wrap; padding: 2px 2px 0; }\n.chat-attach {\n  position: relative; width: 64px; height: 64px; border-radius: 10px; overflow: hidden;\n  background: var(--dp-color-surface-container-highest);\n}\n.chat-attach img { width: 100%; height: 100%; object-fit: cover; display: block; }\n.chat-attach-del {\n  position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; padding: 0;\n  border: 0; border-radius: 50%; cursor: pointer; font: inherit; font-size: 11px; line-height: 1;\n  background: var(--dp-color-on-surface); color: var(--dp-color-surface);\n}\n.chat-thumbs { display: flex; gap: 8px; flex-wrap: wrap; }\n.chat-thumb {\n  width: 104px; height: 104px; padding: 0; border: 0; border-radius: 10px; overflow: hidden;\n  cursor: zoom-in; background: var(--dp-color-surface-container-highest);\n}\n.chat-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }\n.chat-text { white-space: pre-wrap; }\n.chat-lightbox {\n  position: fixed; inset: 0; z-index: 10; display: flex; align-items: center;\n  justify-content: center; padding: 24px; cursor: zoom-out;\n  background: rgba(0, 0, 0, 0.72);\n}\n.chat-lightbox[hidden] { display: none; }\n.chat-lightbox img { max-width: 100%; max-height: 100%; border-radius: 8px; }\n.chat-input {\n  flex: 1; min-width: 0; min-height: 32px; max-height: 120px; resize: none;\n  border: 0; background: transparent; color: inherit; font: inherit;\n  font-size: var(--dp-font-md); line-height: 1.6; padding: 6px 4px; outline: none;\n}\n.chat-input::placeholder { color: var(--dp-color-on-surface-variant); }\n.chat-btn {\n  flex: none; width: 36px; height: 36px; border: 0; border-radius: 50%; cursor: pointer;\n  font: inherit; font-size: var(--dp-font-md); font-weight: 600;\n  background: var(--dp-color-primary); color: var(--dp-color-on-primary);\n}\n.chat-btn:disabled {\n  background: var(--dp-color-surface-container-highest);\n  color: var(--dp-color-on-surface-variant); cursor: default;\n}\n.chat-btn.is-stop { background: var(--dp-color-on-surface); color: var(--dp-color-surface); }\n\n.chat-foot {\n  display: flex; justify-content: space-between; align-items: center; gap: 12px;\n  padding: 8px 0 10px; font-size: var(--dp-font-xs); color: var(--dp-color-on-surface-variant);\n}\n.chat-clear {\n  border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; padding: 0;\n}\n.chat-clear:hover, .chat-clear.is-armed { color: var(--dp-color-error); }\n.chat-count { margin-left: auto; }\n.chat-notice { color: var(--dp-color-error); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n\n@media (max-width: 759px) {\n  .chat-side {\n    position: absolute; top: 0; bottom: 0; left: 0; z-index: 3; display: none;\n    background: var(--dp-color-surface);\n  }\n  .chat-side.is-open { display: flex; }\n  .chat-drawer { display: block; }\n  .chat-main { padding-top: 40px; }\n}\n", Ws = { mount(e, t) {
+}, kc = "chat", Ac = "\n.chat-host { height: 100%; }\n.chat-entry {\n  display: flex; flex-direction: column; align-items: center; justify-content: center;\n  gap: 6px; height: 100%; box-sizing: border-box; cursor: pointer;\n  color: var(--dp-color-on-surface); font-family: inherit; text-align: center;\n}\n.chat-entry:hover .chat-entry-title { color: var(--dp-color-primary); }\n.chat-entry-icon { font-size: 26px; line-height: 1; }\n.chat-entry-title { margin: 0; font-size: var(--dp-font-md); font-weight: 600; }\n.chat-entry-hint { margin: 0; font-size: var(--dp-font-xs); color: var(--dp-color-on-surface-variant); }\n.chat-entry-note { margin: 0; font-size: var(--dp-font-xs); color: var(--dp-color-error); }\n\n.chat-shell {\n  position: relative; display: flex; height: 100%; box-sizing: border-box;\n  color: var(--dp-color-on-surface); font-family: inherit;\n}\n.chat-side {\n  width: 220px; flex: none; display: none; flex-direction: column; gap: 8px;\n  padding: 10px 8px; box-sizing: border-box; overflow: hidden;\n  border-right: 1px solid var(--dp-color-outline-variant);\n}\n/* 开合两个宽段统一由 sideOpen 驱动（is-open），窄段只是初始值不同 */\n.chat-side.is-open { display: flex; }\n.chat-side-head { display: flex; flex-direction: column; gap: 6px; }\n.chat-side-head-row { display: flex; }\n.chat-assistant-row { display: flex; align-items: center; gap: 4px; position: relative; }\n.chat-assistant-btn {\n  flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px;\n  border: 1px solid var(--dp-color-outline-variant); border-radius: 10px;\n  background: transparent; color: inherit; font: inherit; font-size: var(--dp-font-sm);\n  padding: 6px 8px; text-align: left; cursor: pointer;\n}\n.chat-assistant-btn:hover { background: var(--dp-color-surface-container-high); }\n.chat-assistant-avatar {\n  width: 20px; height: 20px; flex: none; border-radius: 50%; overflow: hidden;\n  display: flex; align-items: center; justify-content: center;\n  background: var(--dp-color-surface-container-highest); font-size: 11px;\n}\n.chat-assistant-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }\n.chat-assistant-name {\n  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;\n}\n.chat-side-close {\n  flex: none; width: 28px; height: 28px; border: 0; border-radius: 8px; cursor: pointer;\n  background: transparent; color: inherit; font: inherit; padding: 0;\n}\n.chat-side-close:hover { background: var(--dp-color-surface-container-high); }\n.chat-assistant-menu {\n  position: absolute; top: 100%; left: 0; right: 0; z-index: 4;\n  display: flex; flex-direction: column; gap: 2px; padding: 6px;\n  border-radius: 10px; background: var(--dp-color-surface-container-high);\n  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25); max-height: 240px; overflow-y: auto;\n}\n.chat-assistant-item {\n  display: flex; align-items: center; gap: 8px; padding: 6px 8px;\n  border-radius: 8px; cursor: pointer; font-size: var(--dp-font-sm);\n}\n.chat-assistant-item:hover { background: var(--dp-color-surface-container-low); }\n.chat-assistant-item.is-active { background: var(--dp-color-surface-container-lowest); }\n.chat-assistant-count { margin-left: auto; color: var(--dp-color-on-surface-variant); font-size: var(--dp-font-xs); }\n.chat-assistant-new {\n  border: 0; background: transparent; color: inherit; font: inherit;\n  font-size: var(--dp-font-sm); padding: 6px 8px; border-radius: 8px;\n  text-align: left; cursor: pointer;\n}\n.chat-assistant-new:hover { background: var(--dp-color-surface-container-low); }\n.chat-new {\n  flex: 1; border: 1px solid var(--dp-color-outline-variant); border-radius: 10px;\n  background: transparent; color: inherit; font: inherit; font-size: var(--dp-font-sm);\n  padding: 8px 10px; text-align: left; cursor: pointer;\n}\n.chat-new:hover { background: var(--dp-color-surface-container-high); }\n.chat-new:disabled { opacity: 0.5; cursor: default; }\n.chat-side-list {\n  flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px;\n}\n.chat-side-item {\n  display: flex; align-items: center; gap: 4px; padding: 7px 8px;\n  border-radius: 8px; cursor: pointer;\n}\n.chat-side-item:hover { background: var(--dp-color-surface-container-low); }\n.chat-side-item.is-active { background: var(--dp-color-surface-container-high); }\n.chat-side-item-title {\n  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;\n  font-size: var(--dp-font-sm);\n}\n.chat-side-item-del {\n  flex: none; border: 0; background: transparent; color: inherit; font: inherit;\n  padding: 0 2px; cursor: pointer; opacity: 0; white-space: nowrap;\n}\n.chat-side-item:hover .chat-side-item-del,\n.chat-side-item-del.is-armed { opacity: 1; }\n.chat-side-item-del.is-armed { color: var(--dp-color-error); }\n.chat-rename {\n  width: 100%; min-width: 0; box-sizing: border-box; font: inherit; font-size: var(--dp-font-sm);\n  padding: 2px 4px; border-radius: 6px; outline: none; color: inherit;\n  border: 1px solid var(--dp-color-primary); background: transparent;\n}\n\n.chat-main {\n  flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 0 24px;\n  box-sizing: border-box;\n}\n.chat-drawer {\n  display: block; position: absolute; top: 8px; left: 8px; z-index: 2;\n  width: 32px; height: 32px; border: 0; border-radius: 8px; cursor: pointer;\n  background: var(--dp-color-surface-container-high); color: inherit; font: inherit;\n}\n.chat-log {\n  flex: 1; min-height: 0; overflow-y: auto; width: 100%; max-width: 640px; margin: 0 auto;\n  display: flex; flex-direction: column; gap: 14px; padding: 18px 0 8px; box-sizing: border-box;\n}\n.chat-empty {\n  margin: auto; font-size: var(--dp-font-md); color: var(--dp-color-on-surface-variant);\n}\n.chat-row { display: flex; }\n.chat-row.is-user { justify-content: flex-end; }\n.chat-bubble {\n  max-width: 82%; padding: 10px 14px; border-radius: 16px; white-space: pre-wrap;\n  word-break: break-word; font-size: var(--dp-font-md); line-height: 1.7;\n  background: var(--dp-color-surface-container-high);\n}\n.chat-row.is-user .chat-bubble { background: var(--dp-color-primary); color: var(--dp-color-on-primary); }\n.chat-row.is-assistant .chat-bubble {\n  max-width: 100%; padding: 2px 0; background: transparent; color: inherit;\n}\n.chat-bubble.is-error {\n  background: transparent; border: 1px solid var(--dp-color-error); color: var(--dp-color-error);\n}\n.chat-bubble.is-streaming::after { content: '▍'; animation: chat-blink 1s steps(1) infinite; }\n@keyframes chat-blink { 50% { opacity: 0; } }\n\n.chat-hint, .chat-compose, .chat-foot {\n  width: 100%; max-width: 640px; margin: 0 auto; box-sizing: border-box;\n}\n.chat-hint { font-size: var(--dp-font-xs); color: var(--dp-color-on-surface-variant); padding-bottom: 6px; }\n.chat-compose {\n  display: flex; flex-direction: column; gap: 6px; padding: 8px;\n  border-radius: 18px; background: var(--dp-color-surface-container-high);\n}\n.chat-compose-row { display: flex; align-items: flex-end; gap: 8px; }\n.chat-plus {\n  flex: none; width: 36px; height: 36px; border-radius: 50%; cursor: pointer;\n  border: 1px solid var(--dp-color-outline-variant); background: transparent;\n  color: var(--dp-color-on-surface-variant); font: inherit; font-size: 18px; line-height: 1;\n}\n.chat-plus:disabled { opacity: 0.45; cursor: default; }\n.chat-attach-strip { display: flex; gap: 8px; flex-wrap: wrap; padding: 2px 2px 0; }\n.chat-attach {\n  position: relative; width: 64px; height: 64px; border-radius: 10px; overflow: hidden;\n  background: var(--dp-color-surface-container-highest);\n}\n.chat-attach img { width: 100%; height: 100%; object-fit: cover; display: block; }\n.chat-attach-del {\n  position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; padding: 0;\n  border: 0; border-radius: 50%; cursor: pointer; font: inherit; font-size: 11px; line-height: 1;\n  background: var(--dp-color-on-surface); color: var(--dp-color-surface);\n}\n.chat-thumbs { display: flex; gap: 8px; flex-wrap: wrap; }\n.chat-thumb {\n  width: 104px; height: 104px; padding: 0; border: 0; border-radius: 10px; overflow: hidden;\n  cursor: zoom-in; background: var(--dp-color-surface-container-highest);\n}\n.chat-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }\n.chat-text { white-space: pre-wrap; }\n.chat-lightbox {\n  position: fixed; inset: 0; z-index: 10; display: flex; align-items: center;\n  justify-content: center; padding: 24px; cursor: zoom-out;\n  background: rgba(0, 0, 0, 0.72);\n}\n.chat-lightbox[hidden] { display: none; }\n.chat-lightbox img { max-width: 100%; max-height: 100%; border-radius: 8px; }\n\n.chat-assistant-panel {\n  position: fixed; inset: 0; z-index: 10; display: flex; align-items: center;\n  justify-content: center; padding: 24px; cursor: default;\n  background: rgba(0, 0, 0, 0.72);\n}\n.chat-assistant-card {\n  width: min(480px, 92%); max-height: 86%; overflow-y: auto; box-sizing: border-box;\n  display: flex; flex-direction: column; gap: 12px; padding: 16px;\n  border-radius: 14px; background: var(--dp-color-surface); color: var(--dp-color-on-surface);\n}\n.chat-assistant-card-head {\n  display: flex; align-items: center; justify-content: space-between;\n  font-size: var(--dp-font-md); font-weight: 600;\n}\n.chat-assistant-card-close {\n  width: 28px; height: 28px; border: 0; border-radius: 8px; cursor: pointer;\n  background: transparent; color: inherit; font: inherit; padding: 0;\n}\n.chat-assistant-card-close:hover { background: var(--dp-color-surface-container-high); }\n.chat-assistant-rows { display: flex; flex-direction: column; gap: 4px; }\n.chat-assistant-manage-row {\n  display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px;\n}\n.chat-assistant-manage-row:hover { background: var(--dp-color-surface-container-low); }\n.chat-assistant-avatar.is-lg { width: 32px; height: 32px; font-size: 14px; }\n.chat-assistant-avatar.is-xl { width: 64px; height: 64px; font-size: 24px; }\n.chat-assistant-edit {\n  flex: none; border: 0; background: transparent; color: inherit; font: inherit;\n  font-size: var(--dp-font-sm); cursor: pointer; padding: 4px 6px; border-radius: 6px;\n}\n.chat-assistant-edit:hover { background: var(--dp-color-surface-container-high); }\n.chat-side-item-del.is-visible { opacity: 1; }\n.chat-assistant-form { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }\n.chat-assistant-upload {\n  border: 1px solid var(--dp-color-outline-variant); border-radius: 8px;\n  background: transparent; color: inherit; font: inherit; font-size: var(--dp-font-sm);\n  padding: 5px 10px; cursor: pointer;\n}\n.chat-assistant-upload:hover { background: var(--dp-color-surface-container-high); }\n.chat-prompt {\n  width: 100%; box-sizing: border-box; resize: vertical; min-height: 80px;\n  border: 1px solid var(--dp-color-outline-variant); border-radius: 8px;\n  background: transparent; color: inherit; font: inherit; font-size: var(--dp-font-sm);\n  line-height: 1.6; padding: 8px; outline: none;\n}\n.chat-assistant-form-actions { display: flex; align-items: center; gap: 8px; width: 100%; }\n.chat-btn.is-wide { width: auto; padding: 0 18px; border-radius: 10px; }\n.chat-input {\n  flex: 1; min-width: 0; min-height: 32px; max-height: 120px; resize: none;\n  border: 0; background: transparent; color: inherit; font: inherit;\n  font-size: var(--dp-font-md); line-height: 1.6; padding: 6px 4px; outline: none;\n}\n.chat-input::placeholder { color: var(--dp-color-on-surface-variant); }\n.chat-btn {\n  flex: none; width: 36px; height: 36px; border: 0; border-radius: 50%; cursor: pointer;\n  font: inherit; font-size: var(--dp-font-md); font-weight: 600;\n  background: var(--dp-color-primary); color: var(--dp-color-on-primary);\n}\n.chat-btn:disabled {\n  background: var(--dp-color-surface-container-highest);\n  color: var(--dp-color-on-surface-variant); cursor: default;\n}\n.chat-btn.is-stop { background: var(--dp-color-on-surface); color: var(--dp-color-surface); }\n\n.chat-foot {\n  display: flex; justify-content: space-between; align-items: center; gap: 12px;\n  padding: 8px 0 10px; font-size: var(--dp-font-xs); color: var(--dp-color-on-surface-variant);\n}\n.chat-clear {\n  border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; padding: 0;\n}\n.chat-clear:hover, .chat-clear.is-armed { color: var(--dp-color-error); }\n.chat-count { margin-left: auto; }\n.chat-notice { color: var(--dp-color-error); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n\n@media (max-width: 759px) {\n  .chat-side {\n    position: absolute; top: 0; bottom: 0; left: 0; z-index: 3;\n    background: var(--dp-color-surface);\n  }\n  .chat-main { padding-top: 40px; }\n}\n", jc = { mount(e, t) {
 	let n = document.createElement("style");
-	n.textContent = Us;
+	n.textContent = Ac;
 	let r = document.createElement("div");
 	r.className = "chat-host", e.append(n, r);
-	let i = ho(Vs, { ctx: t });
+	let i = So(Oc, { ctx: t });
 	return i.mount(r), () => {
 		i.unmount(), n.remove(), r.remove();
 	};
 } };
-function Gs(e) {
-	e.registerCard(Hs, Ws), e.log.info("聊天已激活");
+function Mc(e) {
+	e.registerCard(kc, jc), e.log.info("聊天已激活");
 }
-export { Gs as activate };
+export { Mc as activate };

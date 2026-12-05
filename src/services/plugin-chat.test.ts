@@ -470,6 +470,11 @@ describe('纯图消息没有字节时的兜底', () => {
   })
 })
 
+type Assistant = { id: string; name: string; prompt: string; avatar?: string | null }
+const asAssistants = (value: unknown) => value as Assistant[]
+type Conv = Conversation & { assistantId: string }
+const loadConv = loadConversations as unknown as (raw: unknown, assistantIds?: string[] | null) => Conv[]
+
 describe('助理', () => {
   it('loadAssistants 归一化：非法项丢弃、avatar 仅字符串、重复 id 去重', () => {
     const raw = [
@@ -479,14 +484,14 @@ describe('助理', () => {
       { id: 'b', name: '坏头像', prompt: 'x', avatar: 42 },
       'oops',
     ]
-    const list = loadAssistants(raw)
+    const list = asAssistants(loadAssistants(raw))
     expect(list[0].id).toBe('default')
     expect(list.map((a) => a.id)).toEqual(['default', 'a', 'b'])
-    expect(list.find((a) => a.id === 'b').avatar).toBeUndefined()
+    expect(list.find((a) => a.id === 'b')?.avatar).toBeUndefined()
   })
 
   it('loadAssistants：存储里的 default 条目以存储值为准，没有则补 DEFAULT_ASSISTANT', () => {
-    const edited = loadAssistants([{ id: 'default', name: '小助手', prompt: '自定义' }])
+    const edited = asAssistants(loadAssistants([{ id: 'default', name: '小助手', prompt: '自定义' }]))
     expect(edited[0]).toEqual({ id: 'default', name: '小助手', prompt: '自定义', avatar: null })
     expect(loadAssistants(null)[0]).toEqual(DEFAULT_ASSISTANT)
   })
@@ -497,41 +502,43 @@ describe('助理', () => {
       name: `n${i}`,
       prompt: 'p',
     }))
-    const list = loadAssistants(raw)
+    const list = asAssistants(loadAssistants(raw))
     expect(list).toHaveLength(ASSISTANT_LIMIT)
     expect(list[0].id).toBe('default')
     expect(list.some((a) => a.id === `a${ASSISTANT_LIMIT + 1}`)).toBe(false)
   })
 
   it('addAssistant 满返回 null，否则追加尾部', () => {
-    const full = loadAssistants(
-      Array.from({ length: ASSISTANT_LIMIT - 1 }, (_, i) => ({
-        id: `a${i}`,
-        name: `n${i}`,
-        prompt: 'p',
-      }))
+    const full = asAssistants(
+      loadAssistants(
+        Array.from({ length: ASSISTANT_LIMIT - 1 }, (_, i) => ({
+          id: `a${i}`,
+          name: `n${i}`,
+          prompt: 'p',
+        }))
+      )
     )
     expect(addAssistant(full, { id: 'x', name: 'n', prompt: 'p' })).toBeNull()
-    const next = addAssistant(loadAssistants([]), { id: 'x', name: 'n', prompt: 'p' })
+    const next = asAssistants(addAssistant(asAssistants(loadAssistants([])), { id: 'x', name: 'n', prompt: 'p' }))
     expect(next[next.length - 1].id).toBe('x')
   })
 
   it('findAssistant 找得到与找不到', () => {
-    const list = loadAssistants([{ id: 'a', name: 'n', prompt: 'p' }])
+    const list = asAssistants(loadAssistants([{ id: 'a', name: 'n', prompt: 'p' }]))
     expect(findAssistant(list, 'a')?.name).toBe('n')
     expect(findAssistant(list, 'z')).toBeNull()
   })
 
   it('updateAssistant：空白不收、avatar 可设 null、id 忽略', () => {
-    const list = loadAssistants([{ id: 'a', name: '旧名', prompt: '旧词', avatar: 'old.jpg' }])
-    const next = updateAssistant(list, 'a', { id: 'zzz', name: '  ', prompt: '新词', avatar: null })
+    const list = asAssistants(loadAssistants([{ id: 'a', name: '旧名', prompt: '旧词', avatar: 'old.jpg' }]))
+    const next = asAssistants(updateAssistant(list, 'a', { id: 'zzz', name: '  ', prompt: '新词', avatar: null }))
     expect(next.find((a) => a.id === 'a')).toEqual({ id: 'a', name: '旧名', prompt: '新词', avatar: null })
   })
 
   it('removeAssistant：default 不可删', () => {
-    const list = loadAssistants([{ id: 'a', name: 'n', prompt: 'p' }])
-    expect(removeAssistant(list, 'default').map((a) => a.id)).toEqual(['default', 'a'])
-    expect(removeAssistant(list, 'a').map((a) => a.id)).toEqual(['default'])
+    const list = asAssistants(loadAssistants([{ id: 'a', name: 'n', prompt: 'p' }]))
+    expect(asAssistants(removeAssistant(list, 'default')).map((a) => a.id)).toEqual(['default', 'a'])
+    expect(asAssistants(removeAssistant(list, 'a')).map((a) => a.id)).toEqual(['default'])
   })
 
   it('loadConversations：缺 assistantId 补 default；传列表时孤儿归 default', () => {
@@ -539,14 +546,13 @@ describe('助理', () => {
       { id: 'c1', title: 't', createdAt: 1, updatedAt: 1 },
       { id: 'c2', title: 't', createdAt: 2, updatedAt: 2, assistantId: 'gone' },
     ]
-    const convs = loadConversations(raw, ['a1'])
+    const convs = loadConv(raw, ['a1'])
     expect(convs.every((c) => c.assistantId === 'default')).toBe(true)
-    const kept = loadConversations(raw, ['a1', 'gone']).find((c) => c.id === 'c2')
-    expect(kept.assistantId).toBe('gone')
+    expect(loadConv(raw, ['a1', 'gone']).find((c) => c.id === 'c2')?.assistantId).toBe('gone')
   })
 
   it('newConversation 带助理 id；buildRequest 用自定义提示词', () => {
-    expect(newConversation('c', 1, 'a1').assistantId).toBe('a1')
+    expect((newConversation('c', 1, 'a1') as Conv).assistantId).toBe('a1')
     const req = buildRequest([], msg('user', 'hi'), {}, '你是测试助理')
     expect(req[0]).toEqual({ role: 'system', content: '你是测试助理' })
   })
