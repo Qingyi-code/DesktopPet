@@ -38,16 +38,14 @@
     </DpSection>
 
     <DpSection title="配色编辑">
-      <template #actions>
-        <button
-          type="button"
-          class="dp-btn primary"
-          :disabled="!settings.general.themeDirty"
-          @click="startSave"
-        >
-          将当前配色保存到主题库
-        </button>
-      </template>
+      <button
+        type="button"
+        class="dp-btn primary"
+        :disabled="!settings.general.themeDirty"
+        @click="startSave"
+      >
+        将当前配色保存到主题库
+      </button>
 
       <form v-if="saveOpen" class="save-row" @submit.prevent="confirmSave">
         <input v-model="saveName" class="dp-input name-input" placeholder="主题名称" />
