@@ -55,9 +55,10 @@
 
 storage 键 `history`，存 `{ role, content }[]`。
 
-- `HISTORY_LIMIT = 40`，`trimHistory()` 取最近 40 条；裁剪后如果第一条是 `assistant` 就丢掉它（OpenAI 兼容接口不接受以 assistant 开头的对话）。
-- `loadHistory(raw)` 归一化：非数组 → `[]`；丢掉 role 不在三值里、content 不是字符串的项；再走一次 `trimHistory`。
-- 每次成功收发后落盘；「清空对话」清空内存并 `storage.remove('history')`。
+- `HISTORY_LIMIT = 40`，`pushMessage()` 每追加一条就裁剪一次（运行期也生效，不是只在开窗时）；裁剪后开头若是 `assistant`（可能连着好几条）就都丢掉——兼容接口不接受以 assistant 开头的对话。
+- `loadHistory(raw)` 归一化：非数组 → `[]`；丢掉 role 不是 user/assistant、content 不是字符串的项；再走一次裁剪。
+- **用户消息一发出就落盘**：这一轮出错或被关窗，重开也能看到自己说过什么。assistant 只在成功/停止且内容非空时入库。
+- 「清空对话」清空内存并 `storage.remove('history')`。
 
 ### 请求
 
@@ -76,14 +77,16 @@ storage 键 `history`，存 `{ role, content }[]`。
 | `server` | 模型服务出错：<原始信息> |
 | `aborted` | 已停止 |
 
-错误渲染成一条 assistant 气泡，输入框恢复可用。
+错误渲染成一条 assistant 气泡，输入框恢复可用。错误气泡**不进历史**；`（已停止）` 只是界面提示，历史里存模型的原始输出。
 
 ### 清理
 
-`mount` 返回的函数里：中断进行中的请求（`stopRequested = true`，迭代器 `break`）、移除监听。关窗口时请求必须停，不能继续烧额度。
+`mount` 返回的清理函数：置 `disposed` / `stopRequested`、移除所有监听。关窗口（webview 销毁）时宿主的 Vue 卸载钩子不会跑，这条清理函数**不会被调用**——实际让请求停下的是 Rust：通道失效后下一包 delta 发不出去，`run_call` 返回。首 token 卡住时不会立刻停，这是宿主层的已知缺口（见遗留）。
 
 ## 遗留
 
 - 面板卡片不显示摘要，对话只在窗口里；关窗口再打开能读回历史。
+- **关窗口不能保证立刻停**：webview 销毁时插件的清理函数不执行，只有 Rust 在下一包数据发不出去时才收手；卡在首 token 时会一直等到连接结束。彻底解法在宿主：窗口销毁时按来源中止该 webview 发起的请求。
+- 「停止」要等下一段文本到达才生效，首 token 很慢时点了没有可见反应。
 - 历史按条数裁剪，不做 token 估算，长消息可能超出模型上下文（会以 `server` 错误呈现）。
 - 不支持复制/重发。

@@ -7,12 +7,15 @@ export const HISTORY_LIMIT = 40
 /** 固定一句；不做配置界面，用户要换语气就去改代码 */
 export const SYSTEM_PROMPT = '你是一个简洁、直接的中文助手。回答尽量短，必要时才展开。'
 
-const ROLES = ['system', 'user', 'assistant']
+const HISTORY_ROLES = ['user', 'assistant']
 
-/** 只留最近若干条；裁剪后首条是 assistant 的话必须丢掉——兼容接口不接受这种开头 */
+/** 只留最近若干条；裁剪后开头若是 assistant（可能连着好几条）就一律丢掉——
+ *  兼容接口不接受这种开头 */
 export function trimHistory(messages, limit = HISTORY_LIMIT) {
   const kept = messages.slice(-limit)
-  return kept.length > 0 && kept[0].role === 'assistant' ? kept.slice(1) : kept
+  let start = 0
+  while (start < kept.length && kept[start].role === 'assistant') start += 1
+  return kept.slice(start)
 }
 
 /** 存储里可能是手改过的旧数据：类型不对的项直接丢，别让它把窗口搞白 */
@@ -23,11 +26,22 @@ export function loadHistory(raw) {
       (item) =>
         item &&
         typeof item === 'object' &&
-        ROLES.includes(item.role) &&
+        HISTORY_ROLES.includes(item.role) &&
         typeof item.content === 'string'
     )
     .map(({ role, content }) => ({ role, content }))
   return trimHistory(kept)
+}
+
+/** 追加一条并立刻裁剪：上限不能只在开窗读历史时生效，否则长会话会无限长 */
+export function pushMessage(history, message, limit = HISTORY_LIMIT) {
+  if (!HISTORY_ROLES.includes(message.role)) return history.slice()
+  return trimHistory([...history, message], limit)
+}
+
+/** 异步读回历史前用户可能已经发了消息：只有历史还空着才回填 */
+export function shouldRestoreHistory(saved, currentLength, busy) {
+  return !busy && currentLength === 0 && Array.isArray(saved) && saved.length > 0
 }
 
 /** 空白草稿与“正在发送”都不允许再发：否则连按 Enter 会并发两个请求 */
@@ -58,6 +72,13 @@ export function errorText(code, detail) {
     return `模型服务出错：${detail}`
   }
   return ERROR_TEXT[code] ?? '出错了，稍后再试'
+}
+
+/** 开窗失败要按原因说人话，别把「创建失败」说成「不支持」 */
+export function expandErrorText(reason) {
+  if (reason === 'too-many-windows') return '窗口开太多了，关掉几个再试'
+  if (reason === 'not-supported') return '这张卡不支持独立窗口'
+  return '打开窗口失败'
 }
 
 const STYLE = `
@@ -149,13 +170,10 @@ function mountEntry(el, ctx) {
     note.textContent = ''
     ctx
       .requestExpand({ title: '聊天' })
-      .then((result) => {
-        if (result.ok) return
-        note.textContent =
-          result.reason === 'too-many-windows'
-            ? '窗口开太多了，关掉几个再试'
-            : '这张卡不支持独立窗口'
-      })
+        .then((result) => {
+          if (result.ok) return
+          note.textContent = expandErrorText(result.reason)
+        })
       .catch((err) => {
         note.textContent = '打开窗口失败'
         ctx.log.warn('打开聊天窗口失败', err)
@@ -215,7 +233,7 @@ function mountChat(el, ctx) {
   root.append(logEl, compose, foot)
   el.append(style, root)
 
-  const history = []
+  let history = []
   let busy = false
   let stopRequested = false
   let disposed = false
@@ -263,9 +281,11 @@ function mountChat(el, ctx) {
     syncSend()
 
     if (emptyEl.parentNode) emptyEl.remove()
-    history.push({ role: 'user', content: text })
+    // 用户消息立刻落盘：即使这一轮出错或窗口被关，重开也能看到自己说过什么
+    history = pushMessage(history, { role: 'user', content: text })
     appendBubble('user', text)
     syncCount()
+    persist()
     scrollToBottom()
 
     const bubble = appendBubble('assistant', '')
@@ -276,18 +296,16 @@ function mountChat(el, ctx) {
     let stopped = false
     try {
       for await (const piece of ctx.services.llm.chat({ messages })) {
-        answer += piece
-        bubble.textContent = answer
-        scrollToBottom()
+        // 先看停止标志再拼接：否则点了停止还会多显示一段
         if (stopRequested) {
           stopped = true
           break
         }
+        answer += piece
+        bubble.textContent = answer
+        scrollToBottom()
       }
-      if (stopped) {
-        bubble.textContent = `${answer}（已停止）`
-        answer = `${answer}（已停止）`
-      }
+      if (stopped) bubble.textContent = `${answer}（已停止）`
     } catch (err) {
       failed = true
       bubble.textContent = errorText(err && err.code, err && err.message)
@@ -298,9 +316,10 @@ function mountChat(el, ctx) {
       busy = false
       stopRequested = false
       syncSend()
-      // 出错时不动历史：错误气泡不是模型说的话，重开窗口不该再看到它
-      if (!failed) {
-        history.push({ role: 'assistant', content: answer })
+      // 出错的这一轮不写 assistant：错误气泡不是模型说的话。
+      // 「（已停止）」只做界面提示，不能混进历史被当成模型输出再发出去。
+      if (!failed && answer !== '') {
+        history = pushMessage(history, { role: 'assistant', content: answer })
         syncCount()
         persist()
       }
@@ -309,26 +328,32 @@ function mountChat(el, ctx) {
     }
   }
 
-  sendBtn.addEventListener('click', () => {
+  const onSendClick = () => {
     if (busy) {
       stopRequested = true
       return
     }
     void send()
-  })
+  }
 
-  clearBtn.addEventListener('click', () => {
+  const onClearClick = () => {
     if (busy) return
-    history.length = 0
+    history = []
     logEl.replaceChildren(emptyEl)
     syncCount()
     ctx.services.storage.remove('history').catch((err) => {
       ctx.log.warn('清空聊天历史失败', err)
     })
-  })
+  }
+
+  sendBtn.addEventListener('click', onSendClick)
+
+  clearBtn.addEventListener('click', onClearClick)
 
   input.addEventListener('input', syncSend)
   const onKeydown = (event) => {
+    // 中文输入法用 Enter 上屏候选词：那不是发送
+    if (event.isComposing || event.keyCode === 229) return
     if (event.key !== 'Enter' || event.shiftKey) return
     event.preventDefault()
     if (busy) return
@@ -341,9 +366,8 @@ function mountChat(el, ctx) {
     .then((raw) => {
       if (disposed) return
       const restored = loadHistory(raw)
-      if (restored.length === 0) return
-      history.length = 0
-      history.push(...restored)
+      if (!shouldRestoreHistory(restored, history.length, busy)) return
+      history = restored
       if (emptyEl.parentNode) emptyEl.remove()
       restored.forEach((message) => appendBubble(message.role, message.content))
       syncCount()
@@ -362,6 +386,8 @@ function mountChat(el, ctx) {
     stopRequested = true
     input.removeEventListener('input', syncSend)
     input.removeEventListener('keydown', onKeydown)
+    sendBtn.removeEventListener('click', onSendClick)
+    clearBtn.removeEventListener('click', onClearClick)
   }
 }
 

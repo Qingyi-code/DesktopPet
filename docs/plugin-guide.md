@@ -10,7 +10,7 @@
 
 ### 1.1 先看能跑的
 
-仓库里有四个可以直接读的起点：
+仓库里有五个可以直接读的起点：
 
 - [`examples/hello-plugin/index.js`](../examples/hello-plugin/index.js)：最小插件，验证"扫描 → 加载 → `activate` → `mount`"整条链路。
 - [`plugins/com.desktoppet.pomodoro/index.js`](../plugins/com.desktoppet.pomodoro/index.js)：番茄钟，示范定时器与 `mount` 清理、完成时发系统通知。

@@ -7,6 +7,9 @@ import {
   errorText,
   buildRequest,
   SYSTEM_PROMPT,
+  pushMessage,
+  shouldRestoreHistory,
+  expandErrorText,
 } from '../../plugins/com.desktoppet.chat/index.js'
 
 const msg = (role: string, content: string) => ({ role, content })
@@ -79,5 +82,45 @@ describe('buildRequest', () => {
     expect(messages[messages.length - 1]).toEqual({ role: 'user', content: '在吗' })
     expect(messages).toHaveLength(4)
     expect(history).toHaveLength(2)
+  })
+})
+
+describe('trimHistory 的清洗', () => {
+  it('连续多条前导 assistant 一起丢掉', () => {
+    expect(
+      trimHistory([msg('assistant', 'a'), msg('assistant', 'b'), msg('user', 'c')])
+    ).toEqual([msg('user', 'c')])
+  })
+})
+
+describe('pushMessage', () => {
+  it('追加一条并保持上限，不改入参', () => {
+    const base = Array.from({ length: HISTORY_LIMIT }, (_, i) => msg('user', `m${i}`))
+    const next = pushMessage(base, msg('assistant', 'new'))
+    expect(next).toHaveLength(HISTORY_LIMIT)
+    expect(next[next.length - 1]).toEqual(msg('assistant', 'new'))
+    expect(base).toHaveLength(HISTORY_LIMIT)
+  })
+
+  it('system 消息不进历史', () => {
+    expect(pushMessage([msg('user', 'hi')], msg('system', 'x'))).toEqual([msg('user', 'hi')])
+  })
+})
+
+describe('shouldRestoreHistory', () => {
+  it('只有历史还空着且没在发送时才回填', () => {
+    const saved = [msg('user', 'hi')]
+    expect(shouldRestoreHistory(saved, 0, false)).toBe(true)
+    expect(shouldRestoreHistory(saved, 1, false)).toBe(false)
+    expect(shouldRestoreHistory(saved, 0, true)).toBe(false)
+    expect(shouldRestoreHistory([], 0, false)).toBe(false)
+  })
+})
+
+describe('expandErrorText', () => {
+  it('三种 reason 各有说法', () => {
+    expect(expandErrorText('too-many-windows')).toBe('窗口开太多了，关掉几个再试')
+    expect(expandErrorText('not-supported')).toBe('这张卡不支持独立窗口')
+    expect(expandErrorText('failed')).toBe('打开窗口失败')
   })
 })
