@@ -2814,71 +2814,100 @@ var lo = { class: "tm" }, uo = { class: "tm-time" }, fo = { class: "tm-actions" 
 			onClick: l
 		}, "重置", 8, po)])]));
 	}
-}, ho = { class: "tm" }, go = { class: "tm-duration" }, _o = ["value", "disabled"], vo = { class: "tm-time" }, yo = { class: "tm-actions" }, bo = ["disabled"], xo = 5, So = {
+}, ho = 5;
+function go({ storage: e, notify: t, now: n = Date.now, setTimer: r = (e, t) => window.setInterval(e, t), clearTimer: i = (e) => window.clearInterval(e), onChange: a = () => {} }) {
+	let o = ho, s = ho * 6e4, c = !1, l = 0, u = 0, d = !1, f = !1, p = () => ({
+		durationMinutes: o,
+		remainingMs: s,
+		durationMs: o * 6e4,
+		running: c,
+		display: so(s)
+	}), m = () => a(p()), h = () => {
+		l &&= (i(l), 0);
+	}, g = () => {
+		d || (d = !0, h(), c = !1, s = 0, m(), t({
+			title: "倒计时结束",
+			body: `${o} 分钟倒计时结束`
+		}).catch(() => void 0));
+	}, _ = (e) => (f = !0, d = !1, h(), c = !1, o = co(e), s = o * 6e4, m(), o), v = () => {
+		c && (s = Math.max(0, u - n()), s === 0 ? g() : m());
+	};
+	return m(), {
+		start: () => {
+			f = !0, c || (s === 0 && (s = o * 6e4, d = !1), u = n() + s, c = !0, l = r(v, 31), m());
+		},
+		pause: () => {
+			f = !0, c && (s = Math.max(0, u - n()), s === 0 ? g() : (h(), c = !1, m()));
+		},
+		reset: () => {
+			f = !0, h(), c = !1, d = !1, s = o * 6e4, m();
+		},
+		setDuration: _,
+		hydrate: async () => {
+			let t = await e.get("durationMinutes").catch(() => void 0);
+			f || (o = co(t), s = o * 6e4, m());
+		},
+		dispose: () => h(),
+		getState: p
+	};
+}
+// plugins-src/stopwatch/Countdown.vue
+var _o = { class: "tm" }, vo = { class: "tm-duration" }, yo = ["value", "disabled"], bo = { class: "tm-time" }, xo = { class: "tm-actions" }, So = ["disabled"], Co = {
 	__name: "Countdown",
 	props: { ctx: {
 		type: Object,
 		required: !0
 	} },
 	setup(e) {
-		let t = e, n = /* @__PURE__ */ Wt(xo), r = /* @__PURE__ */ Wt(xo * 6e4), i = /* @__PURE__ */ Wt(!1), a = pa(() => so(r.value)), o = pa(() => n.value * 6e4), s = 0, c = 0, l = !1, u = !1, d = () => {
-			c &&= (window.clearInterval(c), 0);
-		}, f = (e) => {
-			d(), i.value = !1, l = !1, n.value = e, r.value = e * 6e4;
-		}, p = () => {
-			l || (l = !0, d(), i.value = !1, r.value = 0, t.ctx.services.notify({
-				title: "倒计时结束",
-				body: `${n.value} 分钟倒计时结束`
-			}).catch(() => void 0));
-		}, m = () => {
-			r.value = Math.max(0, s - Date.now()), r.value === 0 && p();
-		}, h = () => {
-			i.value || (r.value === 0 && (r.value = o.value, l = !1), s = Date.now() + r.value, i.value = !0, c = window.setInterval(m, 31));
-		}, g = () => {
-			i.value &&= (r.value = Math.max(0, s - Date.now()), d(), !1);
-		}, _ = () => {
-			f(n.value);
-		}, v = (e) => {
-			u = !0;
-			let n = co(e.target.value === "" ? void 0 : Number(e.target.value));
-			f(n), e.target.value = String(n), t.ctx.services.storage.set("durationMinutes", n).catch(() => void 0);
-		}, y = () => {
-			i.value ? g() : h();
-		};
-		return nr(async () => {
-			let e = await t.ctx.services.storage.get("durationMinutes").catch(() => void 0);
-			u ||= (f(co(e)), !0);
+		let t = e, n = /* @__PURE__ */ Ft({
+			durationMinutes: 5,
+			remainingMs: 3e5,
+			durationMs: 3e5,
+			running: !1,
+			display: "05:00"
+		}), r = go({
+			storage: t.ctx.services.storage,
+			notify: t.ctx.services.notify,
+			onChange: (e) => Object.assign(n, e)
+		}), i = (e) => {
+			let n = e.target.value === "" ? void 0 : Number(e.target.value), i = r.setDuration(n);
+			e.target.value = String(i), t.ctx.services.storage.set("durationMinutes", i).catch(() => void 0);
+		}, a = () => {
+			n.running ? r.pause() : r.start();
+		}, o = () => r.reset();
+		return nr(() => {
+			r.hydrate();
 		}), ar(() => {
-			d();
-		}), (e, t) => (ki(), Pi("div", ho, [
-			X("label", go, [X("input", {
+			r.dispose();
+		}), (e, t) => (ki(), Pi("div", _o, [
+			X("label", vo, [X("input", {
 				class: "tm-field",
 				type: "number",
 				min: "1",
 				max: "99",
 				step: "1",
-				value: n.value,
-				disabled: i.value,
-				onChange: v
-			}, null, 40, _o), t[0] ||= X("span", null, "分钟", -1)]),
-			X("div", vo, Ee(a.value), 1),
-			X("div", yo, [X("button", {
+				value: n.durationMinutes,
+				disabled: n.running,
+				onChange: i
+			}, null, 40, yo), t[0] ||= X("span", null, "分钟", -1)]),
+			X("div", bo, Ee(n.display), 1),
+			X("div", xo, [X("button", {
 				class: "tm-btn",
 				type: "button",
-				onClick: y
-			}, Ee(i.value ? "暂停" : r.value === 0 ? "重新开始" : "开始"), 1), X("button", {
+				onClick: a
+			}, Ee(n.running ? "暂停" : n.remainingMs === 0 ? "重新开始" : "开始"), 1), X("button", {
 				class: "tm-btn secondary",
 				type: "button",
-				disabled: r.value === o.value,
-				onClick: _
-			}, " 重置 ", 8, bo)])
+				disabled: n.remainingMs === n.durationMs,
+				onClick: o
+			}, " 重置 ", 8, So)])
 		]));
 	}
-}, Co = "\n.tm-host { height: 100%; }\n.tm {\n  display: flex; flex-direction: column; align-items: center; justify-content: center;\n  gap: 8px; height: 100%; box-sizing: border-box; cursor: default;\n  color: var(--dp-color-on-surface); font-family: inherit;\n}\n.tm-time {\n  font-size: 32px; font-weight: 600; letter-spacing: 0.5px;\n  font-variant-numeric: tabular-nums;\n}\n.tm-duration { display: flex; align-items: center; gap: 4px; font-size: var(--dp-font-sm); }\n.tm-field {\n  width: 52px; padding: 2px 4px; box-sizing: border-box;\n  border: 0; border-radius: 8px; text-align: center;\n  font: inherit; font-size: var(--dp-font-sm);\n  color: var(--dp-color-on-surface);\n  background: var(--dp-color-surface-container-high);\n}\n.tm-actions { display: flex; gap: 8px; }\n.tm-btn {\n  border: 0; border-radius: 10px; padding: 7px 14px; cursor: pointer;\n  font: inherit; font-size: var(--dp-font-sm);\n  background: var(--dp-color-primary); color: var(--dp-color-on-primary);\n}\n.tm-btn.secondary {\n  background: var(--dp-color-surface-container-high);\n  color: var(--dp-color-on-surface);\n}\n.tm-btn:disabled {\n  background: var(--dp-color-surface-container-high);\n  color: var(--dp-color-on-surface-variant); cursor: default;\n}\n";
-function wo(e) {
+}, wo = "\n.tm-host { height: 100%; }\n.tm {\n  display: flex; flex-direction: column; align-items: center; justify-content: center;\n  gap: 8px; height: 100%; box-sizing: border-box; cursor: default;\n  color: var(--dp-color-on-surface); font-family: inherit;\n}\n.tm-time {\n  font-size: 32px; font-weight: 600; letter-spacing: 0.5px;\n  font-variant-numeric: tabular-nums;\n}\n.tm-duration { display: flex; align-items: center; gap: 4px; font-size: var(--dp-font-sm); }\n.tm-field {\n  width: 52px; padding: 2px 4px; box-sizing: border-box;\n  border: 0; border-radius: 8px; text-align: center;\n  font: inherit; font-size: var(--dp-font-sm);\n  color: var(--dp-color-on-surface);\n  background: var(--dp-color-surface-container-high);\n}\n.tm-actions { display: flex; gap: 8px; }\n.tm-btn {\n  border: 0; border-radius: 10px; padding: 7px 14px; cursor: pointer;\n  font: inherit; font-size: var(--dp-font-sm);\n  background: var(--dp-color-primary); color: var(--dp-color-on-primary);\n}\n.tm-btn.secondary {\n  background: var(--dp-color-surface-container-high);\n  color: var(--dp-color-on-surface);\n}\n.tm-btn:disabled {\n  background: var(--dp-color-surface-container-high);\n  color: var(--dp-color-on-surface-variant); cursor: default;\n}\n";
+function To(e) {
 	return { mount(t, n) {
 		let r = document.createElement("style");
-		r.textContent = Co;
+		r.textContent = wo;
 		let i = document.createElement("div");
 		i.className = "tm-host", t.append(r, i);
 		let a = ro(e, { ctx: n });
@@ -2887,7 +2916,7 @@ function wo(e) {
 		};
 	} };
 }
-function To(e) {
-	e.registerCard("stopwatch", wo(mo)), e.registerCard("countdown", wo(So));
+function Eo(e) {
+	e.registerCard("stopwatch", To(mo)), e.registerCard("countdown", To(Co));
 }
-export { To as activate };
+export { Eo as activate };
