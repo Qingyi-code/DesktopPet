@@ -28,11 +28,13 @@ import {
   buildContent,
   imagesOfConversation,
   countImages,
+  nextTitle,
+  setConversationFiles,
 } from '../../plugins/com.desktoppet.chat/index.js'
 
 const msg = (role: string, content: string) => ({ role, content })
 
-type Conversation = { id: string; title: string; createdAt: number; updatedAt: number }
+type Conversation = { id: string; title: string; createdAt: number; updatedAt: number; files?: string[] }
 
 /** 插件是 JS，导出没有类型；断言列表时统一在这里收窄 */
 const ids = (list: Conversation[] | null) => (list ?? []).map((c) => c.id)
@@ -268,7 +270,7 @@ describe('migrateLegacy', () => {
 
 describe('storageErrorText', () => {
   it('QUOTA_EXCEEDED 说的是存储满了', () => {
-    expect(storageErrorText(new Error('QUOTA_EXCEEDED: key conv:x 超过 262144 字节'))).toContain(
+    expect(storageErrorText(new Error('QUOTA_EXCEEDED: key conv:x 超过 1048576 字节'))).toContain(
       '存储空间满了'
     )
     expect(storageErrorText(new Error('别的错'))).toContain('保存失败')
@@ -394,5 +396,69 @@ describe('loadHistory 的图片字段', () => {
     expect(kept[1].images).toBeUndefined()
     expect(kept[1].content).toBe('坏的')
     expect(kept[2].images).toBeUndefined()
+  })
+})
+
+describe('nextTitle', () => {
+  it('首条带文字的消息成为标题', () => {
+    expect(nextTitle('新对话', { role: 'user', content: '柴犬照片在哪' })).toBe('柴犬照片在哪')
+  })
+
+  it('纯图消息给「图片对话」', () => {
+    expect(
+      nextTitle('新对话', { role: 'user', content: '', images: [{ name: 'a.jpg', mime: 'image/jpeg' }] })
+    ).toBe('图片对话')
+  })
+
+  it('已经有标题就不再改', () => {
+    expect(nextTitle('柴犬照片', { role: 'user', content: '新的一句' })).toBeNull()
+  })
+
+  it('空白消息不改标题', () => {
+    expect(nextTitle('新对话', { role: 'user', content: '   ' })).toBeNull()
+  })
+})
+
+describe('会话的文件清单', () => {
+  it('setConversationFiles 更新指定会话且不改入参', () => {
+    const list = [newConversation('a', 1)] as Conversation[]
+    const next = setConversationFiles(list, 'a', ['x.jpg']) as Conversation[]
+    expect(next[0].files).toEqual(['x.jpg'])
+    expect(list[0].files).toBeUndefined()
+  })
+
+  it('loadConversations 保留合法的 files，丢掉坏项', () => {
+    const raw = [
+      { id: 'a', title: '甲', createdAt: 1, updatedAt: 2, files: ['a.jpg', 'b.jpg'] },
+      { id: 'b', title: '乙', createdAt: 1, updatedAt: 1, files: ['c.jpg', 42] },
+    ]
+    const list = loadConversations(raw) as Conversation[]
+    expect(list[0].files).toEqual(['a.jpg', 'b.jpg'])
+    expect(list[1].files).toEqual(['c.jpg'])
+  })
+})
+
+describe('storageErrorText 的真实错误形状', () => {
+  it('Tauri 拒绝时给的是字符串，也要认出来', () => {
+    expect(storageErrorText('QUOTA_EXCEEDED: key conv:x 超过 1048576 字节')).toContain('存储空间满了')
+  })
+
+  it('单键超限说的是这个会话太长', () => {
+    expect(storageErrorText(new Error('QUOTA_EXCEEDED: key conv:x 超过 262144 字节'))).toContain(
+      '这个会话太长了'
+    )
+  })
+
+  it('其余错误仍是保存失败', () => {
+    expect(storageErrorText('IO: disk full')).toContain('保存失败')
+    expect(storageErrorText(undefined)).toContain('保存失败')
+  })
+})
+
+describe('纯图消息没有字节时的兜底', () => {
+  it('用占位文字，避免发出空的 content', () => {
+    const history = [{ role: 'user', content: '', images: [{ name: 'x.jpg', mime: 'image/jpeg' }] }]
+    const req = buildRequest(history, { role: 'user', content: '继续' }, {})
+    expect(req[1]).toEqual({ role: 'user', content: '[图片]' })
   })
 })

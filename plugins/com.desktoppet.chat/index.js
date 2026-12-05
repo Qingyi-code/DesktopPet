@@ -59,6 +59,9 @@ export const CONVERSATION_LIMIT = 30
 const TITLE_CHARS = 16
 const DEFAULT_TITLE = '新对话'
 const LEGACY_TITLE = '以前的对话'
+const IMAGE_TITLE = '图片对话'
+/** 纯图消息的字节丢了以后，至少给模型一句话，别发空的 content */
+const IMAGE_PLACEHOLDER = '[图片]'
 
 /** 标题取首条消息的开头；换行压成空格，空白给默认值 */
 export function titleFromText(text) {
@@ -68,6 +71,15 @@ export function titleFromText(text) {
   if (flat === '') return DEFAULT_TITLE
   const chars = Array.from(flat)
   return chars.length > TITLE_CHARS ? `${chars.slice(0, TITLE_CHARS).join('')}…` : flat
+}
+
+/** 会话还没起名时，用第一条消息定标题；已经有名字就不动 */
+export function nextTitle(currentTitle, message) {
+  if (currentTitle !== DEFAULT_TITLE) return null
+  const text = typeof message.content === 'string' ? message.content : ''
+  if (text.trim() !== '') return titleFromText(text)
+  if (Array.isArray(message.images) && message.images.length > 0) return IMAGE_TITLE
+  return null
 }
 
 export function newConversation(id, now) {
@@ -88,7 +100,15 @@ export function loadConversations(raw) {
         Number.isFinite(item.createdAt) &&
         Number.isFinite(item.updatedAt)
     )
-    .map(({ id, title, createdAt, updatedAt }) => ({ id, title, createdAt, updatedAt }))
+    .map(({ id, title, createdAt, updatedAt, files }) => {
+      const keepFiles = Array.isArray(files)
+        ? files.filter((name) => typeof name === 'string' && name !== '')
+        : []
+      const item = { id, title, createdAt, updatedAt }
+      // 只记名字：用来在裁剪、删除会话时把对应文件一起删掉
+      if (keepFiles.length > 0) item.files = keepFiles
+      return item
+    })
     .sort((a, b) => b.updatedAt - a.updatedAt)
     .slice(0, CONVERSATION_LIMIT)
 }
@@ -115,6 +135,11 @@ export function removeConversation(list, id) {
   return list.filter((item) => item.id !== id)
 }
 
+/** 会话引用了哪些图片文件：裁剪历史与删会话都靠它回收 */
+export function setConversationFiles(list, id, files) {
+  return list.map((item) => (item.id === id ? { ...item, files: files.slice() } : item))
+}
+
 /** 发完一轮就把会话顶到最前，列表顺序即最近使用的顺序 */
 export function touchConversation(list, id, now) {
   const target = findConversation(list, id)
@@ -133,10 +158,15 @@ export function migrateLegacy(index, rawHistory, id, now) {
   }
 }
 
-/** 撞 1MB 总额时宿主抛的是 QUOTA_EXCEEDED 文本，别把它原样丢给用户 */
+/** 撞 1MB 总额时宿主抛的是 QUOTA_EXCEEDED 文本，别把它原样丢给用户。
+ *  invoke 拒绝时给的是字符串，不是 Error，两种都要认 */
 export function storageErrorText(err) {
-  const message = String((err && err.message) || '')
-  if (message.includes('QUOTA_EXCEEDED')) return '存储空间满了，删掉一些旧会话再试'
+  const message = err instanceof Error ? err.message : String(err ?? '')
+  if (message.includes('QUOTA_EXCEEDED')) {
+    // 262144 是单键上限：删别的会话没用，得先把这个会话变短
+    if (message.includes('262144')) return '这个会话太长了，删掉些旧消息再试'
+    return '存储空间满了，删掉一些旧会话再试'
+  }
   return '保存失败，稍后再试'
 }
 
@@ -184,13 +214,17 @@ export function buildContent(text, dataUrls) {
 
 /** 历史消息 → 请求消息：拿不到字节的图按纯文字发，不阻塞也不报错 */
 function messageOf(message, dataUrls, maxImages) {
-  const plain = { role: message.role, content: message.content }
-  const images = Array.isArray(message.images) ? message.images.slice(0, maxImages) : []
-  if (images.length === 0) return plain
+  const hasImages = Array.isArray(message.images) && message.images.length > 0
+  const images = hasImages ? message.images.slice(0, maxImages) : []
   const urls = images
     .map((img) => dataUrls[img.name])
     .filter((url) => typeof url === 'string' && url !== '')
-  if (urls.length === 0) return plain
+
+  if (urls.length === 0) {
+    // 纯图消息的字节丢了以后 content 会是空串，兼容接口不接受
+    const content = hasImages && message.content === '' ? IMAGE_PLACEHOLDER : message.content
+    return { role: message.role, content }
+  }
   return { role: message.role, content: buildContent(message.content, urls) }
 }
 
@@ -473,6 +507,7 @@ function mountEntry(el, ctx) {
 }
 
 const CONVERSATION_FULL = '会话太多了，删掉一些再新建'
+const READ_FAILED = Symbol('read-failed')
 
 /** 独立窗口里的对话本体 */
 function mountChat(el, ctx) {
@@ -587,12 +622,17 @@ function mountChat(el, ctx) {
   let currentId = null
   let history = []
   let busy = false
+  let loading = true
+  let readFailed = false
   let stopRequested = false
   let disposed = false
   /** 待发附件：{ name, mime, url, dataUrl } */
   let attachments = []
   /** 本窗口读到过字节的图，键是宿主给的文件名 */
   const dataUrls = new Map()
+
+  /** 读会话、读索引期间一律不许动：否则发送会用空历史覆盖存储 */
+  const locked = () => busy || loading || readFailed
 
   const nextId = () => crypto.randomUUID()
 
@@ -609,8 +649,8 @@ function mountChat(el, ctx) {
     sendBtn.textContent = busy ? '■' : '↑'
     sendBtn.classList.toggle('is-stop', busy)
     sendBtn.title = busy ? '停止' : '发送'
-    sendBtn.disabled = busy ? false : !canSend(input.value, false, attachments.length)
-    plusBtn.disabled = busy || attachments.length >= MAX_IMAGES
+    sendBtn.disabled = busy ? false : locked() || !canSend(input.value, false, attachments.length)
+    plusBtn.disabled = locked() || attachments.length >= MAX_IMAGES
   }
 
   const scrollToBottom = () => {
@@ -697,12 +737,12 @@ function mountChat(el, ctx) {
 
   const renderAttachments = () => {
     stripEl.replaceChildren(
-      ...attachments.map((item, position) => {
+      ...attachments.map((entry) => {
         const box = document.createElement('div')
         box.className = 'chat-attach'
 
         const img = document.createElement('img')
-        img.src = item.url
+        img.src = entry.url
         img.alt = ''
 
         const del = document.createElement('button')
@@ -711,7 +751,10 @@ function mountChat(el, ctx) {
         del.textContent = '×'
         del.title = '移除'
         del.addEventListener('click', () => {
-          attachments = attachments.filter((_, i) => i !== position)
+          // 这张图还没进任何历史，直接删文件，别让它变成孤儿
+          attachments = attachments.filter((item) => item.name !== entry.name)
+          dataUrls.delete(entry.name)
+          ctx.services.files.remove(entry.name).catch((err) => ctx.log.warn('删除未发送的图片失败', err))
           renderAttachments()
           syncSend()
         })
@@ -731,7 +774,7 @@ function mountChat(el, ctx) {
 
   const addFiles = async (files) => {
     for (const file of Array.from(files || [])) {
-      if (disposed || busy) return
+      if (disposed || locked()) return
       const reason = checkImage(file, attachments.length)
       if (reason) {
         showHint(imageIssueText(reason))
@@ -798,7 +841,16 @@ function mountChat(el, ctx) {
   const persistConversation = () => {
     if (!currentId) return
     const id = currentId
-    index = touchConversation(index, id, Date.now())
+    // 历史被 HISTORY_LIMIT 裁掉后，掉出去的消息里的图片会变成孤儿文件
+    const names = imagesOfConversation(history)
+    const previous = findConversation(index, id)
+    const stale = (previous && Array.isArray(previous.files) ? previous.files : []).filter(
+      (name) => !names.includes(name)
+    )
+    stale.forEach((name) => {
+      ctx.services.files.remove(name).catch((err) => ctx.log.warn('删除旧图失败', err))
+    })
+    index = setConversationFiles(touchConversation(index, id, Date.now()), id, names)
     ctx.services.storage.set(`conv:${id}`, history).catch((err) => {
       setNotice(storageErrorText(err))
       ctx.log.warn('保存聊天记录失败', err)
@@ -808,36 +860,45 @@ function mountChat(el, ctx) {
   }
 
   let armedTimers = new Set()
+  let armedButtons = new Set()
 
+  const resetArmed = (button) => {
+    button.dataset.armed = ''
+    button.classList.remove('is-armed')
+    button.textContent = button === delBtn ? '删除对话' : '×'
+  }
+
+  /** 任何一处新确认都要把别的按钮复原：否则会留下「点一次就删」的按钮 */
   const disarm = () => {
     armedTimers.forEach((timer) => clearTimeout(timer))
     armedTimers = new Set()
+    armedButtons.forEach(resetArmed)
+    armedButtons = new Set()
   }
 
   /** 两次点击才删：第一次把按钮改成「确认删除？」，3 秒不动复原 */
-  const armDelete = (button, label, action) => {
-    if (busy) return
+  const armDelete = (button, action) => {
+    if (locked()) return
     if (button.dataset.armed === '1') {
-      button.dataset.armed = ''
       disarm()
       action()
       return
     }
     disarm()
     button.dataset.armed = '1'
+    armedButtons.add(button)
     button.textContent = '确认删除？'
     button.classList.add('is-armed')
     const timer = setTimeout(() => {
-      button.dataset.armed = ''
-      button.textContent = label
-      button.classList.remove('is-armed')
+      resetArmed(button)
+      armedButtons.delete(button)
       armedTimers.delete(timer)
     }, 3000)
     armedTimers.add(timer)
   }
 
   const startRename = (item, titleEl) => {
-    if (busy) return
+    if (locked()) return
     const rename = document.createElement('input')
     rename.className = 'chat-rename'
     rename.value = item.title
@@ -867,14 +928,13 @@ function mountChat(el, ctx) {
     rename.addEventListener('blur', () => finish(true))
   }
 
-  const deleteConversation = async (id) => {
-    if (!currentId || busy) return
-    // 图片名在正文里：先拿到再删键，否则文件永远留在磁盘上
-    const raw =
-      id === currentId ? null : await ctx.services.storage.get(`conv:${id}`).catch(() => undefined)
-    if (disposed) return
-    const messages = id === currentId ? history : loadHistory(raw)
-    imagesOfConversation(messages).forEach((name) => {
+  const deleteConversation = (id) => {
+    if (!currentId || locked()) return
+    const target = findConversation(index, id)
+    // 索引里记的文件名 + 当前会话里还看得到的图，两份合起来才算全
+    const names = new Set(target && Array.isArray(target.files) ? target.files : [])
+    if (id === currentId) imagesOfConversation(history).forEach((name) => names.add(name))
+    names.forEach((name) => {
       ctx.services.files.remove(name).catch((err) => ctx.log.warn('删除图片失败', err))
     })
 
@@ -897,7 +957,7 @@ function mountChat(el, ctx) {
       }
       history = []
       renderLog()
-      loadCurrent()
+      void loadCurrent()
     }
     syncSide()
     syncCount()
@@ -928,49 +988,70 @@ function mountChat(el, ctx) {
     })
     del.addEventListener('click', (event) => {
       event.stopPropagation()
-      armDelete(del, '×', () => void deleteConversation(item.id))
+      armDelete(del, () => deleteConversation(item.id))
     })
     return row
   }
 
   function syncSide() {
-    newBtn.disabled = busy || index.length >= CONVERSATION_LIMIT
+    newBtn.disabled = locked() || index.length >= CONVERSATION_LIMIT
     newBtn.title = index.length >= CONVERSATION_LIMIT ? CONVERSATION_FULL : '新对话'
-    delBtn.disabled = busy
+    delBtn.disabled = locked()
     listEl.replaceChildren(...index.map(buildItem))
   }
 
   async function loadCurrent() {
     if (!currentId) return
     const id = currentId
+    loading = true
+    readFailed = false
+    syncSend()
+    syncSide()
     const raw = await ctx.services.storage.get(`conv:${id}`).catch((err) => {
       ctx.log.warn('读取聊天记录失败', err)
-      return undefined
+      return READ_FAILED
     })
     if (disposed || id !== currentId) return
+    if (raw === READ_FAILED) {
+      // 读不出来就当空会话继续发，会把原记录覆盖掉：锁住，让用户重试
+      loading = false
+      readFailed = true
+      history = []
+      renderLog()
+      syncCount()
+      syncSend()
+      syncSide()
+      showHint('这段对话读不出来，重新点一下左边的会话再试')
+      return
+    }
     history = loadHistory(raw)
+    loading = false
     renderLog()
     syncCount()
+    syncSend()
+    syncSide()
     void prefillImages(history)
   }
 
   function openConversation(id) {
-    if (busy || id === currentId) {
+    // 读失败的会话允许再点一次重试，也允许切走：否则用户会被卡死在这一个会话里
+    if (busy || loading || (id === currentId && !readFailed)) {
       side.classList.remove('is-open')
       return
     }
     currentId = id
     history = []
+    readFailed = false
     renderLog()
     syncCount()
     syncSide()
     setNotice('')
     side.classList.remove('is-open')
-    loadCurrent()
+    void loadCurrent()
   }
 
   const createConversation = () => {
-    if (busy) return
+    if (busy || loading) return
     const fresh = newConversation(nextId(), Date.now())
     const next = addConversation(index, fresh)
     if (!next) {
@@ -981,6 +1062,7 @@ function mountChat(el, ctx) {
     index = next
     currentId = fresh.id
     history = []
+    readFailed = false
     persistIndex()
     ctx.services.storage.set(`conv:${fresh.id}`, []).catch((err) => {
       setNotice(storageErrorText(err))
@@ -990,12 +1072,13 @@ function mountChat(el, ctx) {
     syncSide()
     syncSend()
     setNotice('')
+    side.classList.remove('is-open')
     input.focus()
   }
 
   const send = async () => {
     const text = input.value.trim()
-    if (!canSend(text, busy, attachments.length)) return
+    if (locked() || !canSend(text, busy, attachments.length)) return
 
     const images = attachments.map(({ name, mime }) => ({ name, mime }))
     const message =
@@ -1021,6 +1104,10 @@ function mountChat(el, ctx) {
     history = pushMessage(history, message)
     appendBubble('user', text, images)
     syncCount()
+    // 第一条消息决定会话标题，之后用户改过的名字不再被覆盖
+    const conversation = findConversation(index, currentId)
+    const titled = conversation ? nextTitle(conversation.title, message) : null
+    if (titled) index = renameConversation(index, currentId, titled)
     persistConversation()
     scrollToBottom()
 
@@ -1075,7 +1162,7 @@ function mountChat(el, ctx) {
 
   const onDeleteClick = () => {
     if (!currentId) return
-    armDelete(delBtn, '删除对话', () => void deleteConversation(currentId))
+    armDelete(delBtn, () => deleteConversation(currentId))
   }
 
   const onKeydown = (event) => {
@@ -1108,9 +1195,15 @@ function mountChat(el, ctx) {
       const migrated = migrateLegacy(next, legacy, nextId(), Date.now())
       if (migrated) {
         next = [migrated.conversation]
-        ctx.services.storage.set(`conv:${migrated.conversation.id}`, migrated.messages).catch(() => undefined)
-        ctx.services.storage.remove('history').catch(() => undefined)
-        persistIndexFor(next)
+        // 先落正文、再落索引、最后才删旧键：任一步失败都留着旧数据，下次重试
+        try {
+          await ctx.services.storage.set(`conv:${migrated.conversation.id}`, migrated.messages)
+          await ctx.services.storage.set('conversations', next)
+          await ctx.services.storage.remove('history')
+        } catch (err) {
+          setNotice(storageErrorText(err))
+          ctx.log.warn('迁移旧对话失败', err)
+        }
       }
     }
 
@@ -1118,14 +1211,14 @@ function mountChat(el, ctx) {
       const fresh = newConversation(nextId(), Date.now())
       next = [fresh]
       persistIndexFor(next)
-      ctx.services.storage.set(`conv:${fresh.id}`, []).catch(() => undefined)
+      ctx.services.storage.set(`conv:${fresh.id}`, []).catch((err) => {
+        setNotice(storageErrorText(err))
+      })
     }
 
+    if (disposed) return
     index = next
     currentId = (findConversation(index, currentId) || index[0]).id
-    syncSide()
-    syncCount()
-    syncSend()
     await loadCurrent()
   }
 
@@ -1199,6 +1292,11 @@ function mountChat(el, ctx) {
     disposed = true
     stopRequested = true
     disarm()
+    // 还没发出去的附件也落过盘了，关窗时一并回收
+    attachments.forEach((entry) => {
+      ctx.services.files.remove(entry.name).catch(() => undefined)
+    })
+    attachments = []
     newBtn.removeEventListener('click', createConversation)
     delBtn.removeEventListener('click', onDeleteClick)
     sendBtn.removeEventListener('click', onSendClick)
