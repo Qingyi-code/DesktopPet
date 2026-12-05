@@ -1,8 +1,11 @@
 import { reactive } from 'vue'
 import {
+  CONTEXT_OPTIONS,
   DEFAULT_ASSISTANT,
   DEFAULT_ASSISTANT_ID,
+  DEFAULT_CONTEXT_MESSAGES,
   addConversation,
+  applyModelDefaults,
   buildRequest,
   canSend,
   checkImage,
@@ -27,11 +30,14 @@ import {
   storageErrorText,
   touchConversation,
   updateAssistant,
+  updateConversationSettings,
 } from './chat-core.js'
 import { blobToDataUrl, compressImage } from './images.js'
 
 /** foot 上「删除对话」按钮的二次确认键，与会话 id 区分开 */
 export const CURRENT_ARM = '__current__'
+
+const THINKING_LABELS = { off: '关', low: '低', medium: '中', high: '高' }
 
 const READ_FAILED = Symbol('read-failed')
 const CONVERSATION_FULL = '会话太多了，删掉一些再新建'
@@ -67,9 +73,115 @@ export function useChat(ctx) {
     currentAssistantId: DEFAULT_ASSISTANT_ID,
     assistantPanelOpen: false,
     assistantMenuOpen: false,
+    /** 宿主给的可选模型；空数组时插件按「没配」处理 */
+    models: [],
+    modelsError: '',
   })
 
   const nextId = () => crypto.randomUUID()
+
+  // 模型列表读不到不能挡住聊天：错误写进 modelsError，由界面决定怎么提示
+  async function loadModels() {
+    try {
+      const list = await ctx.services.llm.listModels()
+      if (disposed) return
+      if (!Array.isArray(list)) throw new Error('模型列表格式不对')
+      chat.models = list
+      chat.modelsError = ''
+    } catch (err) {
+      if (disposed) return
+      chat.models = []
+      chat.modelsError = errorText(err && err.code, err && err.message)
+      ctx.log.warn('读取模型列表失败', err)
+    }
+  }
+
+  function currentModel() {
+    const conversation = findConversation(chat.index, chat.currentId)
+    const wanted = conversation?.modelId
+    return (
+      chat.models.find((model) => model.id === wanted) ??
+      chat.models.find((model) => model.active) ??
+      chat.models[0] ??
+      null
+    )
+  }
+
+  /** 能力表里没有的档位一律当 off：模型被换掉后旧会话不能带着不支持的参数发出去 */
+  function currentThinking() {
+    const conversation = findConversation(chat.index, chat.currentId)
+    const allowed = currentModel()?.capabilities?.thinking
+    const value = conversation?.thinking
+    if (typeof value === 'string' && Array.isArray(allowed) && allowed.includes(value)) return value
+    return 'off'
+  }
+
+  function currentContext() {
+    const conversation = findConversation(chat.index, chat.currentId)
+    const value = conversation?.contextMessages
+    return CONTEXT_OPTIONS.includes(value) ? value : DEFAULT_CONTEXT_MESSAGES
+  }
+
+  function activeModelId() {
+    const model = chat.models.find((candidate) => candidate.active) ?? chat.models[0]
+    return model ? model.id : undefined
+  }
+
+  /** 新建会话带上当前使用中的模型与默认设置 */
+  function freshConversationOptions() {
+    return {
+      modelId: activeModelId(),
+      thinking: 'off',
+      contextMessages: DEFAULT_CONTEXT_MESSAGES,
+    }
+  }
+
+  function saveConversationSettings(patch) {
+    if (!chat.currentId) return
+    chat.index = updateConversationSettings(chat.index, chat.currentId, patch)
+    persistIndex()
+  }
+
+  function setModel(id) {
+    if (!chat.models.some((model) => model.id === id)) return
+    chat.index = applyModelDefaults(
+      updateConversationSettings(chat.index, chat.currentId, { modelId: id }),
+      chat.models
+    )
+    persistIndex()
+  }
+
+  function setThinking(level) {
+    const allowed = currentModel()?.capabilities?.thinking
+    if (!Array.isArray(allowed) || !allowed.includes(level)) return
+    saveConversationSettings({ thinking: level })
+  }
+
+  function setContext(count) {
+    if (!CONTEXT_OPTIONS.includes(count)) return
+    saveConversationSettings({ contextMessages: count })
+  }
+
+  function thinkingChoices() {
+    const model = currentModel()
+    const allowed = model?.capabilities?.thinking
+    const values =
+      Array.isArray(allowed) && allowed.length > 0 ? allowed : ['off']
+    return values.map((value) => ({ value, label: THINKING_LABELS[value] ?? value }))
+  }
+
+  function contextChoices() {
+    return CONTEXT_OPTIONS.map((value) => ({
+      value,
+      label:
+        value === 0 ? '不带历史' : value === DEFAULT_CONTEXT_MESSAGES ? '全部' : `最近 ${value} 条`,
+    }))
+  }
+
+  function contextDisabled() {
+    const model = currentModel()
+    return !model || model.capabilities?.context === false
+  }
 
   // 旧 635：读会话、读索引期间一律不许动，否则发送会用空历史覆盖存储
   function locked() {
@@ -156,6 +268,8 @@ export function useChat(ctx) {
 
   // 旧 1181-1223：读助理 → 读索引 → 迁移旧版单会话 → 空则首建 → 落当前会话与助理
   async function init() {
+    await loadModels()
+    if (disposed) return
     const rawAssistants = await ctx.services.storage.get('assistants').catch((err) => {
       ctx.log.warn('读取助理列表失败', err)
       return undefined
@@ -194,13 +308,20 @@ export function useChat(ctx) {
     }
 
     if (next.length === 0) {
-      const fresh = newConversation(nextId(), Date.now(), chat.currentAssistantId)
+      const fresh = newConversation(
+        nextId(),
+        Date.now(),
+        chat.currentAssistantId,
+        freshConversationOptions()
+      )
       next = [fresh]
       persistIndex(next, false)
       ctx.services.storage.set(`conv:${fresh.id}`, []).catch((err) => {
         chat.notice = storageErrorText(err)
       })
     }
+
+    next = applyModelDefaults(next, chat.models)
 
     if (disposed) return
     chat.index = next
@@ -370,7 +491,12 @@ export function useChat(ctx) {
   // 旧 1053-1077：新会话挂当前助理；返回是否创建成功（供切助理回退判断）
   function createConversation() {
     if (chat.busy || chat.loading) return false
-    const fresh = newConversation(nextId(), Date.now(), chat.currentAssistantId)
+    const fresh = newConversation(
+      nextId(),
+      Date.now(),
+      chat.currentAssistantId,
+      freshConversationOptions()
+    )
     const next = addConversation(chat.index, fresh)
     if (!next) {
       chat.notice = CONVERSATION_FULL
@@ -411,7 +537,12 @@ export function useChat(ctx) {
       if (next) {
         chat.currentId = next.id
       } else {
-        const fresh = newConversation(nextId(), Date.now(), chat.currentAssistantId)
+        const fresh = newConversation(
+          nextId(),
+          Date.now(),
+          chat.currentAssistantId,
+          freshConversationOptions()
+        )
         chat.index = addConversation(chat.index, fresh) ?? [fresh]
         chat.currentId = fresh.id
         ctx.services.storage.set(`conv:${chat.currentId}`, []).catch(() => undefined)
@@ -529,8 +660,16 @@ export function useChat(ctx) {
     let answer = ''
     let failed = false
     let stopped = false
+    const model = currentModel()
+    const thinking = currentThinking()
     try {
-      for await (const piece of ctx.services.llm.chat({ messages })) {
+      for await (const piece of ctx.services.llm.chat({
+        messages,
+        modelId: model ? model.id : undefined,
+        // off 不传：诗酱之类不认这个参数的模型不该因为多一个字段报错
+        thinking: thinking === 'off' ? undefined : thinking,
+        contextMessages: currentContext(),
+      })) {
         // 先看停止标志再拼接：否则点了停止还会多显示一段
         if (stopRequested) {
           stopped = true
@@ -559,6 +698,8 @@ export function useChat(ctx) {
         chat.history = pushMessage(chat.history, { role: 'assistant', content: answer })
         persistConversation()
       }
+      // 流正常结束却一个字都没有：说清楚，别让用户对着空气等
+      if (!failed && !stopped && answer === '') chat.hint = '模型没有返回文字'
     }
   }
 
@@ -607,6 +748,16 @@ export function useChat(ctx) {
   Object.assign(chat, {
     locked,
     init,
+    loadModels,
+    currentModel,
+    currentThinking,
+    currentContext,
+    setModel,
+    setThinking,
+    setContext,
+    thinkingChoices,
+    contextChoices,
+    contextDisabled,
     openWindow,
     currentAssistant,
     switchAssistant,

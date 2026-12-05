@@ -5,6 +5,14 @@
 
 export const HISTORY_LIMIT = 40
 
+/** 会话级三件套：用哪条模型、思考等级、带多少条历史 */
+export const CONTEXT_OPTIONS = [0, 5, 10, 20, 40]
+export const DEFAULT_CONTEXT_MESSAGES = 40
+export const THINKING_LEVELS = ['off', 'low', 'medium', 'high']
+
+const isThinking = (value) => THINKING_LEVELS.includes(value)
+const isContext = (value) => CONTEXT_OPTIONS.includes(value)
+
 /** 固定一句；不做配置界面，用户要换语气就去改代码 */
 export const SYSTEM_PROMPT = '你是一个简洁、直接的中文助手。回答尽量短，必要时才展开。'
 
@@ -83,8 +91,22 @@ export function nextTitle(currentTitle, message) {
   return null
 }
 
-export function newConversation(id, now, assistantId = DEFAULT_ASSISTANT_ID) {
-  return { id, title: DEFAULT_TITLE, createdAt: now, updatedAt: now, assistantId }
+export function newConversation(id, now, assistantId = DEFAULT_ASSISTANT_ID, options = {}) {
+  const conversation = {
+    id,
+    title: DEFAULT_TITLE,
+    createdAt: now,
+    updatedAt: now,
+    assistantId,
+    thinking: isThinking(options.thinking) ? options.thinking : 'off',
+    contextMessages: isContext(options.contextMessages)
+      ? options.contextMessages
+      : DEFAULT_CONTEXT_MESSAGES,
+  }
+  if (typeof options.modelId === 'string' && options.modelId !== '') {
+    conversation.modelId = options.modelId
+  }
+  return conversation
 }
 
 /** 存储里可能是手改过的旧数据：字段不全的项直接丢，别让侧栏崩。
@@ -103,7 +125,7 @@ export function loadConversations(raw, assistantIds = null) {
         Number.isFinite(item.createdAt) &&
         Number.isFinite(item.updatedAt)
     )
-    .map(({ id, title, createdAt, updatedAt, files, assistantId }) => {
+    .map(({ id, title, createdAt, updatedAt, files, assistantId, modelId, thinking, contextMessages }) => {
       const keepFiles = Array.isArray(files)
         ? files.filter((name) => typeof name === 'string' && name !== '')
         : []
@@ -115,6 +137,10 @@ export function loadConversations(raw, assistantIds = null) {
       if (assistantIds && !assistantIds.includes(item.assistantId)) {
         item.assistantId = DEFAULT_ASSISTANT_ID
       }
+      // 模型 id 只校验形状，是否还存在交给 applyModelDefaults（要等模型列表读回来）
+      if (typeof modelId === 'string' && modelId !== '') item.modelId = modelId
+      item.thinking = isThinking(thinking) ? thinking : 'off'
+      item.contextMessages = isContext(contextMessages) ? contextMessages : DEFAULT_CONTEXT_MESSAGES
       return item
     })
     .sort((a, b) => b.updatedAt - a.updatedAt)
@@ -124,6 +150,43 @@ export function loadConversations(raw, assistantIds = null) {
 
 export function findConversation(list, id) {
   return list.find((item) => item.id === id) ?? null
+}
+
+/** 只改这三个会话级设置；`updatedAt` 是消息时间，不因为它变化 */
+export function updateConversationSettings(list, id, patch = {}) {
+  return list.map((item) => {
+    if (item.id !== id) return item
+    const next = { ...item }
+    if (typeof patch?.modelId === 'string' && patch.modelId !== '') next.modelId = patch.modelId
+    if (isThinking(patch?.thinking)) next.thinking = patch.thinking
+    if (isContext(patch?.contextMessages)) next.contextMessages = patch.contextMessages
+    return next
+  })
+}
+
+/** 模型列表读回来以后校正每个会话：模型被删就落到使用中的，思考不被支持就关掉。
+ *  `models` 为空（读失败 / 用户一个都没配）时不动 modelId——别把用户的选择抹掉 */
+export function applyModelDefaults(list, models) {
+  const available = Array.isArray(models) ? models : []
+  return list.map((item) => {
+    const next = { ...item }
+    next.thinking = isThinking(next.thinking) ? next.thinking : 'off'
+    next.contextMessages = isContext(next.contextMessages)
+      ? next.contextMessages
+      : DEFAULT_CONTEXT_MESSAGES
+    if (available.length === 0) {
+      next.thinking = 'off'
+      return next
+    }
+    const model =
+      available.find((candidate) => candidate.id === next.modelId) ??
+      available.find((candidate) => candidate.active) ??
+      available[0]
+    next.modelId = model.id
+    const allowed = Array.isArray(model.capabilities?.thinking) ? model.capabilities.thinking : []
+    if (!allowed.includes(next.thinking)) next.thinking = 'off'
+    return next
+  })
 }
 
 /** 满了返回 null：由调用方挡住新建并说明原因，不静默丢旧的 */
@@ -360,7 +423,7 @@ export function countImages(messages) {
 const ERROR_TEXT = {
   config: '请先在 设置 → 模型 里配置接口地址与 Key',
   auth: 'Key 不对或没有权限，去 设置 → 模型 检查',
-  'rate-limit': '请求太频繁，稍后再试',
+  'rate-limit': '请求次数用完了或太频繁，稍后再试',
   network: '网络不通，检查代理或接口地址',
   server: '模型服务出错',
   aborted: '已停止',

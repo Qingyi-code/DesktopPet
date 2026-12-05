@@ -37,3 +37,16 @@ describe('send 的流式气泡收起', () => {
     expect(chat.tail).toEqual({ kind: 'stopped', text: '（已停止）' })
   })
 })
+
+describe('模型、思考与上下文', () => {
+  it('send 把模型、思考、上下文交给宿主', async () => {
+    const ctx = makeCtx(['好'])
+    const chat = useChat(ctx)
+    await chat.init()
+    chat.setModel('m2')
+    chat.draft = '嗨'
+    await chat.send()
+    expect(ctx.llmRequests[0]).toMatchObject({ modelId: 'm2', contextMessages: 40 })
+    expect(ctx.llmRequests[0].thinking).toBeUndefined()
+  })
+})
