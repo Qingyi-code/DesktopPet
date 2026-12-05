@@ -297,7 +297,7 @@ pub async fn llm_request(
     let Some(url) = chat_url(&config.base_url) else {
         return fail("invalid-url", "接口地址必须是 http(s) 开头");
     };
-    let Some(key) = llm_key::read_api_key(&root) else {
+    let Some(key) = llm_key::read_api_key(&root, "default") else {
         return fail("no-key", "还没有配置 API Key");
     };
 
