@@ -142,6 +142,18 @@ const STYLE = `
   width: 100%; max-width: 640px; margin: 0 auto; box-sizing: border-box;
 }
 .chat-hint { font-size: var(--dp-font-xs); color: var(--dp-color-on-surface-variant); padding-bottom: 6px; }
+.chat-llm-bar {
+  width: 100%; max-width: 640px; margin: 0 auto 6px; display: flex;
+  align-items: center; gap: 10px; flex-wrap: wrap;
+  font-size: var(--dp-font-xs); color: var(--dp-color-on-surface-variant);
+}
+.chat-llm-bar label { display: flex; align-items: center; gap: 4px; }
+.chat-llm-select {
+  height: 26px; max-width: 160px; border: 1px solid var(--dp-color-outline-variant);
+  border-radius: 6px; background: transparent; color: inherit; font: inherit;
+  font-size: var(--dp-font-xs); padding: 0 4px;
+}
+.chat-llm-select:disabled { opacity: 0.55; }
 .chat-compose {
   display: flex; flex-direction: column; gap: 6px; padding: 8px;
   border-radius: 18px; background: var(--dp-color-surface-container-high);

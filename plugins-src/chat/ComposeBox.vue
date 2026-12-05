@@ -42,6 +42,47 @@ const onKeydown = (event) => {
 <template>
   <div>
     <p v-show="chat.hint !== ''" class="chat-hint">{{ chat.hint }}</p>
+    <div class="chat-llm-bar">
+      <label>
+        模型
+        <select
+          class="chat-llm-select"
+          :value="chat.currentModel()?.id || ''"
+          @change="chat.setModel($event.target.value)"
+        >
+          <option v-if="chat.models.length === 0" value="">
+            {{ chat.modelsError || '未配置模型' }}
+          </option>
+          <option v-for="m in chat.models" :key="m.id" :value="m.id">{{ m.name }}</option>
+        </select>
+      </label>
+      <label>
+        思考
+        <select
+          class="chat-llm-select"
+          :value="chat.currentThinking()"
+          :disabled="chat.thinkingChoices().length <= 1"
+          @change="chat.setThinking($event.target.value)"
+        >
+          <option v-for="t in chat.thinkingChoices()" :key="t.value" :value="t.value">
+            {{ t.label }}
+          </option>
+        </select>
+      </label>
+      <label>
+        上下文
+        <select
+          class="chat-llm-select"
+          :value="String(chat.currentContext())"
+          :disabled="chat.contextDisabled()"
+          @change="chat.setContext(Number($event.target.value))"
+        >
+          <option v-for="c in chat.contextChoices()" :key="c.value" :value="String(c.value)">
+            {{ c.label }}
+          </option>
+        </select>
+      </label>
+    </div>
     <div class="chat-compose">
       <div v-show="chat.attachments.length > 0" class="chat-attach-strip">
         <div v-for="entry in chat.attachments" :key="entry.name" class="chat-attach">

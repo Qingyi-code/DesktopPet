@@ -4,6 +4,7 @@ import {
   DEFAULT_ASSISTANT,
   DEFAULT_ASSISTANT_ID,
   DEFAULT_CONTEXT_MESSAGES,
+  THINKING_LABELS,
   addConversation,
   applyModelDefaults,
   buildRequest,
@@ -36,8 +37,6 @@ import { blobToDataUrl, compressImage } from './images.js'
 
 /** foot 上「删除对话」按钮的二次确认键，与会话 id 区分开 */
 export const CURRENT_ARM = '__current__'
-
-const THINKING_LABELS = { off: '关', low: '低', medium: '中', high: '高' }
 
 const READ_FAILED = Symbol('read-failed')
 const CONVERSATION_FULL = '会话太多了，删掉一些再新建'

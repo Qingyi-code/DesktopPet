@@ -9,6 +9,8 @@ export const HISTORY_LIMIT = 40
 export const CONTEXT_OPTIONS = [0, 5, 10, 20, 40]
 export const DEFAULT_CONTEXT_MESSAGES = 40
 export const THINKING_LEVELS = ['off', 'low', 'medium', 'high']
+/** 下拉里的中文标签；能力过滤在 useChat 里做 */
+export const THINKING_LABELS = { off: '关', low: '低', medium: '中', high: '高' }
 
 const isThinking = (value) => THINKING_LEVELS.includes(value)
 const isContext = (value) => CONTEXT_OPTIONS.includes(value)
