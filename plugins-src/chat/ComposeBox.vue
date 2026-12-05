@@ -1,10 +1,26 @@
 <script setup>
-import { ref } from 'vue'
+import { nextTick, ref, watch } from 'vue'
 import { canSend, MAX_IMAGES } from './chat-core.js'
 
 const props = defineProps({ chat: { type: Object, required: true } })
 
 const fileInput = ref(null)
+const inputEl = ref(null)
+
+// 旧 1076：新建/切换会话后回到输入框；旧 send finally：发送结束后同样回到输入框。
+// 切换会话旧版不聚焦，这里一并聚焦（无害的小便利）
+watch(
+  () => props.chat.currentId,
+  () => {
+    if (!props.chat.busy) nextTick(() => inputEl.value?.focus())
+  }
+)
+watch(
+  () => props.chat.busy,
+  (busy) => {
+    if (!busy) nextTick(() => inputEl.value?.focus())
+  }
+)
 
 // 旧 1236-1241：清空 value 才能再次选同一张图
 const onFileChange = (event) => {
@@ -59,6 +75,7 @@ const onKeydown = (event) => {
           @change="onFileChange"
         />
         <textarea
+          ref="inputEl"
           class="chat-input"
           placeholder="说点什么…"
           rows="1"
