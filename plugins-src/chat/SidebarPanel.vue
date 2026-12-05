@@ -40,7 +40,7 @@ const renameDraft = ref('')
           @blur="chat.renamingId === item.id && chat.commitRename(item.id, renameDraft)"
           @click.stop
         />
-        <span v-else class="chat-side-item-title" :title="item.title" @dblclick.stop="chat.beginRename(item.id)">
+        <span v-else class="chat-side-item-title" :title="item.title" @dblclick.stop="renameDraft = item.title; chat.beginRename(item.id)">
           {{ item.title }}
         </span>
         <button

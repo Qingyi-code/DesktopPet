@@ -2984,7 +2984,19 @@ function zo(e) {
 function Bo(e, t, n = 0) {
 	return t ? !1 : n > 0 || typeof e == "string" && e.trim() !== "";
 }
-function Vo(e, t) {
+var Vo = [
+	"image/png",
+	"image/jpeg",
+	"image/webp",
+	"image/gif"
+];
+function Ho(e, t) {
+	return !e || !Vo.includes(e.type) ? "type" : Number(e.size) > 0xa00000 ? "size" : t >= 4 ? "count" : null;
+}
+function Uo(e) {
+	return e === "type" ? "只支持 PNG / JPEG / WebP / GIF" : e === "size" ? "这张图超过 10MB" : e === "count" ? "最多 4 张" : "这张图加不进来";
+}
+function Wo(e, t) {
 	let n = Object.values(t || {}).filter((e) => typeof e == "string" && e !== ""), r = String(e ?? "");
 	if (n.length === 0) return r;
 	let i = n.map((e) => ({
@@ -2996,7 +3008,7 @@ function Vo(e, t) {
 		text: r
 	}), i;
 }
-function Ho(e, t, n) {
+function Go(e, t, n) {
 	let r = Array.isArray(e.images) && e.images.length > 0, i = (r ? e.images.slice(0, n) : []).map((e) => t[e.name]).filter((e) => typeof e == "string" && e !== "");
 	if (i.length === 0) {
 		let t = r && e.content === "" ? Do : e.content;
@@ -3007,10 +3019,10 @@ function Ho(e, t, n) {
 	}
 	return {
 		role: e.role,
-		content: Vo(e.content, i)
+		content: Wo(e.content, i)
 	};
 }
-function Uo(e, t, n = {}) {
+function Ko(e, t, n = {}) {
 	let r = [...e, t], i = 3, a = 8, o = Array(r.length);
 	for (let e = r.length - 1; e >= 0; --e) {
 		let t = r[e], s = e === r.length - 1, c = Array.isArray(t.images) ? t.images.length : 0;
@@ -3021,7 +3033,7 @@ function Uo(e, t, n = {}) {
 			};
 			continue;
 		}
-		let l = Ho(t, n, s ? c : Math.min(c, a));
+		let l = Go(t, n, s ? c : Math.min(c, a));
 		o[e] = l;
 		let u = Array.isArray(l.content) ? l.content.filter((e) => e.type === "image_url").length : 0;
 		u !== 0 && (a -= u, --i);
@@ -3031,13 +3043,13 @@ function Uo(e, t, n = {}) {
 		content: vo
 	}, ...o];
 }
-function Wo(e) {
+function qo(e) {
 	return (e || []).flatMap((e) => Array.isArray(e.images) ? e.images.map((e) => e.name) : []);
 }
-function Go(e) {
-	return Wo(e).length;
+function Jo(e) {
+	return qo(e).length;
 }
-var Ko = {
+var Yo = {
 	config: "请先在 设置 → 模型 里配置接口地址与 Key",
 	auth: "Key 不对或没有权限，去 设置 → 模型 检查",
 	"rate-limit": "请求太频繁，稍后再试",
@@ -3045,20 +3057,20 @@ var Ko = {
 	server: "模型服务出错",
 	aborted: "已停止"
 };
-function qo(e, t) {
-	return e === "server" && typeof t == "string" && t !== "" ? `模型服务出错：${t}` : Ko[e] ?? "出错了，稍后再试";
+function Xo(e, t) {
+	return e === "server" && typeof t == "string" && t !== "" ? `模型服务出错：${t}` : Yo[e] ?? "出错了，稍后再试";
 }
-function Jo(e) {
+function Zo(e) {
 	return e === "too-many-windows" ? "窗口开太多了，关掉几个再试" : e === "not-supported" ? "这张卡不支持独立窗口" : "打开窗口失败";
 }
 // plugins-src/chat/images.js
-function Yo(e) {
+function Qo(e) {
 	return new Promise((t, n) => {
 		let r = new FileReader();
 		r.onload = () => t(typeof r.result == "string" ? r.result : ""), r.onerror = () => n(r.error || /* @__PURE__ */ Error("读取图片失败")), r.readAsDataURL(e);
 	});
 }
-async function Xo(e, t) {
+async function $o(e, t) {
 	try {
 		let t = await createImageBitmap(e), n = Math.min(1, 1280 / Math.max(t.width, t.height)), r = Math.max(1, Math.round(t.width * n)), i = Math.max(1, Math.round(t.height * n)), a = document.createElement("canvas");
 		a.width = r, a.height = i;
@@ -3070,8 +3082,8 @@ async function Xo(e, t) {
 	}
 }
 // plugins-src/chat/useChat.js
-var Zo = "__current__", Qo = Symbol("read-failed"), $o = "会话太多了，删掉一些再新建";
-function es(e) {
+var es = "__current__", ts = Symbol("read-failed"), ns = "会话太多了，删掉一些再新建";
+function rs(e) {
 	let t = !1, n = !1, r = null, i = /* @__PURE__ */ new Map(), a = /* @__PURE__ */ Lt({
 		index: [],
 		currentId: null,
@@ -3100,7 +3112,7 @@ function es(e) {
 	}
 	function l() {
 		if (!a.currentId) return;
-		let t = a.currentId, n = Wo(a.history), r = Mo(a.index, t);
+		let t = a.currentId, n = qo(a.history), r = Mo(a.index, t);
 		(r && Array.isArray(r.files) ? r.files : []).filter((e) => !n.includes(e)).forEach((t) => {
 			e.services.files.remove(t).catch((t) => e.log.warn("删除旧图失败", t));
 		}), a.index = Io(Lo(a.index, t, Date.now()), t, n), e.services.storage.set(`conv:${t}`, a.history).catch((t) => {
@@ -3109,14 +3121,14 @@ function es(e) {
 	}
 	async function u(n) {
 		let r = [];
-		if (Wo(n).forEach((e) => {
+		if (qo(n).forEach((e) => {
 			!i.has(e) && !r.includes(e) && r.push(e);
 		}), r.length === 0) return;
 		let o = !1;
 		for (let n of r) try {
 			let r = await fetch(e.services.files.url(n));
 			if (!r.ok) throw Error(`HTTP ${r.status}`);
-			let a = await Yo(await r.blob());
+			let a = await Qo(await r.blob());
 			if (t) return;
 			a !== "" && i.set(n, a);
 		} catch (t) {
@@ -3128,8 +3140,8 @@ function es(e) {
 		if (!a.currentId) return;
 		let n = a.currentId;
 		a.loading = !0, a.readFailed = !1;
-		let r = await e.services.storage.get(`conv:${n}`).catch((t) => (e.log.warn("读取聊天记录失败", t), Qo));
-		t || n !== a.currentId || (r === Qo ? (a.loading = !1, a.readFailed = !0, a.history = [], a.tail = null, a.hint = "这段对话读不出来，重新点一下左边的会话再试") : (a.history = xo(r), a.loading = !1, u(a.history)));
+		let r = await e.services.storage.get(`conv:${n}`).catch((t) => (e.log.warn("读取聊天记录失败", t), ts));
+		t || n !== a.currentId || (r === ts ? (a.loading = !1, a.readFailed = !0, a.history = [], a.tail = null, a.hint = "这段对话读不出来，重新点一下左边的会话再试") : (a.history = xo(r), a.loading = !1, u(a.history)));
 	}
 	async function f() {
 		let n = await e.services.storage.get("conversations").catch((t) => {
@@ -3160,7 +3172,7 @@ function es(e) {
 	}
 	function p() {
 		a.entryNote = "", e.requestExpand({ title: "聊天" }).then((e) => {
-			e.ok || (a.entryNote = Jo(e.reason));
+			e.ok || (a.entryNote = Zo(e.reason));
 		}).catch((t) => {
 			a.entryNote = "打开窗口失败", e.log.warn("打开聊天窗口失败", t);
 		});
@@ -3173,12 +3185,12 @@ function es(e) {
 		let t = Ao(o(), Date.now()), n = No(a.index, t);
 		n ? (a.index = n, a.currentId = t.id, a.history = [], a.readFailed = !1, a.tail = null, c(), e.services.storage.set(`conv:${t.id}`, []).catch((e) => {
 			a.notice = zo(e);
-		}), a.notice = "", a.sideOpen = !1) : a.notice = $o;
+		}), a.notice = "", a.sideOpen = !1) : a.notice = ns;
 	}
 	function g(t) {
 		if (!a.currentId || s()) return;
 		let n = Mo(a.index, t), r = new Set(n && Array.isArray(n.files) ? n.files : []);
-		if (t === a.currentId && Wo(a.history).forEach((e) => r.add(e)), r.forEach((t) => {
+		if (t === a.currentId && qo(a.history).forEach((e) => r.add(e)), r.forEach((t) => {
 			e.services.files.remove(t).catch((t) => e.log.warn("删除图片失败", t));
 		}), a.index = Fo(a.index, t), c(), e.services.storage.remove(`conv:${t}`).catch((t) => {
 			e.log.warn("删除会话失败", t);
@@ -3214,10 +3226,10 @@ function es(e) {
 	async function C(n) {
 		for (let r of Array.from(n || [])) {
 			if (t || s()) return;
-			let n = checkImage(r, a.attachments.length);
-			if (n) a.hint = imageIssueText(n);
+			let n = Ho(r, a.attachments.length);
+			if (n) a.hint = Uo(n);
 			else try {
-				let n = await Xo(r, e.log), o = await e.services.files.save(n, { ext: "jpg" }), s = await Yo(n);
+				let n = await $o(r, e.log), o = await e.services.files.save(n, { ext: "jpg" }), s = await Qo(n);
 				if (t) return;
 				a.attachments.push({
 					name: o.name,
@@ -3245,7 +3257,7 @@ function es(e) {
 			content: t
 		};
 		a.attachments.forEach((e) => i.set(e.name, e.dataUrl));
-		let c = Uo(a.history, o, Object.fromEntries(i));
+		let c = Ko(a.history, o, Object.fromEntries(i));
 		a.draft = "", a.attachments = [], a.tail = null, a.hint = "", a.busy = !0, n = !1, a.history = So(a.history, o);
 		let u = Mo(a.index, a.currentId), d = u ? ko(u.title, o) : null;
 		d && (a.index = Po(a.index, a.currentId, d)), l(), a.tail = {
@@ -3271,7 +3283,7 @@ function es(e) {
 		} catch (t) {
 			p = !0, a.tail = {
 				kind: "error",
-				text: qo(t && t.code, t && t.message)
+				text: Xo(t && t.code, t && t.message)
 			}, e.log.warn("聊天请求失败", t);
 		} finally {
 			a.busy = !1, n = !1, !p && f !== "" && (a.history = So(a.history, {
@@ -3328,7 +3340,7 @@ function es(e) {
 	}), a;
 }
 // plugins-src/chat/EntryCard.vue
-var ts = { class: "chat-entry-note" }, ns = {
+var is = { class: "chat-entry-note" }, as = {
 	__name: "EntryCard",
 	props: { chat: {
 		type: Object,
@@ -3342,14 +3354,14 @@ var ts = { class: "chat-entry-note" }, ns = {
 			n[1] ||= Z("div", { class: "chat-entry-icon" }, "💬", -1),
 			n[2] ||= Z("p", { class: "chat-entry-title" }, "点击开始聊天", -1),
 			n[3] ||= Z("p", { class: "chat-entry-hint" }, "在独立窗口里对话", -1),
-			Z("p", ts, A(e.chat.entryNote), 1)
+			Z("p", is, A(e.chat.entryNote), 1)
 		]));
 	}
-}, rs = { class: "chat-side-head" }, is = ["disabled", "title"], as = { class: "chat-side-list" }, os = ["onClick"], ss = [
+}, os = { class: "chat-side-head" }, ss = ["disabled", "title"], cs = { class: "chat-side-list" }, ls = ["onClick"], us = [
 	"value",
 	"onKeydown",
 	"onBlur"
-], cs = ["title", "onDblclick"], ls = ["onClick"], us = {
+], ds = ["title", "onDblclick"], fs = ["onClick"], ps = {
 	__name: "SidebarPanel",
 	props: { chat: {
 		type: Object,
@@ -3357,13 +3369,13 @@ var ts = { class: "chat-entry-note" }, ns = {
 	} },
 	setup(e) {
 		let t = /* @__PURE__ */ Kt("");
-		return (n, r) => (Y(), X("aside", { class: k(["chat-side", { "is-open": e.chat.sideOpen }]) }, [Z("div", rs, [Z("button", {
+		return (n, r) => (Y(), X("aside", { class: k(["chat-side", { "is-open": e.chat.sideOpen }]) }, [Z("div", os, [Z("button", {
 			type: "button",
 			class: "chat-new",
 			disabled: e.chat.locked() || e.chat.index.length >= Yt(30),
 			title: e.chat.index.length >= Yt(30) ? "会话太多了，删掉一些再新建" : "新对话",
 			onClick: r[0] ||= (t) => e.chat.createConversation()
-		}, " + 新对话 ", 8, is)]), Z("div", as, [(Y(!0), X(K, null, hr(e.chat.index, (n) => (Y(), X("div", {
+		}, " + 新对话 ", 8, ss)]), Z("div", cs, [(Y(!0), X(K, null, hr(e.chat.index, (n) => (Y(), X("div", {
 			key: n.id,
 			class: k(["chat-side-item", { "is-active": n.id === e.chat.currentId }]),
 			onClick: (t) => e.chat.switchConversation(n.id)
@@ -3377,25 +3389,27 @@ var ts = { class: "chat-entry-note" }, ns = {
 			onKeydown: [uo(co((r) => e.chat.commitRename(n.id, t.value), ["prevent"]), ["enter"]), r[2] ||= uo(co((t) => e.chat.cancelRename(), ["prevent"]), ["escape"])],
 			onBlur: (r) => e.chat.renamingId === n.id && e.chat.commitRename(n.id, t.value),
 			onClick: r[3] ||= co(() => {}, ["stop"])
-		}, null, 40, ss)) : (Y(), X("span", {
+		}, null, 40, us)) : (Y(), X("span", {
 			key: 1,
 			class: "chat-side-item-title",
 			title: n.title,
-			onDblclick: co((t) => e.chat.beginRename(n.id), ["stop"])
-		}, A(n.title), 41, cs)), Z("button", {
+			onDblclick: co((r) => {
+				t.value = n.title, e.chat.beginRename(n.id);
+			}, ["stop"])
+		}, A(n.title), 41, ds)), Z("button", {
 			type: "button",
 			class: k(["chat-side-item-del", { "is-armed": e.chat.armedId === n.id }]),
 			title: "删除对话",
 			onClick: co((t) => e.chat.armDelete(n.id), ["stop"])
-		}, A(e.chat.armedId === n.id ? "确认删除？" : "×"), 11, ls)], 10, os))), 128))])], 2));
+		}, A(e.chat.armedId === n.id ? "确认删除？" : "×"), 11, fs)], 10, ls))), 128))])], 2));
 	}
-}, ds = { class: "chat-bubble" }, fs = {
+}, ms = { class: "chat-bubble" }, hs = {
 	key: 0,
 	class: "chat-thumbs"
-}, ps = ["onClick"], ms = ["src"], hs = {
+}, gs = ["onClick"], _s = ["src"], vs = {
 	key: 1,
 	class: "chat-text"
-}, gs = {
+}, ys = {
 	__name: "MessageBubble",
 	props: {
 		message: {
@@ -3409,7 +3423,7 @@ var ts = { class: "chat-entry-note" }, ns = {
 	},
 	emits: ["zoom"],
 	setup(e) {
-		return (t, n) => (Y(), X("div", { class: k(["chat-row", `is-${e.message.role}`]) }, [Z("div", ds, [e.message.images && e.message.images.length > 0 ? (Y(), X("div", fs, [(Y(!0), X(K, null, hr(e.message.images, (n) => (Y(), X("button", {
+		return (t, n) => (Y(), X("div", { class: k(["chat-row", `is-${e.message.role}`]) }, [Z("div", ms, [e.message.images && e.message.images.length > 0 ? (Y(), X("div", hs, [(Y(!0), X(K, null, hr(e.message.images, (n) => (Y(), X("button", {
 			key: n.name,
 			type: "button",
 			class: "chat-thumb",
@@ -3417,15 +3431,15 @@ var ts = { class: "chat-entry-note" }, ns = {
 		}, [Z("img", {
 			src: e.chat.fileUrl(n.name),
 			alt: ""
-		}, null, 8, ms)], 8, ps))), 128))])) : Gi("", !0), e.message.content === "" ? Gi("", !0) : (Y(), X("div", hs, A(e.message.content), 1))])], 2));
+		}, null, 8, _s)], 8, gs))), 128))])) : Gi("", !0), e.message.content === "" ? Gi("", !0) : (Y(), X("div", vs, A(e.message.content), 1))])], 2));
 	}
-}, _s = {
+}, bs = {
 	key: 0,
 	class: "chat-empty"
-}, vs = {
+}, xs = {
 	key: 1,
 	class: "chat-row is-assistant"
-}, ys = { class: "chat-text" }, bs = {
+}, Ss = { class: "chat-text" }, Cs = {
 	__name: "MessageList",
 	props: { chat: {
 		type: Object,
@@ -3442,8 +3456,8 @@ var ts = { class: "chat-entry-note" }, ns = {
 			ref: n,
 			class: "chat-log"
 		}, [
-			e.chat.history.length === 0 && !e.chat.tail ? (Y(), X("p", _s, "开始聊点什么吧")) : Gi("", !0),
-			(Y(!0), X(K, null, hr(e.chat.history, (t, n) => (Y(), Ii(gs, {
+			e.chat.history.length === 0 && !e.chat.tail ? (Y(), X("p", bs, "开始聊点什么吧")) : Gi("", !0),
+			(Y(!0), X(K, null, hr(e.chat.history, (t, n) => (Y(), Ii(ys, {
 				key: n,
 				message: t,
 				chat: e.chat,
@@ -3453,13 +3467,13 @@ var ts = { class: "chat-entry-note" }, ns = {
 				"chat",
 				"onZoom"
 			]))), 128)),
-			e.chat.tail ? (Y(), X("div", vs, [Z("div", { class: k(["chat-bubble", {
+			e.chat.tail ? (Y(), X("div", xs, [Z("div", { class: k(["chat-bubble", {
 				"is-streaming": e.chat.tail.kind === "streaming",
 				"is-error": e.chat.tail.kind === "error"
-			}]) }, [Z("div", ys, A(e.chat.tail.text), 1)], 2)])) : Gi("", !0)
+			}]) }, [Z("div", Ss, A(e.chat.tail.text), 1)], 2)])) : Gi("", !0)
 		], 512));
 	}
-}, xs = { class: "chat-compose" }, Ss = { class: "chat-attach-strip" }, Cs = ["src"], ws = ["onClick"], Ts = { class: "chat-compose-row" }, Es = ["disabled"], Ds = ["value"], Os = ["title", "disabled"], ks = {
+}, ws = { class: "chat-compose" }, Ts = { class: "chat-attach-strip" }, Es = ["src"], Ds = ["onClick"], Os = { class: "chat-compose-row" }, ks = ["disabled"], As = ["value"], js = ["title", "disabled"], Ms = {
 	__name: "ComposeBox",
 	props: { chat: {
 		type: Object,
@@ -3478,25 +3492,25 @@ var ts = { class: "chat-entry-note" }, ns = {
 		}, a = (e) => {
 			e.isComposing || e.keyCode === 229 || e.key !== "Enter" || e.shiftKey || (e.preventDefault(), t.chat.busy || t.chat.send());
 		};
-		return (t, o) => (Y(), X("div", null, [On(Z("p", { class: "chat-hint" }, A(e.chat.hint), 513), [[ja, e.chat.hint !== ""]]), Z("div", xs, [On(Z("div", Ss, [(Y(!0), X(K, null, hr(e.chat.attachments, (t) => (Y(), X("div", {
+		return (t, o) => (Y(), X("div", null, [On(Z("p", { class: "chat-hint" }, A(e.chat.hint), 513), [[ja, e.chat.hint !== ""]]), Z("div", ws, [On(Z("div", Ts, [(Y(!0), X(K, null, hr(e.chat.attachments, (t) => (Y(), X("div", {
 			key: t.name,
 			class: "chat-attach"
 		}, [Z("img", {
 			src: t.url,
 			alt: ""
-		}, null, 8, Cs), Z("button", {
+		}, null, 8, Es), Z("button", {
 			type: "button",
 			class: "chat-attach-del",
 			title: "移除",
 			onClick: (n) => e.chat.removeAttachment(t.name)
-		}, " × ", 8, ws)]))), 128))], 512), [[ja, e.chat.attachments.length > 0]]), Z("div", Ts, [
+		}, " × ", 8, Ds)]))), 128))], 512), [[ja, e.chat.attachments.length > 0]]), Z("div", Os, [
 			Z("button", {
 				type: "button",
 				class: "chat-plus",
 				title: "添加图片",
 				disabled: e.chat.locked() || e.chat.attachments.length >= Yt(4),
 				onClick: o[0] ||= (e) => n.value.click()
-			}, " + ", 8, Es),
+			}, " + ", 8, ks),
 			Z("input", {
 				ref_key: "fileInput",
 				ref: n,
@@ -3515,17 +3529,17 @@ var ts = { class: "chat-entry-note" }, ns = {
 				value: e.chat.draft,
 				onInput: o[1] ||= (t) => e.chat.draft = t.target.value,
 				onKeydown: a
-			}, null, 40, Ds),
+			}, null, 40, As),
 			Z("button", {
 				type: "button",
 				class: k(["chat-btn", { "is-stop": e.chat.busy }]),
 				title: e.chat.busy ? "停止" : "发送",
 				disabled: e.chat.busy ? !1 : e.chat.locked() || !Yt(Bo)(e.chat.draft, e.chat.busy, e.chat.attachments.length),
 				onClick: o[2] ||= (t) => e.chat.onSendClick()
-			}, A(e.chat.busy ? "■" : "↑"), 11, Os)
+			}, A(e.chat.busy ? "■" : "↑"), 11, js)
 		])])]));
 	}
-}, As = ["src"], js = {
+}, Ns = ["src"], Ps = {
 	__name: "Lightbox",
 	props: { src: {
 		type: String,
@@ -3542,9 +3556,9 @@ var ts = { class: "chat-entry-note" }, ns = {
 		}, [Z("img", {
 			src: e.src,
 			alt: ""
-		}, null, 8, As)], 512)), [[ja, e.src !== ""]]);
+		}, null, 8, Ns)], 512)), [[ja, e.src !== ""]]);
 	}
-}, Ms = { class: "chat-main" }, Ns = { class: "chat-foot" }, Ps = ["disabled"], Fs = { class: "chat-notice" }, Is = { class: "chat-count" }, Ls = {
+}, Fs = { class: "chat-main" }, Is = { class: "chat-foot" }, Ls = ["disabled"], Rs = { class: "chat-notice" }, zs = { class: "chat-count" }, Bs = {
 	__name: "ChatWindow",
 	props: { chat: {
 		type: Object,
@@ -3552,7 +3566,7 @@ var ts = { class: "chat-entry-note" }, ns = {
 	} },
 	setup(e) {
 		let t = e, n = _a(() => {
-			let e = Go(t.chat.history);
+			let e = Jo(t.chat.history);
 			return e > 0 ? `${t.chat.history.length} 条 · 图 ${e} 张` : `${t.chat.history.length} 条`;
 		}), r = (e) => {
 			let n = Array.from(e.clipboardData?.files || []).filter((e) => String(e.type).startsWith("image/"));
@@ -3569,62 +3583,62 @@ var ts = { class: "chat-entry-note" }, ns = {
 			onDragover: i,
 			onDrop: a
 		}, [
-			Q(us, { chat: e.chat }, null, 8, ["chat"]),
-			Z("main", Ms, [
+			Q(ps, { chat: e.chat }, null, 8, ["chat"]),
+			Z("main", Fs, [
 				Z("button", {
 					type: "button",
 					class: "chat-drawer",
 					title: "会话列表",
 					onClick: o[0] ||= (t) => e.chat.toggleSide()
 				}, "☰"),
-				Q(bs, { chat: e.chat }, null, 8, ["chat"]),
-				Q(ks, { chat: e.chat }, null, 8, ["chat"]),
-				Z("div", Ns, [
+				Q(Cs, { chat: e.chat }, null, 8, ["chat"]),
+				Q(Ms, { chat: e.chat }, null, 8, ["chat"]),
+				Z("div", Is, [
 					Z("button", {
 						type: "button",
-						class: k(["chat-clear", { "is-armed": e.chat.armedId === Yt(Zo) }]),
+						class: k(["chat-clear", { "is-armed": e.chat.armedId === Yt(es) }]),
 						disabled: e.chat.locked(),
 						onClick: o[1] ||= (t) => e.chat.armDelete(Yt("__current__"))
-					}, A(e.chat.armedId === Yt("__current__") ? "确认删除？" : "删除对话"), 11, Ps),
-					Z("span", Fs, A(e.chat.notice), 1),
-					Z("span", Is, A(n.value), 1)
+					}, A(e.chat.armedId === Yt("__current__") ? "确认删除？" : "删除对话"), 11, Ls),
+					Z("span", Rs, A(e.chat.notice), 1),
+					Z("span", zs, A(n.value), 1)
 				])
 			]),
-			Q(js, {
+			Q(Ps, {
 				src: e.chat.lightboxSrc,
 				onClose: o[2] ||= (t) => e.chat.closeLightbox()
 			}, null, 8, ["src"])
 		], 32));
 	}
-}, Rs = {
+}, Vs = {
 	__name: "App",
 	props: { ctx: {
 		type: Object,
 		required: !0
 	} },
 	setup(e) {
-		let t = e, n = es(t.ctx);
+		let t = e, n = rs(t.ctx);
 		return ar(() => {
 			t.ctx.isExpanded && n.init();
-		}), cr(() => n.dispose()), (e, r) => t.ctx.isExpanded ? (Y(), Ii(Ls, {
+		}), cr(() => n.dispose()), (e, r) => t.ctx.isExpanded ? (Y(), Ii(Bs, {
 			key: 1,
 			chat: Yt(n)
-		}, null, 8, ["chat"])) : (Y(), Ii(ns, {
+		}, null, 8, ["chat"])) : (Y(), Ii(as, {
 			key: 0,
 			chat: Yt(n)
 		}, null, 8, ["chat"]));
 	}
-}, zs = "chat", Bs = "\n.chat-host { height: 100%; }\n.chat-entry {\n  display: flex; flex-direction: column; align-items: center; justify-content: center;\n  gap: 6px; height: 100%; box-sizing: border-box; cursor: pointer;\n  color: var(--dp-color-on-surface); font-family: inherit; text-align: center;\n}\n.chat-entry:hover .chat-entry-title { color: var(--dp-color-primary); }\n.chat-entry-icon { font-size: 26px; line-height: 1; }\n.chat-entry-title { margin: 0; font-size: var(--dp-font-md); font-weight: 600; }\n.chat-entry-hint { margin: 0; font-size: var(--dp-font-xs); color: var(--dp-color-on-surface-variant); }\n.chat-entry-note { margin: 0; font-size: var(--dp-font-xs); color: var(--dp-color-error); }\n\n.chat-shell {\n  position: relative; display: flex; height: 100%; box-sizing: border-box;\n  color: var(--dp-color-on-surface); font-family: inherit;\n}\n.chat-side {\n  width: 220px; flex: none; display: flex; flex-direction: column; gap: 8px;\n  padding: 10px 8px; box-sizing: border-box; overflow: hidden;\n  border-right: 1px solid var(--dp-color-outline-variant);\n}\n.chat-side-head { display: flex; }\n.chat-new {\n  flex: 1; border: 1px solid var(--dp-color-outline-variant); border-radius: 10px;\n  background: transparent; color: inherit; font: inherit; font-size: var(--dp-font-sm);\n  padding: 8px 10px; text-align: left; cursor: pointer;\n}\n.chat-new:hover { background: var(--dp-color-surface-container-high); }\n.chat-new:disabled { opacity: 0.5; cursor: default; }\n.chat-side-list {\n  flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px;\n}\n.chat-side-item {\n  display: flex; align-items: center; gap: 4px; padding: 7px 8px;\n  border-radius: 8px; cursor: pointer;\n}\n.chat-side-item:hover { background: var(--dp-color-surface-container-low); }\n.chat-side-item.is-active { background: var(--dp-color-surface-container-high); }\n.chat-side-item-title {\n  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;\n  font-size: var(--dp-font-sm);\n}\n.chat-side-item-del {\n  flex: none; border: 0; background: transparent; color: inherit; font: inherit;\n  padding: 0 2px; cursor: pointer; opacity: 0; white-space: nowrap;\n}\n.chat-side-item:hover .chat-side-item-del,\n.chat-side-item-del.is-armed { opacity: 1; }\n.chat-side-item-del.is-armed { color: var(--dp-color-error); }\n.chat-rename {\n  width: 100%; min-width: 0; box-sizing: border-box; font: inherit; font-size: var(--dp-font-sm);\n  padding: 2px 4px; border-radius: 6px; outline: none; color: inherit;\n  border: 1px solid var(--dp-color-primary); background: transparent;\n}\n\n.chat-main {\n  flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 0 24px;\n  box-sizing: border-box;\n}\n.chat-drawer {\n  display: none; position: absolute; top: 8px; left: 8px; z-index: 2;\n  width: 32px; height: 32px; border: 0; border-radius: 8px; cursor: pointer;\n  background: var(--dp-color-surface-container-high); color: inherit; font: inherit;\n}\n.chat-log {\n  flex: 1; min-height: 0; overflow-y: auto; width: 100%; max-width: 640px; margin: 0 auto;\n  display: flex; flex-direction: column; gap: 14px; padding: 18px 0 8px; box-sizing: border-box;\n}\n.chat-empty {\n  margin: auto; font-size: var(--dp-font-md); color: var(--dp-color-on-surface-variant);\n}\n.chat-row { display: flex; }\n.chat-row.is-user { justify-content: flex-end; }\n.chat-bubble {\n  max-width: 82%; padding: 10px 14px; border-radius: 16px; white-space: pre-wrap;\n  word-break: break-word; font-size: var(--dp-font-md); line-height: 1.7;\n  background: var(--dp-color-surface-container-high);\n}\n.chat-row.is-user .chat-bubble { background: var(--dp-color-primary); color: var(--dp-color-on-primary); }\n.chat-row.is-assistant .chat-bubble {\n  max-width: 100%; padding: 2px 0; background: transparent; color: inherit;\n}\n.chat-bubble.is-error {\n  background: transparent; border: 1px solid var(--dp-color-error); color: var(--dp-color-error);\n}\n.chat-bubble.is-streaming::after { content: '▍'; animation: chat-blink 1s steps(1) infinite; }\n@keyframes chat-blink { 50% { opacity: 0; } }\n\n.chat-hint, .chat-compose, .chat-foot {\n  width: 100%; max-width: 640px; margin: 0 auto; box-sizing: border-box;\n}\n.chat-hint { font-size: var(--dp-font-xs); color: var(--dp-color-on-surface-variant); padding-bottom: 6px; }\n.chat-compose {\n  display: flex; flex-direction: column; gap: 6px; padding: 8px;\n  border-radius: 18px; background: var(--dp-color-surface-container-high);\n}\n.chat-compose-row { display: flex; align-items: flex-end; gap: 8px; }\n.chat-plus {\n  flex: none; width: 36px; height: 36px; border-radius: 50%; cursor: pointer;\n  border: 1px solid var(--dp-color-outline-variant); background: transparent;\n  color: var(--dp-color-on-surface-variant); font: inherit; font-size: 18px; line-height: 1;\n}\n.chat-plus:disabled { opacity: 0.45; cursor: default; }\n.chat-attach-strip { display: flex; gap: 8px; flex-wrap: wrap; padding: 2px 2px 0; }\n.chat-attach {\n  position: relative; width: 64px; height: 64px; border-radius: 10px; overflow: hidden;\n  background: var(--dp-color-surface-container-highest);\n}\n.chat-attach img { width: 100%; height: 100%; object-fit: cover; display: block; }\n.chat-attach-del {\n  position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; padding: 0;\n  border: 0; border-radius: 50%; cursor: pointer; font: inherit; font-size: 11px; line-height: 1;\n  background: var(--dp-color-on-surface); color: var(--dp-color-surface);\n}\n.chat-thumbs { display: flex; gap: 8px; flex-wrap: wrap; }\n.chat-thumb {\n  width: 104px; height: 104px; padding: 0; border: 0; border-radius: 10px; overflow: hidden;\n  cursor: zoom-in; background: var(--dp-color-surface-container-highest);\n}\n.chat-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }\n.chat-text { white-space: pre-wrap; }\n.chat-lightbox {\n  position: fixed; inset: 0; z-index: 10; display: flex; align-items: center;\n  justify-content: center; padding: 24px; cursor: zoom-out;\n  background: rgba(0, 0, 0, 0.72);\n}\n.chat-lightbox[hidden] { display: none; }\n.chat-lightbox img { max-width: 100%; max-height: 100%; border-radius: 8px; }\n.chat-input {\n  flex: 1; min-width: 0; min-height: 32px; max-height: 120px; resize: none;\n  border: 0; background: transparent; color: inherit; font: inherit;\n  font-size: var(--dp-font-md); line-height: 1.6; padding: 6px 4px; outline: none;\n}\n.chat-input::placeholder { color: var(--dp-color-on-surface-variant); }\n.chat-btn {\n  flex: none; width: 36px; height: 36px; border: 0; border-radius: 50%; cursor: pointer;\n  font: inherit; font-size: var(--dp-font-md); font-weight: 600;\n  background: var(--dp-color-primary); color: var(--dp-color-on-primary);\n}\n.chat-btn:disabled {\n  background: var(--dp-color-surface-container-highest);\n  color: var(--dp-color-on-surface-variant); cursor: default;\n}\n.chat-btn.is-stop { background: var(--dp-color-on-surface); color: var(--dp-color-surface); }\n\n.chat-foot {\n  display: flex; justify-content: space-between; align-items: center; gap: 12px;\n  padding: 8px 0 10px; font-size: var(--dp-font-xs); color: var(--dp-color-on-surface-variant);\n}\n.chat-clear {\n  border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; padding: 0;\n}\n.chat-clear:hover, .chat-clear.is-armed { color: var(--dp-color-error); }\n.chat-count { margin-left: auto; }\n.chat-notice { color: var(--dp-color-error); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n\n@media (max-width: 759px) {\n  .chat-side {\n    position: absolute; top: 0; bottom: 0; left: 0; z-index: 3; display: none;\n    background: var(--dp-color-surface);\n  }\n  .chat-side.is-open { display: flex; }\n  .chat-drawer { display: block; }\n  .chat-main { padding-top: 40px; }\n}\n", Vs = { mount(e, t) {
+}, Hs = "chat", Us = "\n.chat-host { height: 100%; }\n.chat-entry {\n  display: flex; flex-direction: column; align-items: center; justify-content: center;\n  gap: 6px; height: 100%; box-sizing: border-box; cursor: pointer;\n  color: var(--dp-color-on-surface); font-family: inherit; text-align: center;\n}\n.chat-entry:hover .chat-entry-title { color: var(--dp-color-primary); }\n.chat-entry-icon { font-size: 26px; line-height: 1; }\n.chat-entry-title { margin: 0; font-size: var(--dp-font-md); font-weight: 600; }\n.chat-entry-hint { margin: 0; font-size: var(--dp-font-xs); color: var(--dp-color-on-surface-variant); }\n.chat-entry-note { margin: 0; font-size: var(--dp-font-xs); color: var(--dp-color-error); }\n\n.chat-shell {\n  position: relative; display: flex; height: 100%; box-sizing: border-box;\n  color: var(--dp-color-on-surface); font-family: inherit;\n}\n.chat-side {\n  width: 220px; flex: none; display: flex; flex-direction: column; gap: 8px;\n  padding: 10px 8px; box-sizing: border-box; overflow: hidden;\n  border-right: 1px solid var(--dp-color-outline-variant);\n}\n.chat-side-head { display: flex; }\n.chat-new {\n  flex: 1; border: 1px solid var(--dp-color-outline-variant); border-radius: 10px;\n  background: transparent; color: inherit; font: inherit; font-size: var(--dp-font-sm);\n  padding: 8px 10px; text-align: left; cursor: pointer;\n}\n.chat-new:hover { background: var(--dp-color-surface-container-high); }\n.chat-new:disabled { opacity: 0.5; cursor: default; }\n.chat-side-list {\n  flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px;\n}\n.chat-side-item {\n  display: flex; align-items: center; gap: 4px; padding: 7px 8px;\n  border-radius: 8px; cursor: pointer;\n}\n.chat-side-item:hover { background: var(--dp-color-surface-container-low); }\n.chat-side-item.is-active { background: var(--dp-color-surface-container-high); }\n.chat-side-item-title {\n  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;\n  font-size: var(--dp-font-sm);\n}\n.chat-side-item-del {\n  flex: none; border: 0; background: transparent; color: inherit; font: inherit;\n  padding: 0 2px; cursor: pointer; opacity: 0; white-space: nowrap;\n}\n.chat-side-item:hover .chat-side-item-del,\n.chat-side-item-del.is-armed { opacity: 1; }\n.chat-side-item-del.is-armed { color: var(--dp-color-error); }\n.chat-rename {\n  width: 100%; min-width: 0; box-sizing: border-box; font: inherit; font-size: var(--dp-font-sm);\n  padding: 2px 4px; border-radius: 6px; outline: none; color: inherit;\n  border: 1px solid var(--dp-color-primary); background: transparent;\n}\n\n.chat-main {\n  flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 0 24px;\n  box-sizing: border-box;\n}\n.chat-drawer {\n  display: none; position: absolute; top: 8px; left: 8px; z-index: 2;\n  width: 32px; height: 32px; border: 0; border-radius: 8px; cursor: pointer;\n  background: var(--dp-color-surface-container-high); color: inherit; font: inherit;\n}\n.chat-log {\n  flex: 1; min-height: 0; overflow-y: auto; width: 100%; max-width: 640px; margin: 0 auto;\n  display: flex; flex-direction: column; gap: 14px; padding: 18px 0 8px; box-sizing: border-box;\n}\n.chat-empty {\n  margin: auto; font-size: var(--dp-font-md); color: var(--dp-color-on-surface-variant);\n}\n.chat-row { display: flex; }\n.chat-row.is-user { justify-content: flex-end; }\n.chat-bubble {\n  max-width: 82%; padding: 10px 14px; border-radius: 16px; white-space: pre-wrap;\n  word-break: break-word; font-size: var(--dp-font-md); line-height: 1.7;\n  background: var(--dp-color-surface-container-high);\n}\n.chat-row.is-user .chat-bubble { background: var(--dp-color-primary); color: var(--dp-color-on-primary); }\n.chat-row.is-assistant .chat-bubble {\n  max-width: 100%; padding: 2px 0; background: transparent; color: inherit;\n}\n.chat-bubble.is-error {\n  background: transparent; border: 1px solid var(--dp-color-error); color: var(--dp-color-error);\n}\n.chat-bubble.is-streaming::after { content: '▍'; animation: chat-blink 1s steps(1) infinite; }\n@keyframes chat-blink { 50% { opacity: 0; } }\n\n.chat-hint, .chat-compose, .chat-foot {\n  width: 100%; max-width: 640px; margin: 0 auto; box-sizing: border-box;\n}\n.chat-hint { font-size: var(--dp-font-xs); color: var(--dp-color-on-surface-variant); padding-bottom: 6px; }\n.chat-compose {\n  display: flex; flex-direction: column; gap: 6px; padding: 8px;\n  border-radius: 18px; background: var(--dp-color-surface-container-high);\n}\n.chat-compose-row { display: flex; align-items: flex-end; gap: 8px; }\n.chat-plus {\n  flex: none; width: 36px; height: 36px; border-radius: 50%; cursor: pointer;\n  border: 1px solid var(--dp-color-outline-variant); background: transparent;\n  color: var(--dp-color-on-surface-variant); font: inherit; font-size: 18px; line-height: 1;\n}\n.chat-plus:disabled { opacity: 0.45; cursor: default; }\n.chat-attach-strip { display: flex; gap: 8px; flex-wrap: wrap; padding: 2px 2px 0; }\n.chat-attach {\n  position: relative; width: 64px; height: 64px; border-radius: 10px; overflow: hidden;\n  background: var(--dp-color-surface-container-highest);\n}\n.chat-attach img { width: 100%; height: 100%; object-fit: cover; display: block; }\n.chat-attach-del {\n  position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; padding: 0;\n  border: 0; border-radius: 50%; cursor: pointer; font: inherit; font-size: 11px; line-height: 1;\n  background: var(--dp-color-on-surface); color: var(--dp-color-surface);\n}\n.chat-thumbs { display: flex; gap: 8px; flex-wrap: wrap; }\n.chat-thumb {\n  width: 104px; height: 104px; padding: 0; border: 0; border-radius: 10px; overflow: hidden;\n  cursor: zoom-in; background: var(--dp-color-surface-container-highest);\n}\n.chat-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }\n.chat-text { white-space: pre-wrap; }\n.chat-lightbox {\n  position: fixed; inset: 0; z-index: 10; display: flex; align-items: center;\n  justify-content: center; padding: 24px; cursor: zoom-out;\n  background: rgba(0, 0, 0, 0.72);\n}\n.chat-lightbox[hidden] { display: none; }\n.chat-lightbox img { max-width: 100%; max-height: 100%; border-radius: 8px; }\n.chat-input {\n  flex: 1; min-width: 0; min-height: 32px; max-height: 120px; resize: none;\n  border: 0; background: transparent; color: inherit; font: inherit;\n  font-size: var(--dp-font-md); line-height: 1.6; padding: 6px 4px; outline: none;\n}\n.chat-input::placeholder { color: var(--dp-color-on-surface-variant); }\n.chat-btn {\n  flex: none; width: 36px; height: 36px; border: 0; border-radius: 50%; cursor: pointer;\n  font: inherit; font-size: var(--dp-font-md); font-weight: 600;\n  background: var(--dp-color-primary); color: var(--dp-color-on-primary);\n}\n.chat-btn:disabled {\n  background: var(--dp-color-surface-container-highest);\n  color: var(--dp-color-on-surface-variant); cursor: default;\n}\n.chat-btn.is-stop { background: var(--dp-color-on-surface); color: var(--dp-color-surface); }\n\n.chat-foot {\n  display: flex; justify-content: space-between; align-items: center; gap: 12px;\n  padding: 8px 0 10px; font-size: var(--dp-font-xs); color: var(--dp-color-on-surface-variant);\n}\n.chat-clear {\n  border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; padding: 0;\n}\n.chat-clear:hover, .chat-clear.is-armed { color: var(--dp-color-error); }\n.chat-count { margin-left: auto; }\n.chat-notice { color: var(--dp-color-error); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n\n@media (max-width: 759px) {\n  .chat-side {\n    position: absolute; top: 0; bottom: 0; left: 0; z-index: 3; display: none;\n    background: var(--dp-color-surface);\n  }\n  .chat-side.is-open { display: flex; }\n  .chat-drawer { display: block; }\n  .chat-main { padding-top: 40px; }\n}\n", Ws = { mount(e, t) {
 	let n = document.createElement("style");
-	n.textContent = Bs;
+	n.textContent = Us;
 	let r = document.createElement("div");
 	r.className = "chat-host", e.append(n, r);
-	let i = ho(Rs, { ctx: t });
+	let i = ho(Vs, { ctx: t });
 	return i.mount(r), () => {
 		i.unmount(), n.remove(), r.remove();
 	};
 } };
-function Hs(e) {
-	e.registerCard(zs, Vs), e.log.info("聊天已激活");
+function Gs(e) {
+	e.registerCard(Hs, Ws), e.log.info("聊天已激活");
 }
-export { Hs as activate };
+export { Gs as activate };
