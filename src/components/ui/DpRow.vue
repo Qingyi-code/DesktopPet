@@ -16,7 +16,7 @@ defineProps<{ label: string }>()
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-  font-size: 12px;
+  font-size: var(--dp-font-sm, 12px);
 }
 
 .dp-row-label {

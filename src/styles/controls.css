@@ -19,7 +19,7 @@
   border-radius: var(--dp-shape-radius-sm, 8px);
   background-color: var(--dp-color-surface-container-lowest, #fff);
   color: var(--dp-color-on-surface, #10161e);
-  font-size: 12px;
+  font-size: var(--dp-font-sm, 12px);
 }
 
 .dp-select {
@@ -59,7 +59,7 @@
   border-radius: var(--dp-shape-radius-sm, 8px);
   background: var(--dp-color-surface-container-high, #e9eef6);
   color: var(--dp-color-on-surface, #10161e);
-  font-size: 12px;
+  font-size: var(--dp-font-sm, 12px);
   cursor: pointer;
 }
 
@@ -85,7 +85,7 @@
   border-radius: var(--dp-shape-radius-sm, 8px);
   background: transparent;
   color: var(--dp-color-on-surface-variant, #5f6b7a);
-  font-size: 15px;
+  font-size: var(--dp-font-lg, 15px);
   cursor: pointer;
   transition: background 140ms ease, color 140ms ease;
 }
@@ -98,7 +98,7 @@
 .dp-icon-btn.is-text {
   width: auto;
   padding: 0 10px;
-  font-size: 12px;
+  font-size: var(--dp-font-sm, 12px);
   font-weight: 600;
 }
 
@@ -115,7 +115,7 @@
   padding: 3px 12px;
   background: transparent;
   color: inherit;
-  font-size: 12px;
+  font-size: var(--dp-font-sm, 12px);
   cursor: pointer;
 }
 
@@ -126,13 +126,13 @@
 }
 
 .dp-hint {
-  font-size: 11px;
+  font-size: var(--dp-font-xs, 11px);
   opacity: 0.55;
 }
 
 .dp-message {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--dp-font-sm, 12px);
 }
 
 .dp-message.ok {
@@ -166,7 +166,7 @@
 .dp-btn.sm {
   height: 26px;
   padding: 0 10px;
-  font-size: 11px;
+  font-size: var(--dp-font-xs, 11px);
 }
 
 /*
@@ -179,7 +179,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--dp-font-sm, 12px);
   cursor: pointer;
 }
 
