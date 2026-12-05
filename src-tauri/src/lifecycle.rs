@@ -3,6 +3,46 @@ use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Emitter, Manager};
 
+/// 物理像素矩形。面板外框与工作区坐标都是物理像素，摆位全程不换算成逻辑像素。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Rect {
+    pub x: i32,
+    pub y: i32,
+    pub w: u32,
+    pub h: u32,
+}
+
+pub const SETTINGS_GAP: i32 = 12;
+
+/// 设置窗摆位：右侧 → 左侧 → 两侧都不够就钳到空闲更大那侧的工作区边缘。
+/// 允许压住面板一半——另一半仍可见，改主题/列数时还能实时预览。
+pub fn place_beside(panel: Rect, size: (u32, u32), work: Rect, gap: i32) -> (i32, i32) {
+    let (w, h) = (size.0 as i32, size.1 as i32);
+    let work_right = work.x + work.w as i32;
+    let work_bottom = work.y + work.h as i32;
+    let panel_right = panel.x + panel.w as i32;
+    let y = panel.y.clamp(work.y, (work_bottom - h).max(work.y));
+
+    let right = panel_right + gap;
+    if right + w <= work_right {
+        return (right, y);
+    }
+
+    let left = panel.x - gap - w;
+    if left >= work.x {
+        return (left, y);
+    }
+
+    let right_free = work_right - panel_right;
+    let left_free = panel.x - work.x;
+    let x = if right_free >= left_free {
+        work_right - w
+    } else {
+        work.x
+    };
+    (x.max(work.x), y)
+}
+
 /// 托盘是否建起来了。建不起来时关闭按钮必须降级为退出，否则用户被锁在没出口的状态里
 static TRAY_OK: AtomicBool = AtomicBool::new(false);
 
@@ -179,5 +219,51 @@ mod tests {
     fn trays_four_items_are_stable() {
         let labels: Vec<&str> = menu_labels().iter().map(|(_, label)| *label).collect();
         assert_eq!(labels, vec!["显示面板", "隐藏宠物", "设置", "退出"]);
+    }
+
+    fn rect(x: i32, y: i32, w: u32, h: u32) -> Rect {
+        Rect { x, y, w, h }
+    }
+
+    #[test]
+    fn settings_sits_right_of_panel_when_there_is_room() {
+        let work = rect(0, 0, 2560, 1440);
+        let panel = rect(270, 100, 900, 640);
+        assert_eq!(place_beside(panel, (720, 640), work, 12), (1182, 100));
+    }
+
+    #[test]
+    fn settings_moves_left_when_right_side_is_full() {
+        let work = rect(0, 0, 2560, 1440);
+        let panel = rect(1400, 100, 900, 640);
+        assert_eq!(place_beside(panel, (720, 640), work, 12), (668, 100));
+    }
+
+    #[test]
+    fn settings_pins_to_right_edge_when_neither_side_fits() {
+        let work = rect(0, 0, 1440, 900);
+        let panel = rect(270, 100, 900, 640);
+        assert_eq!(place_beside(panel, (720, 640), work, 12), (720, 100));
+    }
+
+    #[test]
+    fn settings_pins_to_the_roomier_side() {
+        let work = rect(0, 0, 1440, 900);
+        let panel = rect(540, 100, 900, 640);
+        assert_eq!(place_beside(panel, (720, 640), work, 12), (0, 100));
+    }
+
+    #[test]
+    fn settings_vertical_position_is_clamped_into_work_area() {
+        let work = rect(0, 0, 2560, 900);
+        let panel = rect(270, 700, 900, 640);
+        assert_eq!(place_beside(panel, (720, 640), work, 12).1, 260);
+    }
+
+    #[test]
+    fn oversized_settings_window_sticks_to_work_area_origin() {
+        let work = rect(0, 0, 600, 500);
+        let panel = rect(0, 0, 600, 500);
+        assert_eq!(place_beside(panel, (720, 640), work, 12), (0, 0));
     }
 }
