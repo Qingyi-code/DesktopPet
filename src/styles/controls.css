@@ -149,6 +149,12 @@
   color: var(--dp-color-on-primary, #ffffff);
 }
 
+.dp-btn.sm {
+  height: 26px;
+  padding: 0 10px;
+  font-size: 11px;
+}
+
 /*
  * 圆形打点控件（DpCheck/DpRadio 共用）：原生 input 透明但仍可聚焦，
  * 外观画在紧随其后的 .dp-dot 上——WebKit 不支持 input 的伪元素，

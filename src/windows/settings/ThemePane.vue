@@ -40,7 +40,7 @@
     <DpSection title="配色编辑">
       <button
         type="button"
-        class="dp-btn primary"
+        class="dp-btn primary sm save-action"
         :disabled="!settings.general.themeDirty"
         @click="startSave"
       >
@@ -424,6 +424,11 @@ onUnmounted(() => {
   flex-direction: column;
   gap: 24px;
   font-size: 12px;
+}
+
+/* 块内容容器会把按钮拉伸到整行宽，收回到内容宽 */
+.save-action {
+  align-self: flex-start;
 }
 
 .wall {
