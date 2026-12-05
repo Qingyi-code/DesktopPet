@@ -196,6 +196,44 @@ if (!ok) { /* 没送达 */ }
 
 命令是窗口级的注册表：插件调 `registerCommand` 之后，同一个窗口里的任何插件都能 `run` 它。**每个 webview 一份**——面板里注册的命令，在独立卡片窗口里 `run` 会报"命令未注册"；要两边都能用，就在两边各自 `activate` 时都注册（它们本来就会各跑一遍）。宿主界面**没有命令入口**——没有命令面板，也没有宠物右键菜单；清单里的 `contributes.commands` 前端读不到（宿主只解析 `contributes.cards`），命令只有被显式调用才执行。所以命令要配一个卡片按钮之类的触发点，否则用户永远碰不到它。
 
+<a id="llm"></a>
+### LlmService（`services.llm`）
+
+用户在「设置 → 模型」里填接口地址、模型名和 Key。**插件拿不到 Key**，也不需要知道背后是哪家服务，只认下面的请求形状。调用会消耗用户的额度。
+
+| 方法 | 签名 | 语义 |
+| --- | --- | --- |
+| `chat` | `(req: LlmRequest) => AsyncIterable<string>` | 流式，逐段吐出文本；`break` 即中断，宿主会掐掉连接 |
+| `complete` | `(req: LlmRequest) => Promise<string>` | 非流式，把整段结果一次给你 |
+
+```ts
+interface LlmRequest {
+  messages: { role: 'system' | 'user' | 'assistant'; content: string }[]
+  model?: string        // 缺省用设置里的模型
+  temperature?: number
+  maxTokens?: number
+}
+```
+
+```js
+for await (const piece of card.services.llm.chat({ messages })) {
+  el.textContent += piece
+}
+```
+
+宿主**不存会话**：历史由插件自己拼 `messages` 传进来。失败时抛 `Error`，额外带 `code`，按 `code` 分支（不要 `instanceof`）：
+
+| `code` | 什么时候 |
+| --- | --- |
+| `config` | 没配 Key、用户关掉了「允许插件调用模型」、`messages` 为空 |
+| `auth` | HTTP 401 / 403，Key 不对或没权限 |
+| `rate-limit` | HTTP 429 |
+| `network` | 连不上、连接中断 |
+| `aborted` | 请求被中断 |
+| `server` | 其它 HTTP 错误或无法归类的失败 |
+
+有 HTTP 状态码时 `status` 上会带上。
+
 <a id="theme"></a>
 ## ThemeAccess
 

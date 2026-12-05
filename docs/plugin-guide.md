@@ -284,9 +284,9 @@ await card.services.storage.set('draft', input.value)
 
 ---
 
-## 7. 事件、宠物、通知、命令
+## 7. 事件、宠物、通知、命令与模型
 
-四样能力都在 `services` 上，插件级和卡片级都能用。
+这几样能力都在 `services` 上，插件级和卡片级都能用。
 
 **窗口内事件**：同一插件的所有卡片共用一条总线，卡片之间可以互相通知；不跨窗口（面板与独立卡片窗口是两个 webview）。
 
@@ -323,6 +323,22 @@ await card.services.commands.run('com.you.pomodoro:start')
 ```
 
 命令没有界面入口，所以要么插件自己调，要么放在卡片按钮里。
+
+**调用模型**：用户先在「设置 → 模型」里填好接口地址和 Key。插件只拿到服务对象，**拿不到 Key**；不传 `model` 就用设置里的。`chat()` 是流式，退出 `for await` 会中断请求。
+
+```js
+try {
+  for await (const piece of card.services.llm.chat({ messages })) {
+    el.textContent += piece
+  }
+} catch (err) {
+  el.textContent = err.code === 'config' ? '请先在设置里配置模型' : `出错了：${err.message}`
+}
+```
+
+`messages` 是 `{ role: 'system' | 'user' | 'assistant', content }` 的数组，**历史由你自己拼**（宿主不存会话）。只需要整段结果时用 `await card.services.llm.complete({ messages })`。失败一律带 `code`：`config`、`auth`、`rate-limit`、`network`、`aborted`、`server`，按它分支即可。
+
+这会花用户的钱：别在渲染循环里调，也别在 `mount` 里无条件发请求。
 
 ---
 
