@@ -31,6 +31,16 @@ describe('toOpenAiBody', () => {
     expect(body.temperature).toBe(0)
     expect(body.max_tokens).toBe(16)
   })
+
+  it('content 数组原样透传给模型服务', () => {
+    const parts = [
+      { type: 'image_url' as const, image_url: { url: 'data:image/jpeg;base64,AAA' } },
+      { type: 'text' as const, text: '这是什么' },
+    ]
+    const body = toOpenAiBody({ messages: [{ role: 'user', content: parts }] }, config)
+    const messages = body.messages as { content: unknown }[]
+    expect(messages[0].content).toBe(parts)
+  })
 })
 
 describe('readDelta', () => {

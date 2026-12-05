@@ -122,9 +122,15 @@ export type Notifier = (opts: { title: string; body: string }) => Promise<boolea
 
 export type LlmRole = 'system' | 'user' | 'assistant'
 
+/** 一条消息里的一个分片：文字，或一张 base64/远程地址的图片 */
+export type LlmContentPart =
+  | { type: 'text'; text: string }
+  | { type: 'image_url'; image_url: { url: string } }
+
 export interface LlmMessage {
   role: LlmRole
-  content: string
+  /** 纯文字用字符串；带图时用分片数组，顺序即模型看到的顺序 */
+  content: string | LlmContentPart[]
 }
 
 export interface LlmRequest {
