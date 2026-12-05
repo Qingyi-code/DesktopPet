@@ -165,8 +165,8 @@
 
 .dp-dot-input {
   position: absolute;
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   margin: 0;
   opacity: 0;
   cursor: pointer;
@@ -174,8 +174,8 @@
 
 .dp-dot {
   flex: 0 0 auto;
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   border: 1.5px solid var(--dp-color-outline-variant, #c9d2de);
   border-radius: 50%;
   background: transparent;

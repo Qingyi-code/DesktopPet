@@ -45,9 +45,8 @@
           :disabled="!settings.general.themeDirty"
           @click="startSave"
         >
-          保存
+          将当前配色保存到主题库
         </button>
-        <button type="button" class="dp-btn" @click="resetEverything">整套恢复默认</button>
       </template>
 
       <form v-if="saveOpen" class="save-row" @submit.prevent="confirmSave">
@@ -140,7 +139,6 @@ import {
   exportOf,
   findEntry,
   importTheme,
-  resetAll,
   resetToken,
   saveCurrent,
   serializeTheme,
@@ -322,12 +320,6 @@ function resetOne(token: string): void {
   void commit({
     general: resetToken(general.value, editScheme.value, token, builtin),
   })
-}
-
-async function resetEverything(): Promise<void> {
-  for (const key of Object.keys(invalid)) delete invalid[key]
-  const ok = await commit({ general: resetAll(general.value) }, '已恢复默认配色')
-  if (ok) saveOpen.value = false
 }
 
 function startSave(): void {
