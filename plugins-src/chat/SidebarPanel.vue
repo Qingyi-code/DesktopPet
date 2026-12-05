@@ -6,24 +6,65 @@ defineProps({ chat: { type: Object, required: true } })
 
 // 重命名草稿：同一时刻只有一个会话在改名
 const renameDraft = ref('')
+
+// 无头像时用名字首字做占位
+const initial = (name) => Array.from(String(name ?? ''))[0] ?? '?'
 </script>
 
 <template>
   <aside class="chat-side" :class="{ 'is-open': chat.sideOpen }">
     <div class="chat-side-head">
-      <button
-        type="button"
-        class="chat-new"
-        :disabled="chat.locked() || chat.index.length >= CONVERSATION_LIMIT"
-        :title="chat.index.length >= CONVERSATION_LIMIT ? '会话太多了，删掉一些再新建' : '新对话'"
-        @click="chat.createConversation()"
-      >
-        + 新对话
-      </button>
+      <div class="chat-assistant-row">
+        <button type="button" class="chat-assistant-btn" @click="chat.toggleAssistantMenu()">
+          <span class="chat-assistant-avatar">
+            <img v-if="chat.currentAssistant().avatar" :src="chat.fileUrl(chat.currentAssistant().avatar)" alt="" />
+            <template v-else>{{ initial(chat.currentAssistant().name) }}</template>
+          </span>
+          <span class="chat-assistant-name">{{ chat.currentAssistant().name }}</span>
+          <span>▾</span>
+        </button>
+        <button type="button" class="chat-side-close" title="收起" @click="chat.sideOpen = false">×</button>
+        <div v-if="chat.assistantMenuOpen" class="chat-assistant-menu">
+          <div
+            v-for="a in chat.assistants"
+            :key="a.id"
+            class="chat-assistant-item"
+            :class="{ 'is-active': a.id === chat.currentAssistantId }"
+            @click="chat.switchAssistant(a.id)"
+          >
+            <span class="chat-assistant-avatar">
+              <img v-if="a.avatar" :src="chat.fileUrl(a.avatar)" alt="" />
+              <template v-else>{{ initial(a.name) }}</template>
+            </span>
+            <span class="chat-assistant-name">{{ a.name }}</span>
+            <span class="chat-assistant-count">
+              {{ chat.index.filter((c) => c.assistantId === a.id).length }} 条
+            </span>
+          </div>
+          <button
+            type="button"
+            class="chat-assistant-new"
+            @click="chat.closeAssistantMenu(); chat.openAssistantPanel()"
+          >
+            + 新助理
+          </button>
+        </div>
+      </div>
+      <div class="chat-side-head-row">
+        <button
+          type="button"
+          class="chat-new"
+          :disabled="chat.locked() || chat.index.length >= CONVERSATION_LIMIT"
+          :title="chat.index.length >= CONVERSATION_LIMIT ? '会话太多了，删掉一些再新建' : '新对话'"
+          @click="chat.createConversation()"
+        >
+          + 新对话
+        </button>
+      </div>
     </div>
     <div class="chat-side-list">
       <div
-        v-for="item in chat.index"
+        v-for="item in chat.index.filter((c) => c.assistantId === chat.currentAssistantId)"
         :key="item.id"
         class="chat-side-item"
         :class="{ 'is-active': item.id === chat.currentId }"

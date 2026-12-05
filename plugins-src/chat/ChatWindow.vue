@@ -46,7 +46,7 @@ const onDrop = (event) => {
   <div class="chat-shell" @paste="onPaste" @dragover="onDragOver" @drop="onDrop">
     <SidebarPanel :chat="chat" />
     <main class="chat-main">
-      <button type="button" class="chat-drawer" title="会话列表" @click="chat.toggleSide()">☰</button>
+      <button v-if="!chat.sideOpen" type="button" class="chat-drawer" title="会话列表" @click="chat.toggleSide()">☰</button>
       <MessageList :chat="chat" />
       <ComposeBox :chat="chat" />
       <div class="chat-foot">

@@ -241,6 +241,10 @@ export function useChat(ctx) {
     chat.assistantMenuOpen = !chat.assistantMenuOpen
   }
 
+  function closeAssistantMenu() {
+    chat.assistantMenuOpen = false
+  }
+
   function openAssistantPanel() {
     chat.assistantPanelOpen = true
   }
@@ -597,6 +601,7 @@ export function useChat(ctx) {
     currentAssistant,
     switchAssistant,
     toggleAssistantMenu,
+    closeAssistantMenu,
     openAssistantPanel,
     closeAssistantPanel,
     saveAssistant,
