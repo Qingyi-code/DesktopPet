@@ -12,6 +12,7 @@ import {
   findConversation,
   imagesOfConversation,
   imageIssueText,
+  addAssistant,
   loadAssistants,
   loadConversations,
   loadHistory,
@@ -19,11 +20,13 @@ import {
   newConversation,
   nextTitle,
   pushMessage,
+  removeAssistant,
   removeConversation as removeFromIndex,
   renameConversation,
   setConversationFiles,
   storageErrorText,
   touchConversation,
+  updateAssistant,
 } from './chat-core.js'
 import { blobToDataUrl, compressImage } from './images.js'
 
@@ -244,6 +247,88 @@ export function useChat(ctx) {
 
   function closeAssistantPanel() {
     chat.assistantPanelOpen = false
+  }
+
+  // 助理列表落盘：整表写（含 default 的编辑值），失败给 notice
+  function persistAssistants() {
+    ctx.services.storage
+      .set('assistants', JSON.parse(JSON.stringify(chat.assistants)))
+      .catch((err) => {
+        chat.notice = storageErrorText(err)
+        ctx.log.warn('保存助理列表失败', err)
+      })
+  }
+
+  // 新建或编辑助理。avatarFile 存在时上传头像（预览在面板里走本地 dataUrl，
+  // 保存时才落 files）；换头像回收旧文件。返回是否保存成功
+  async function saveAssistant(patch, avatarFile) {
+    const name = typeof patch?.name === 'string' ? patch.name.trim() : ''
+    if (name === '') return false
+    const prompt = typeof patch?.prompt === 'string' ? patch.prompt : ''
+    let target = findAssistant(chat.assistants, patch?.id)
+    if (!target) {
+      const fresh = { id: nextId(), name, prompt, avatar: null }
+      const next = addAssistant(chat.assistants, fresh)
+      if (!next) {
+        chat.notice = '助理太多了，删掉一些再新建'
+        return false
+      }
+      chat.assistants = next
+      target = fresh
+    }
+    if (avatarFile) {
+      try {
+        const blob = await compressImage(avatarFile, ctx.log)
+        const saved = await ctx.services.files.save(blob, { ext: 'jpg' })
+        const previousAvatar = typeof target.avatar === 'string' ? target.avatar : null
+        chat.assistants = updateAssistant(chat.assistants, target.id, { avatar: saved.name })
+        if (previousAvatar && previousAvatar !== saved.name) {
+          ctx.services.files
+            .remove(previousAvatar)
+            .catch((err) => ctx.log.warn('删除旧头像失败', err))
+        }
+      } catch (err) {
+        // 头像失败不拖累名称/提示词的保存
+        ctx.log.warn('保存头像失败', err)
+      }
+    }
+    chat.assistants = updateAssistant(chat.assistants, target.id, { name, prompt })
+    persistAssistants()
+    chat.assistantPanelOpen = false
+    return true
+  }
+
+  // 删除助理：名下每个会话的图片（索引记的 + 当前历史里的）与正文一起回收，
+  // 头像文件一并删；删的是当前助理则回到默认助理
+  function removeAssistantById(id) {
+    if (id === DEFAULT_ASSISTANT_ID) return
+    const assistant = findAssistant(chat.assistants, id)
+    if (!assistant) return
+    chat.index
+      .filter((c) => c.assistantId === id)
+      .forEach((conv) => {
+        const names = new Set(Array.isArray(conv.files) ? conv.files : [])
+        if (conv.id === chat.currentId) {
+          imagesOfConversation(chat.history).forEach((name) => names.add(name))
+        }
+        names.forEach((name) => {
+          ctx.services.files.remove(name).catch((err) => ctx.log.warn('删除图片失败', err))
+        })
+        ctx.services.storage.remove(`conv:${conv.id}`).catch((err) => {
+          ctx.log.warn('删除会话失败', err)
+        })
+      })
+    if (typeof assistant.avatar === 'string') {
+      ctx.services.files.remove(assistant.avatar).catch((err) => ctx.log.warn('删除头像失败', err))
+    }
+    chat.assistants = removeAssistant(chat.assistants, id)
+    chat.index = chat.index.filter((c) => c.assistantId !== id)
+    chat.armedId = ''
+    persistIndex()
+    persistAssistants()
+    if (chat.currentAssistantId === id) {
+      switchAssistant(DEFAULT_ASSISTANT_ID)
+    }
   }
 
   // 旧 488-500：面板入口卡，失败原因写在卡片上
@@ -514,6 +599,8 @@ export function useChat(ctx) {
     toggleAssistantMenu,
     openAssistantPanel,
     closeAssistantPanel,
+    saveAssistant,
+    removeAssistantById,
     switchConversation,
     createConversation,
     removeConversation,

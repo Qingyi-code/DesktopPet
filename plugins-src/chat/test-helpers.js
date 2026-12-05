@@ -10,6 +10,7 @@ export function makeCtx(chunks = [], gate = null) {
     savedKeys: [],
     removedKeys: [],
     removedFiles: [],
+    savedFiles: [],
     services: {
       storage: {
         get: async (key) => storage.get(key),
@@ -23,7 +24,10 @@ export function makeCtx(chunks = [], gate = null) {
         },
       },
       files: {
-        save: async () => ({ name: 'f0.jpg', mime: 'image/jpeg', url: 'blob:f0' }),
+        save: async (blob, opts) => {
+          ctx.savedFiles.push(opts?.ext ?? '')
+          return { name: 'f0.jpg', mime: 'image/jpeg', url: 'blob:f0' }
+        },
         remove: async (name) => {
           ctx.removedFiles.push(name)
         },
