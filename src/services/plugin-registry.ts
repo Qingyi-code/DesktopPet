@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core'
 import type { CardSpec, CardWindow, SizeSpec } from '../lib/grid'
-import { DEFAULT_CARD_WINDOW, GRID_COLS } from '../lib/grid'
+import { DEFAULT_CARD_WINDOW, CARD_CONTENT_COLS } from '../lib/grid'
 import type { PluginModule } from '../lib/plugin-api'
 import { BUILTIN_PLUGINS } from '../plugins/builtin'
 
@@ -94,8 +94,8 @@ function normalizeSizes(sizes: SizeSpec[]): SizeSpec[] {
   return sizes
     .map((size) => ({
       id: size.id,
-      // 超过 8 列会横穿整个网格，夹住（§8.3.2 落位规则第 5 条）
-      w: Math.min(Math.max(1, Math.trunc(size.w) || 1), GRID_COLS),
+      // 组件内部栅格固定 8 列，超过会横穿整个网格，夹住（§8.3.2 落位规则第 5 条）
+      w: Math.min(Math.max(1, Math.trunc(size.w) || 1), CARD_CONTENT_COLS),
       h: Math.max(1, Math.trunc(size.h) || 1),
       label: size.label,
     }))

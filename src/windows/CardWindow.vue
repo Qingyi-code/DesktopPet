@@ -6,8 +6,8 @@
       :instance-id="instanceId"
       :instance-index="0"
       :size-id="sizeId"
-      :cols="GRID_COLS"
-      :rows="GRID_COLS"
+      :cols="CARD_CONTENT_COLS"
+      :rows="CARD_CONTENT_COLS"
       in-card-window
     />
     <p v-else class="card-window-empty">{{ emptyText }}</p>
@@ -18,7 +18,7 @@
 import { onMounted, ref } from 'vue'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import CardHost from '../components/CardHost.vue'
-import { GRID_COLS } from '../lib/grid'
+import { CARD_CONTENT_COLS } from '../lib/grid'
 import type { CardSpec } from '../lib/grid'
 import { loadLayout } from '../services/layout'
 import { loadPluginCatalog } from '../services/plugin-registry'

@@ -48,7 +48,7 @@
       <div class="panel-canvas" ref="canvasEl" @contextmenu.prevent="onCanvasContextMenu">
         <GridLayout
           v-model:layout="layout"
-          :col-num="GRID_COLS"
+          :col-num="DEFAULT_GRID_COLS"
           :row-height="colW"
           :margin="[GRID_MARGIN, GRID_MARGIN]"
           :responsive="false"
@@ -133,7 +133,7 @@ import UndoBar from '../components/UndoBar.vue'
 import SettingsPage from './settings/SettingsPage.vue'
 import { SETTINGS_CHANGED_EVENT } from './settings/useSettings'
 import {
-  GRID_COLS,
+  DEFAULT_GRID_COLS,
   GRID_MARGIN,
   columnWidth,
   fromRenderItems,
@@ -370,7 +370,7 @@ function moveInstance(instanceId: string, dx: number, dy: number): void {
   const card = item ? cardsByKey.value.get(item.cardKey) : undefined
   if (!item || !card) return
   const size = resolveSize(card, item.sizeId)
-  const x = Math.max(0, Math.min(item.x + dx, GRID_COLS - size.w))
+  const x = Math.max(0, Math.min(item.x + dx, DEFAULT_GRID_COLS - size.w))
   const y = Math.max(0, item.y + dy)
   items.value = items.value.map((entry) => (entry.i === instanceId ? { ...entry, x, y } : entry))
   syncLayout()

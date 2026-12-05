@@ -5,7 +5,10 @@ import {
   resolveSize,
   toRenderItems,
   fromRenderItems,
-  GRID_COLS,
+  DEFAULT_GRID_COLS,
+  MAX_GRID_COLS,
+  MIN_GRID_COLS,
+  normalizeCols,
   GRID_MARGIN,
   type CardSpec,
   type StoredItem,
@@ -42,7 +45,7 @@ describe('columnWidth', () => {
   it('cols × colW + 全部间距 恰好等于容器宽', () => {
     const width = 900
     const colW = columnWidth(width)
-    expect(GRID_COLS * colW + (GRID_COLS + 1) * GRID_MARGIN).toBeCloseTo(width, 6)
+    expect(DEFAULT_GRID_COLS * colW + (DEFAULT_GRID_COLS + 1) * GRID_MARGIN).toBeCloseTo(width, 6)
   })
 
   it('非默认列数与间距下同样自洽', () => {
@@ -109,5 +112,22 @@ describe('fromRenderItems', () => {
       { i: 'inst_ghost', x: 2, y: 2, w: 1, h: 1 },
     ]
     expect(fromRenderItems(render, items)).toHaveLength(1)
+  })
+})
+
+describe('normalizeCols', () => {
+  it('非数字与缺失回落默认 8', () => {
+    expect(normalizeCols(undefined)).toBe(DEFAULT_GRID_COLS)
+    expect(normalizeCols('6')).toBe(8)
+    expect(normalizeCols(Number.NaN)).toBe(8)
+    expect(normalizeCols(Number.POSITIVE_INFINITY)).toBe(8)
+  })
+
+  it('四舍五入后钳在 4–12', () => {
+    expect(normalizeCols(3)).toBe(MIN_GRID_COLS)
+    expect(normalizeCols(3.6)).toBe(4)
+    expect(normalizeCols(8.6)).toBe(9)
+    expect(normalizeCols(13)).toBe(MAX_GRID_COLS)
+    expect(normalizeCols(-1)).toBe(MIN_GRID_COLS)
   })
 })

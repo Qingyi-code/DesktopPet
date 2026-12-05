@@ -1,4 +1,4 @@
-import { GRID_COLS, resolveSize, toRenderItems } from './grid'
+import { DEFAULT_GRID_COLS, resolveSize, toRenderItems } from './grid'
 import type { CardSpec, GridRect, StoredItem } from './grid'
 
 export function toGridRects(items: StoredItem[], cards: CardSpec[]): GridRect[] {
@@ -12,7 +12,7 @@ export function toGridRects(items: StoredItem[], cards: CardSpec[]): GridRect[] 
 export function findFirstFit(
   occupied: GridRect[],
   size: { w: number; h: number },
-  cols = GRID_COLS
+  cols = DEFAULT_GRID_COLS
 ): { x: number; y: number } {
   const w = Math.min(Math.max(1, size.w), cols)
   const h = Math.max(1, size.h)

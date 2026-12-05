@@ -1,5 +1,14 @@
-export const GRID_COLS = 8
+export const DEFAULT_GRID_COLS = 8
+export const MIN_GRID_COLS = 4
+export const MAX_GRID_COLS = 12
+/** 展开的组件窗口内部栅格，固定 8×8，不跟面板列数变 */
+export const CARD_CONTENT_COLS = 8
 export const GRID_MARGIN = 8
+
+export function normalizeCols(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return DEFAULT_GRID_COLS
+  return Math.min(MAX_GRID_COLS, Math.max(MIN_GRID_COLS, Math.round(value)))
+}
 
 export interface SizeSpec {
   id: string
@@ -80,7 +89,7 @@ export interface GridRect {
  */
 export function columnWidth(
   gridWidth: number,
-  cols = GRID_COLS,
+  cols = DEFAULT_GRID_COLS,
   marginPx = GRID_MARGIN
 ): number {
   return (gridWidth - marginPx * (cols + 1)) / cols
@@ -90,7 +99,7 @@ export function columnWidth(
  * 档位放大后 x + w 可能越过右边界。不钳制的话 grid-layout-plus 会把可视 x 直接
  * 归零（correctBounds），卡片瞬移到最左并把非法坐标写进布局。
  */
-export function clampX(x: number, w: number, cols = GRID_COLS): number {
+export function clampX(x: number, w: number, cols = DEFAULT_GRID_COLS): number {
   return Math.max(0, Math.min(x, cols - w))
 }
 
