@@ -30,7 +30,7 @@ import {
   countImages,
   nextTitle,
   setConversationFiles,
-} from '../../plugins/com.desktoppet.chat/index.js'
+} from '../../plugins-src/chat/chat-core.js'
 
 const msg = (role: string, content: string) => ({ role, content })
 
