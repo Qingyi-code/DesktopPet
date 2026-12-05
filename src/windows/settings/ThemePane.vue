@@ -1,13 +1,8 @@
 <template>
   <div class="theme-pane">
-    <p v-if="notice" class="notice">{{ notice }}</p>
+    <p v-if="notice" class="dp-message error">{{ notice }}</p>
 
-    <section class="section">
-      <div class="section-head">
-        <h3 class="section-title">主题库</h3>
-        <span v-if="settings.general.themeDirty" class="dirty">有未保存的修改</span>
-      </div>
-
+    <DpSection title="主题库">
       <div class="wall">
         <button
           v-for="card in cards"
@@ -46,46 +41,44 @@
 
         <button type="button" class="card card-import" @click="importFile">＋ 导入</button>
       </div>
-    </section>
+    </DpSection>
 
-    <section class="section">
-      <div class="mode-row">
-        <span class="mode-label">明暗</span>
-        <label v-for="mode in MODES" :key="mode.id" class="choice">
-          <input
-            type="radio"
-            class="dp-radio"
-            name="color-mode"
-            :value="mode.id"
-            :checked="settings.general.colorMode === mode.id"
-            @change="setMode(mode.id)"
-          />
-          {{ mode.label }}
-        </label>
-      </div>
-    </section>
-
-    <section class="section">
-      <div class="section-head">
-        <h3 class="section-title">配色</h3>
-        <div class="head-actions">
-          <button
-            type="button"
-            class="btn primary"
-            :disabled="!settings.general.themeDirty"
-            @click="startSave"
-          >
-            保存
-          </button>
-          <button type="button" class="btn" @click="resetEverything">整套恢复默认</button>
+    <DpSection title="主题设置">
+      <DpRow label="明暗">
+        <div class="dp-choices">
+          <label v-for="mode in MODES" :key="mode.id" class="dp-choice">
+            <input
+              type="radio"
+              class="dp-radio"
+              name="color-mode"
+              :value="mode.id"
+              :checked="settings.general.colorMode === mode.id"
+              @change="setMode(mode.id)"
+            />
+            {{ mode.label }}
+          </label>
         </div>
-      </div>
+      </DpRow>
+    </DpSection>
+
+    <DpSection title="配色编辑">
+      <template #actions>
+        <button
+          type="button"
+          class="dp-btn primary"
+          :disabled="!settings.general.themeDirty"
+          @click="startSave"
+        >
+          保存
+        </button>
+        <button type="button" class="dp-btn" @click="resetEverything">整套恢复默认</button>
+      </template>
 
       <form v-if="saveOpen" class="save-row" @submit.prevent="confirmSave">
-        <input v-model="saveName" class="text-input name-input" placeholder="主题名称" />
-        <button type="submit" class="btn primary">确定</button>
-        <button type="button" class="btn" @click="saveOpen = false">取消</button>
-        <span v-if="saveError" class="error">{{ saveError }}</span>
+        <input v-model="saveName" class="dp-input name-input" placeholder="主题名称" />
+        <button type="submit" class="dp-btn primary">确定</button>
+        <button type="button" class="dp-btn" @click="saveOpen = false">取消</button>
+        <span v-if="saveError" class="dp-message error">{{ saveError }}</span>
       </form>
 
       <div class="scheme-tabs">
@@ -93,7 +86,7 @@
           v-for="scheme in SCHEMES"
           :key="scheme.id"
           type="button"
-          class="chip"
+          class="dp-chip"
           :class="{ 'is-active': editScheme === scheme.id }"
           @click="editScheme = scheme.id"
         >
@@ -112,31 +105,31 @@
             @change="commitColor(token, $event)"
           />
           <input
-            class="text-input hex-input"
+            class="dp-input hex-input"
             :value="colorOf(token)"
             spellcheck="false"
             @change="commitColor(token, $event)"
             @keydown.enter.prevent="commitColor(token, $event)"
           />
-          <span v-if="!isHex(colorOf(token))" class="hint">用 hex 覆盖或 ↩ 恢复默认</span>
-          <span v-if="invalid[`${editScheme}:${token}`]" class="error">无效颜色</span>
-          <button type="button" class="icon-btn" title="恢复默认" @click="resetOne(token)">↩</button>
+          <span v-if="!isHex(colorOf(token))" class="dp-hint">用 hex 覆盖或 ↩ 恢复默认</span>
+          <span v-if="invalid[`${editScheme}:${token}`]" class="dp-message error">无效颜色</span>
+          <button type="button" class="dp-icon-btn" title="恢复默认" @click="resetOne(token)">↩</button>
         </div>
 
         <div v-for="token in SHAPE_TOKENS" :key="token" class="token-row">
           <span class="token-name" :title="token">{{ labelOf(token) }}</span>
           <input
-            class="text-input hex-input"
+            class="dp-input hex-input"
             :value="shapeOf(token)"
             spellcheck="false"
             @change="commitShape(token, $event)"
             @keydown.enter.prevent="commitShape(token, $event)"
           />
-          <span v-if="invalid[`${editScheme}:${token}`]" class="error">格式应为 8px</span>
-          <button type="button" class="icon-btn" title="恢复默认" @click="resetOne(token)">↩</button>
+          <span v-if="invalid[`${editScheme}:${token}`]" class="dp-message error">格式应为 8px</span>
+          <button type="button" class="dp-icon-btn" title="恢复默认" @click="resetOne(token)">↩</button>
         </div>
       </div>
-    </section>
+    </DpSection>
 
     <ul v-if="menu" class="menu" :style="{ left: `${menu.x}px`, top: `${menu.y}px` }">
       <li>
@@ -158,6 +151,8 @@
 
 <script setup lang="ts">
 import { computed, onUnmounted, reactive, ref } from 'vue'
+import DpRow from '../../components/ui/DpRow.vue'
+import DpSection from '../../components/ui/DpSection.vue'
 import defaultThemeJson from '../../theme/default.json'
 import {
   applyTheme,
@@ -463,60 +458,6 @@ onUnmounted(() => {
   font-size: 12px;
 }
 
-.notice {
-  margin: 0;
-  padding: 6px 8px;
-  border-radius: var(--dp-shape-radius-sm, 8px);
-  background: var(--dp-color-surface-container, #f1f4f9);
-  color: var(--dp-color-on-surface-variant, #5f6b7a);
-}
-
-.section {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.mode-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.mode-label {
-  opacity: 0.7;
-}
-
-.choice {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  cursor: pointer;
-}
-
-.section-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.section-title {
-  margin: 0;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.head-actions {
-  margin-left: auto;
-  display: flex;
-  gap: 6px;
-}
-
-.dirty {
-  font-size: 11px;
-  color: var(--dp-color-primary, #0b57d0);
-}
-
 .wall {
   display: flex;
   flex-wrap: wrap;
@@ -611,21 +552,6 @@ onUnmounted(() => {
   gap: 6px;
 }
 
-.chip {
-  border: 1px solid var(--dp-color-outline-variant, #c9d2de);
-  border-radius: 999px;
-  padding: 3px 12px;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-}
-
-.chip.is-active {
-  background: var(--dp-color-primary, #0b57d0);
-  border-color: var(--dp-color-primary, #0b57d0);
-  color: var(--dp-color-on-primary, #fff);
-}
-
 .token-list {
   display: flex;
   flex-direction: column;
@@ -652,59 +578,9 @@ onUnmounted(() => {
   background: transparent;
 }
 
-.text-input {
-  border: 1px solid var(--dp-color-outline-variant, #c9d2de);
-  border-radius: var(--dp-shape-radius-sm, 8px);
-  padding: 3px 6px;
-  font-size: 12px;
-  background: var(--dp-color-surface-container-lowest, #fff);
-  color: inherit;
-}
-
 .hex-input {
   width: 92px;
   font-variant-numeric: tabular-nums;
-}
-
-.hint {
-  font-size: 11px;
-  opacity: 0.55;
-}
-
-.error {
-  font-size: 11px;
-  color: var(--dp-color-error, #b3261e);
-}
-
-.icon-btn {
-  border: 0;
-  border-radius: var(--dp-shape-radius-sm, 8px);
-  width: 24px;
-  height: 24px;
-  cursor: pointer;
-  background: var(--dp-color-surface-container-high, #e9eef6);
-  color: inherit;
-}
-
-.btn {
-  border: 1px solid var(--dp-color-outline-variant, #c9d2de);
-  border-radius: var(--dp-shape-radius-sm, 8px);
-  padding: 4px 10px;
-  font-size: 12px;
-  background: var(--dp-color-surface-container-high, #e9eef6);
-  color: inherit;
-  cursor: pointer;
-}
-
-.btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.btn.primary {
-  background: var(--dp-color-primary, #0b57d0);
-  border-color: var(--dp-color-primary, #0b57d0);
-  color: var(--dp-color-on-primary, #fff);
 }
 
 .menu {
