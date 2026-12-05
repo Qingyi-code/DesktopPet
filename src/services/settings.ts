@@ -27,6 +27,12 @@ export interface Settings {
     showCardTitle: boolean
     /** 面板列数，4–12；合并时归一化，界面输入再钳一次 */
     cols: number
+    /** 面板背景：跟随主题配色，或用户自选壁纸图 */
+    background: 'theme' | 'image'
+    /** 壁纸文件名（appData/wallpaper/ 下）；background 为 image 时生效 */
+    wallpaper: string | null
+    /** 卡片毛玻璃模糊半径，0–40 px；合并时夹取 */
+    cardBlur: number
   }
   plugins: {
     disabled: string[]
@@ -78,6 +84,9 @@ export const DEFAULT_SETTINGS: Settings = {
     cardOpacity: 1,
     showCardTitle: true,
     cols: 8,
+    background: 'theme',
+    wallpaper: null,
+    cardBlur: 12,
   },
   plugins: {
     disabled: [],
@@ -141,6 +150,9 @@ export function mergeSettings(raw: unknown): Settings {
   if (!isRecord(merged.panel)) merged.panel = structuredClone(DEFAULT_SETTINGS.panel)
   const panel = merged.panel as Record<string, unknown>
   panel.cols = normalizeCols(panel.cols)
+  panel.background = panel.background === 'image' ? 'image' : 'theme'
+  panel.wallpaper = typeof panel.wallpaper === 'string' ? panel.wallpaper : null
+  panel.cardBlur = clampNumber(panel.cardBlur, 0, 40, DEFAULT_SETTINGS.panel.cardBlur)
   // llm 同样整组兜底：baseUrl 是数字、温度是字符串这类脏值会一路带进请求体
   if (!isRecord(merged.llm)) merged.llm = structuredClone(DEFAULT_SETTINGS.llm)
   const llm = merged.llm as Record<string, unknown>

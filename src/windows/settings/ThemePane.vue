@@ -35,6 +35,59 @@
           </DpRadio>
         </div>
       </DpRow>
+      <DpRow label="背景">
+        <div class="dp-choices">
+          <DpRadio
+            name="panel-bg"
+            value="theme"
+            :checked="settings.panel.background === 'theme'"
+            @change="setBgMode('theme')"
+          >
+            跟随主题
+          </DpRadio>
+          <DpRadio
+            name="panel-bg"
+            value="image"
+            :checked="settings.panel.background === 'image'"
+            @change="setBgMode('image')"
+          >
+            自定义图片
+          </DpRadio>
+        </div>
+        <template v-if="settings.panel.background === 'image'">
+          <img
+            v-if="wallpaperUrl"
+            class="wallpaper-preview"
+            :src="wallpaperUrl"
+            alt="当前壁纸预览"
+          />
+          <button type="button" class="dp-btn" @click="chooseImage">选择图片…</button>
+        </template>
+      </DpRow>
+      <DpRow label="模糊度">
+        <input
+          class="dp-range"
+          type="range"
+          min="0"
+          max="40"
+          step="1"
+          :value="settings.panel.cardBlur"
+          @change="onBlur"
+        />
+        <template #hint>0 – 40 px</template>
+      </DpRow>
+      <DpRow label="卡片透明度">
+        <input
+          class="dp-range"
+          type="range"
+          min="0.3"
+          max="1"
+          step="0.1"
+          :value="settings.panel.cardOpacity"
+          @change="onOpacity"
+        />
+        <template #hint>0.3 – 1</template>
+      </DpRow>
     </DpSection>
 
     <DpSection title="配色编辑">
@@ -129,6 +182,8 @@ import DpRadio from '../../components/ui/DpRadio.vue'
 import DpRow from '../../components/ui/DpRow.vue'
 import DpSection from '../../components/ui/DpSection.vue'
 import ThemeCard from '../../components/ui/ThemeCard.vue'
+import { defaultResolver } from '../../services/app-paths'
+import { pickWallpaper } from '../../services/wallpaper'
 import defaultThemeJson from '../../theme/default.json'
 import {
   applyTheme,
@@ -287,6 +342,45 @@ function setMode(mode: ColorMode): void {
   void commit({ general: { colorMode: mode } })
 }
 
+const wallpaperUrl = computed(() =>
+  props.settings.panel.background === 'image' && props.settings.panel.wallpaper
+    ? defaultResolver().wallpaperUrl(props.settings.panel.wallpaper)
+    : ''
+)
+
+function setBgMode(mode: 'theme' | 'image'): void {
+  if (mode === props.settings.panel.background) return
+  void commit({ panel: { background: mode } })
+}
+
+/** 取消选图返回 null：设置与现有壁纸都不动；失败原因写 notice */
+async function chooseImage(): Promise<void> {
+  try {
+    const name = await pickWallpaper(props.settings.panel.wallpaper)
+    if (!name) return
+    await commit({ panel: { background: 'image', wallpaper: name } })
+  } catch (err) {
+    notice.value = err instanceof Error ? err.message : String(err)
+  }
+}
+
+function onBlur(event: Event): void {
+  const input = event.target as HTMLInputElement
+  const value = Number(input.value)
+  if (!Number.isFinite(value)) return
+  const clamped = Math.min(40, Math.max(0, Math.round(value)))
+  input.value = String(clamped)
+  void commit({ panel: { cardBlur: clamped } })
+}
+
+function onOpacity(event: Event): void {
+  const input = event.target as HTMLInputElement
+  const value = Number(input.value)
+  const clamped = Math.min(1, Math.max(0.3, Number.isFinite(value) ? value : 1))
+  input.value = String(clamped)
+  void commit({ panel: { cardOpacity: clamped } })
+}
+
 function commitColor(token: string, event: Event): void {
   const value = (event.target as HTMLInputElement).value.trim()
   if (!isHex(value)) {
@@ -425,6 +519,18 @@ onUnmounted(() => {
   flex-direction: column;
   gap: 24px;
   font-size: var(--dp-font-sm, 12px);
+}
+
+.dp-range {
+  width: 140px;
+}
+
+.wallpaper-preview {
+  width: 72px;
+  height: 44px;
+  object-fit: cover;
+  border: 1px solid var(--dp-color-outline-variant, #c9d2de);
+  border-radius: var(--dp-shape-radius-sm, 8px);
 }
 
 /* 块内容容器会把按钮拉伸到整行宽，收回到内容宽 */

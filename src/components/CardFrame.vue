@@ -19,6 +19,9 @@ defineProps<{
   padding: 10px;
   border-radius: var(--dp-shape-radius-md);
   background: var(--dp-color-surface-container);
+  /* 毛玻璃：对背后的面板壁纸图层做高斯模糊；WKWebView 需要 -webkit- 前缀 */
+  -webkit-backdrop-filter: blur(var(--dp-card-blur, 0px));
+  backdrop-filter: blur(var(--dp-card-blur, 0px));
   overflow: hidden;
   opacity: var(--dp-card-opacity, 1);
   transition: background 140ms ease, opacity 140ms ease;

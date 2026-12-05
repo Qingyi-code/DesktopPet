@@ -54,6 +54,29 @@ describe('mergeSettings', () => {
     expect(mergeSettings({ panel: 'oops' }).panel.cols).toBe(8)
   })
 
+  it('panel 背景字段缺失时补默认值', () => {
+    const s = mergeSettings({})
+    expect(s.panel.background).toBe('theme')
+    expect(s.panel.wallpaper).toBeNull()
+    expect(s.panel.cardBlur).toBe(12)
+  })
+
+  it('非法背景模式回落 theme', () => {
+    const s = mergeSettings({ panel: { background: 'wallpaper' } })
+    expect(s.panel.background).toBe('theme')
+  })
+
+  it('wallpaper 只接受字符串或 null，其他回落 null', () => {
+    expect(mergeSettings({ panel: { wallpaper: 'a.png' } }).panel.wallpaper).toBe('a.png')
+    expect(mergeSettings({ panel: { wallpaper: 42 } }).panel.wallpaper).toBeNull()
+  })
+
+  it('cardBlur 钳制到 0–40', () => {
+    expect(mergeSettings({ panel: { cardBlur: -5 } }).panel.cardBlur).toBe(0)
+    expect(mergeSettings({ panel: { cardBlur: 80 } }).panel.cardBlur).toBe(40)
+    expect(mergeSettings({ panel: { cardBlur: 'x' } }).panel.cardBlur).toBe(12)
+  })
+
   it('llm 组缺字段时补默认值', () => {
     const s = mergeSettings({ llm: { model: 'gpt-4o' } })
     expect(s.llm.model).toBe('gpt-4o')

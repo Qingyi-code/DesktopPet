@@ -47,7 +47,8 @@
         "enable": true,
         "scope": [
           "$APPDATA/plugins/**",
-          "$APPDATA/plugin-data/**"
+          "$APPDATA/plugin-data/**",
+          "$APPDATA/wallpaper/**"
         ]
       }
     }

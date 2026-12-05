@@ -11,6 +11,7 @@ mod plugin_store;
 mod plugins;
 mod settings;
 mod theme_file;
+mod wallpaper;
 
 use tauri::Manager;
 
@@ -52,6 +53,7 @@ pub fn run() {
             llm::llm_abort,
             theme_file::theme_import,
             theme_file::theme_export,
+            wallpaper::wallpaper_import,
             log_dir::open_log_dir,
             plugin_store::plugin_storage_get,
             plugin_store::plugin_storage_set,
