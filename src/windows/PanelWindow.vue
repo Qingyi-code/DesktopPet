@@ -1,41 +1,38 @@
 <template>
-  <div class="panel-root">
-    <SettingsPage v-if="route === 'settings'" @back="go('panel')" />
+  <SettingsPage v-if="route === 'settings'" @back="go('panel')" />
 
-    <template v-else>
-    <header class="panel-header" data-tauri-drag-region>
-      <span class="panel-title" data-tauri-drag-region>
-        {{ editing ? '编辑布局 · 完成' : 'DesktopPet' }}
-      </span>
-      <div class="panel-actions">
-        <button
-          class="icon-btn"
-          aria-label="添加卡片"
-          data-testid="add-card"
-          @click="drawerOpen = true"
-        >
-          ＋
-        </button>
-        <button
-          class="icon-btn"
-          :class="{ 'is-text': editing }"
-          :aria-label="editing ? '完成编辑' : '编辑布局'"
-          data-testid="edit-layout"
-          @click="toggleEditing"
-        >
-          {{ editing ? '完成' : '✎' }}
-        </button>
-        <button
-          class="icon-btn"
-          aria-label="设置"
-          data-testid="open-settings"
-          @click="go('settings')"
-        >
-          ⚙
-        </button>
-        <button class="icon-btn" aria-label="关闭" @click="hide">×</button>
-      </div>
-    </header>
+  <WindowChrome
+    v-else
+    :title="editing ? '编辑布局 · 完成' : 'DesktopPet'"
+    @close="hide"
+  >
+    <template #toolbar>
+      <button
+        class="dp-icon-btn"
+        aria-label="添加卡片"
+        data-testid="add-card"
+        @click="drawerOpen = true"
+      >
+        ＋
+      </button>
+      <button
+        class="dp-icon-btn"
+        :class="{ 'is-text': editing }"
+        :aria-label="editing ? '完成编辑' : '编辑布局'"
+        data-testid="edit-layout"
+        @click="toggleEditing"
+      >
+        {{ editing ? '完成' : '✎' }}
+      </button>
+      <button
+        class="dp-icon-btn"
+        aria-label="设置"
+        data-testid="open-settings"
+        @click="go('settings')"
+      >
+        ⚙
+      </button>
+    </template>
 
     <div v-if="notice" class="dp-notice">
       <span class="notice-text">{{ notice }}</span>
@@ -118,8 +115,7 @@
     />
 
     <UndoBar :visible="undoVisible" message="已删除" @undo="undoDelete" />
-    </template>
-  </div>
+  </WindowChrome>
 </template>
 
 <script setup lang="ts">
@@ -130,6 +126,7 @@ import AddCardDrawer from '../components/AddCardDrawer.vue'
 import CardFrame from '../components/CardFrame.vue'
 import CardHost from '../components/CardHost.vue'
 import UndoBar from '../components/UndoBar.vue'
+import WindowChrome from '../components/WindowChrome.vue'
 import SettingsPage from './settings/SettingsPage.vue'
 import { SETTINGS_CHANGED_EVENT } from './settings/useSettings'
 import {
@@ -622,71 +619,6 @@ async function hide(): Promise<void> {
 </script>
 
 <style>
-html,
-body,
-#app {
-  margin: 0;
-  height: 100%;
-  overflow: hidden;
-}
-
-.panel-root {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  height: 100vh;
-  background: var(--dp-color-surface);
-  color: var(--dp-color-on-surface);
-  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
-}
-
-.panel-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 40px;
-  flex: 0 0 40px;
-  padding: 0 8px 0 16px;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-.panel-title {
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.panel-actions {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-}
-
-.icon-btn {
-  width: 28px;
-  height: 28px;
-  display: grid;
-  place-items: center;
-  border: 0;
-  border-radius: var(--dp-shape-radius-sm);
-  background: transparent;
-  color: var(--dp-color-on-surface-variant);
-  font-size: 15px;
-  cursor: pointer;
-  transition: background 140ms ease, color 140ms ease;
-}
-
-.icon-btn.is-text {
-  width: auto;
-  padding: 0 10px;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.icon-btn:hover {
-  background: var(--dp-color-surface-container-high);
-  color: var(--dp-color-on-surface);
-}
 
 .dp-notice {
   display: flex;

@@ -76,3 +76,29 @@
 .dp-btn.danger {
   color: var(--dp-color-error, #b3261e);
 }
+
+.dp-icon-btn {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--dp-shape-radius-sm, 8px);
+  background: transparent;
+  color: var(--dp-color-on-surface-variant, #5f6b7a);
+  font-size: 15px;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.dp-icon-btn:hover {
+  background: var(--dp-color-surface-container-high, #e9eef6);
+  color: var(--dp-color-on-surface, #10161e);
+}
+
+.dp-icon-btn.is-text {
+  width: auto;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 600;
+}

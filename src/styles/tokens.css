@@ -4,6 +4,14 @@
   box-sizing: border-box;
 }
 
+html,
+body,
+#app {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
 :root {
   --dp-color-primary: #0B57D0;
   --dp-color-on-primary: #FFFFFF;
