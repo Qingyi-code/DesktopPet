@@ -351,9 +351,41 @@ const STYLE = `
 }
 .chat-hint { font-size: var(--dp-font-xs); color: var(--dp-color-on-surface-variant); padding-bottom: 6px; }
 .chat-compose {
-  display: flex; align-items: flex-end; gap: 8px; padding: 8px;
+  display: flex; flex-direction: column; gap: 6px; padding: 8px;
   border-radius: 18px; background: var(--dp-color-surface-container-high);
 }
+.chat-compose-row { display: flex; align-items: flex-end; gap: 8px; }
+.chat-plus {
+  flex: none; width: 36px; height: 36px; border-radius: 50%; cursor: pointer;
+  border: 1px solid var(--dp-color-outline-variant); background: transparent;
+  color: var(--dp-color-on-surface-variant); font: inherit; font-size: 18px; line-height: 1;
+}
+.chat-plus:disabled { opacity: 0.45; cursor: default; }
+.chat-attach-strip { display: flex; gap: 8px; flex-wrap: wrap; padding: 2px 2px 0; }
+.chat-attach {
+  position: relative; width: 64px; height: 64px; border-radius: 10px; overflow: hidden;
+  background: var(--dp-color-surface-container-highest);
+}
+.chat-attach img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.chat-attach-del {
+  position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; padding: 0;
+  border: 0; border-radius: 50%; cursor: pointer; font: inherit; font-size: 11px; line-height: 1;
+  background: var(--dp-color-on-surface); color: var(--dp-color-surface);
+}
+.chat-thumbs { display: flex; gap: 8px; flex-wrap: wrap; }
+.chat-thumb {
+  width: 104px; height: 104px; padding: 0; border: 0; border-radius: 10px; overflow: hidden;
+  cursor: zoom-in; background: var(--dp-color-surface-container-highest);
+}
+.chat-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.chat-text { white-space: pre-wrap; }
+.chat-lightbox {
+  position: fixed; inset: 0; z-index: 10; display: flex; align-items: center;
+  justify-content: center; padding: 24px; cursor: zoom-out;
+  background: rgba(0, 0, 0, 0.72);
+}
+.chat-lightbox[hidden] { display: none; }
+.chat-lightbox img { max-width: 100%; max-height: 100%; border-radius: 8px; }
 .chat-input {
   flex: 1; min-width: 0; min-height: 32px; max-height: 120px; resize: none;
   border: 0; background: transparent; color: inherit; font: inherit;
@@ -492,6 +524,25 @@ function mountChat(el, ctx) {
   const compose = document.createElement('div')
   compose.className = 'chat-compose'
 
+  const stripEl = document.createElement('div')
+  stripEl.className = 'chat-attach-strip'
+  stripEl.hidden = true
+
+  const composeRow = document.createElement('div')
+  composeRow.className = 'chat-compose-row'
+
+  const plusBtn = document.createElement('button')
+  plusBtn.type = 'button'
+  plusBtn.className = 'chat-plus'
+  plusBtn.textContent = '+'
+  plusBtn.title = '添加图片'
+
+  const fileInput = document.createElement('input')
+  fileInput.type = 'file'
+  fileInput.accept = 'image/png,image/jpeg,image/webp,image/gif'
+  fileInput.multiple = true
+  fileInput.hidden = true
+
   const input = document.createElement('textarea')
   input.className = 'chat-input'
   input.placeholder = '说点什么…'
@@ -502,7 +553,16 @@ function mountChat(el, ctx) {
   sendBtn.className = 'chat-btn'
   sendBtn.textContent = '↑'
 
-  compose.append(input, sendBtn)
+  composeRow.append(plusBtn, input, sendBtn)
+  compose.append(stripEl, composeRow, fileInput)
+
+  const lightbox = document.createElement('div')
+  lightbox.className = 'chat-lightbox'
+  lightbox.hidden = true
+
+  const lightboxImg = document.createElement('img')
+  lightboxImg.alt = ''
+  lightbox.append(lightboxImg)
 
   const foot = document.createElement('div')
   foot.className = 'chat-foot'
@@ -520,7 +580,7 @@ function mountChat(el, ctx) {
 
   foot.append(delBtn, noticeEl, countEl)
   main.append(drawerBtn, logEl, hintEl, compose, foot)
-  shell.append(side, main)
+  shell.append(side, main, lightbox)
   el.append(style, shell)
 
   let index = []
@@ -529,6 +589,10 @@ function mountChat(el, ctx) {
   let busy = false
   let stopRequested = false
   let disposed = false
+  /** 待发附件：{ name, mime, url, dataUrl } */
+  let attachments = []
+  /** 本窗口读到过字节的图，键是宿主给的文件名 */
+  const dataUrls = new Map()
 
   const nextId = () => crypto.randomUUID()
 
@@ -545,29 +609,181 @@ function mountChat(el, ctx) {
     sendBtn.textContent = busy ? '■' : '↑'
     sendBtn.classList.toggle('is-stop', busy)
     sendBtn.title = busy ? '停止' : '发送'
-    sendBtn.disabled = busy ? false : !canSend(input.value, false)
+    sendBtn.disabled = busy ? false : !canSend(input.value, false, attachments.length)
+    plusBtn.disabled = busy || attachments.length >= MAX_IMAGES
   }
 
   const scrollToBottom = () => {
     logEl.scrollTop = logEl.scrollHeight
   }
 
-  const appendBubble = (role, content) => {
+  const openLightbox = (src) => {
+    lightboxImg.src = src
+    lightbox.hidden = false
+  }
+
+  const closeLightbox = () => {
+    lightbox.hidden = true
+    lightboxImg.removeAttribute('src')
+  }
+
+  const appendBubble = (role, content, images) => {
     const row = document.createElement('div')
     row.className = `chat-row is-${role}`
     const bubble = document.createElement('div')
     bubble.className = 'chat-bubble'
-    bubble.textContent = content
+
+    if (Array.isArray(images) && images.length > 0) {
+      const thumbs = document.createElement('div')
+      thumbs.className = 'chat-thumbs'
+      images.forEach((image) => {
+        const button = document.createElement('button')
+        button.type = 'button'
+        button.className = 'chat-thumb'
+        const img = document.createElement('img')
+        img.src = ctx.services.files.url(image.name)
+        img.alt = ''
+        button.append(img)
+        button.addEventListener('click', () => openLightbox(img.src))
+        thumbs.append(button)
+      })
+      bubble.append(thumbs)
+    }
+
+    if (content !== '') {
+      const text = document.createElement('div')
+      text.className = 'chat-text'
+      text.textContent = content
+      bubble.append(text)
+    }
+
     row.append(bubble)
     logEl.append(row)
     return bubble
+  }
+
+  const blobToDataUrl = (blob) =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '')
+      reader.onerror = () => reject(reader.error || new Error('读取图片失败'))
+      reader.readAsDataURL(blob)
+    })
+
+  /** 长边压到 1280 以内：原图 base64 后动辄几 MB，每轮重传会把额度吃光 */
+  const compressImage = async (file) => {
+    try {
+      const bitmap = await createImageBitmap(file)
+      const scale = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height))
+      const width = Math.max(1, Math.round(bitmap.width * scale))
+      const height = Math.max(1, Math.round(bitmap.height * scale))
+      const canvas = document.createElement('canvas')
+      canvas.width = width
+      canvas.height = height
+      const painter = canvas.getContext('2d')
+      if (!painter) throw new Error('没有画布')
+      // JPEG 没有透明通道：先铺一层白，免得截图里的透明区域变成黑块
+      painter.fillStyle = '#ffffff'
+      painter.fillRect(0, 0, width, height)
+      painter.drawImage(bitmap, 0, 0, width, height)
+      if (typeof bitmap.close === 'function') bitmap.close()
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85))
+      return blob ?? file
+    } catch (err) {
+      ctx.log.warn('压缩图片失败，改用原图', err)
+      return file
+    }
+  }
+
+  const renderAttachments = () => {
+    stripEl.replaceChildren(
+      ...attachments.map((item, position) => {
+        const box = document.createElement('div')
+        box.className = 'chat-attach'
+
+        const img = document.createElement('img')
+        img.src = item.url
+        img.alt = ''
+
+        const del = document.createElement('button')
+        del.type = 'button'
+        del.className = 'chat-attach-del'
+        del.textContent = '×'
+        del.title = '移除'
+        del.addEventListener('click', () => {
+          attachments = attachments.filter((_, i) => i !== position)
+          renderAttachments()
+          syncSend()
+        })
+
+        box.append(img, del)
+        return box
+      })
+    )
+    stripEl.hidden = attachments.length === 0
+    syncSend()
+  }
+
+  const showHint = (text) => {
+    hintEl.textContent = text
+    hintEl.hidden = false
+  }
+
+  const addFiles = async (files) => {
+    for (const file of Array.from(files || [])) {
+      if (disposed || busy) return
+      const reason = checkImage(file, attachments.length)
+      if (reason) {
+        showHint(imageIssueText(reason))
+        continue
+      }
+      try {
+        const blob = await compressImage(file)
+        const saved = await ctx.services.files.save(blob, { ext: 'jpg' })
+        const dataUrl = await blobToDataUrl(blob)
+        if (disposed) return
+        attachments.push({ name: saved.name, mime: saved.mime, url: saved.url, dataUrl })
+        dataUrls.set(saved.name, dataUrl)
+      } catch (err) {
+        ctx.log.warn('添加图片失败', err)
+        showHint('这张图加不进来')
+      }
+    }
+    if (disposed) return
+    renderAttachments()
+    syncSend()
+  }
+
+  /** 关窗重开后把旧图的字节读回来：asset 协议不通就算了，按纯文字发 */
+  const prefillImages = async (messages) => {
+    const names = []
+    imagesOfConversation(messages).forEach((name) => {
+      if (!dataUrls.has(name) && !names.includes(name)) names.push(name)
+    })
+    if (names.length === 0) return
+
+    let failed = false
+    for (const name of names) {
+      try {
+        const response = await fetch(ctx.services.files.url(name))
+        if (!response.ok) throw new Error(`HTTP ${response.status}`)
+        const blob = await response.blob()
+        const dataUrl = await blobToDataUrl(blob)
+        if (disposed) return
+        if (dataUrl !== '') dataUrls.set(name, dataUrl)
+      } catch (err) {
+        failed = true
+        ctx.log.warn('读回图片字节失败', err)
+      }
+    }
+    if (!disposed && failed) showHint('此前的图片仅供查看，继续追问时模型看不到它们。')
   }
 
   const renderLog = () => {
     logEl.replaceChildren(emptyEl)
     if (history.length === 0) return
     emptyEl.remove()
-    history.forEach((message) => appendBubble(message.role, message.content))
+    history.forEach((message) => appendBubble(message.role, message.content, message.images))
     scrollToBottom()
   }
 
@@ -651,8 +867,17 @@ function mountChat(el, ctx) {
     rename.addEventListener('blur', () => finish(true))
   }
 
-  const deleteConversation = (id) => {
+  const deleteConversation = async (id) => {
     if (!currentId || busy) return
+    // 图片名在正文里：先拿到再删键，否则文件永远留在磁盘上
+    const raw =
+      id === currentId ? null : await ctx.services.storage.get(`conv:${id}`).catch(() => undefined)
+    if (disposed) return
+    const messages = id === currentId ? history : loadHistory(raw)
+    imagesOfConversation(messages).forEach((name) => {
+      ctx.services.files.remove(name).catch((err) => ctx.log.warn('删除图片失败', err))
+    })
+
     index = removeConversation(index, id)
     persistIndex()
     ctx.services.storage.remove(`conv:${id}`).catch((err) => {
@@ -703,7 +928,7 @@ function mountChat(el, ctx) {
     })
     del.addEventListener('click', (event) => {
       event.stopPropagation()
-      armDelete(del, '×', () => deleteConversation(item.id))
+      armDelete(del, '×', () => void deleteConversation(item.id))
     })
     return row
   }
@@ -726,6 +951,7 @@ function mountChat(el, ctx) {
     history = loadHistory(raw)
     renderLog()
     syncCount()
+    void prefillImages(history)
   }
 
   function openConversation(id) {
@@ -769,12 +995,22 @@ function mountChat(el, ctx) {
 
   const send = async () => {
     const text = input.value.trim()
-    if (!canSend(text, busy)) return
+    if (!canSend(text, busy, attachments.length)) return
+
+    const images = attachments.map(({ name, mime }) => ({ name, mime }))
+    const message =
+      images.length > 0 ? { role: 'user', content: text, images } : { role: 'user', content: text }
 
     // 请求要在把这条用户消息塞进历史**之前**拼：buildRequest 自己会追加
-    const messages = buildRequest(history, { role: 'user', content: text })
+    attachments.forEach((item) => dataUrls.set(item.name, item.dataUrl))
+    const messages = buildRequest(history, message, Object.fromEntries(dataUrls))
 
     input.value = ''
+    // 图已经落在用户消息里了，附件条留空：留着再点发送会把同一张图算两次
+    attachments = []
+    renderAttachments()
+    hintEl.hidden = true
+    hintEl.textContent = ''
     busy = true
     stopRequested = false
     syncSend()
@@ -782,8 +1018,8 @@ function mountChat(el, ctx) {
 
     if (emptyEl.parentNode) emptyEl.remove()
     // 用户消息立刻落盘：即使这一轮出错或窗口被关，重开也能看到自己说过什么
-    history = pushMessage(history, { role: 'user', content: text })
-    appendBubble('user', text)
+    history = pushMessage(history, message)
+    appendBubble('user', text, images)
     syncCount()
     persistConversation()
     scrollToBottom()
@@ -839,7 +1075,7 @@ function mountChat(el, ctx) {
 
   const onDeleteClick = () => {
     if (!currentId) return
-    armDelete(delBtn, '删除对话', () => deleteConversation(currentId))
+    armDelete(delBtn, '删除对话', () => void deleteConversation(currentId))
   }
 
   const onKeydown = (event) => {
@@ -900,10 +1136,57 @@ function mountChat(el, ctx) {
     })
   }
 
+  const onPlusClick = () => {
+    fileInput.click()
+  }
+
+  const onFileChange = () => {
+    const files = Array.from(fileInput.files || [])
+    // 清空才能再次选同一张图
+    fileInput.value = ''
+    void addFiles(files)
+  }
+
+  const onPaste = (event) => {
+    const files = Array.from(event.clipboardData?.files || []).filter((file) =>
+      String(file.type).startsWith('image/')
+    )
+    if (files.length === 0) return
+    event.preventDefault()
+    void addFiles(files)
+  }
+
+  const onDragOver = (event) => {
+    const types = Array.from(event.dataTransfer?.types || [])
+    if (!types.includes('Files')) return
+    event.preventDefault()
+    event.dataTransfer.dropEffect = 'copy'
+  }
+
+  const onDrop = (event) => {
+    const files = Array.from(event.dataTransfer?.files || [])
+    if (files.length === 0) return
+    event.preventDefault()
+    void addFiles(files)
+  }
+
+  const onEsc = (event) => {
+    if (event.key !== 'Escape' || lightbox.hidden) return
+    event.preventDefault()
+    closeLightbox()
+  }
+
   newBtn.addEventListener('click', createConversation)
   delBtn.addEventListener('click', onDeleteClick)
   sendBtn.addEventListener('click', onSendClick)
   drawerBtn.addEventListener('click', onDrawerClick)
+  plusBtn.addEventListener('click', onPlusClick)
+  fileInput.addEventListener('change', onFileChange)
+  lightbox.addEventListener('click', closeLightbox)
+  shell.addEventListener('paste', onPaste)
+  shell.addEventListener('dragover', onDragOver)
+  shell.addEventListener('drop', onDrop)
+  document.addEventListener('keydown', onEsc)
   input.addEventListener('input', syncSend)
   input.addEventListener('keydown', onKeydown)
 
@@ -920,6 +1203,13 @@ function mountChat(el, ctx) {
     delBtn.removeEventListener('click', onDeleteClick)
     sendBtn.removeEventListener('click', onSendClick)
     drawerBtn.removeEventListener('click', onDrawerClick)
+    plusBtn.removeEventListener('click', onPlusClick)
+    fileInput.removeEventListener('change', onFileChange)
+    lightbox.removeEventListener('click', closeLightbox)
+    shell.removeEventListener('paste', onPaste)
+    shell.removeEventListener('dragover', onDragOver)
+    shell.removeEventListener('drop', onDrop)
+    document.removeEventListener('keydown', onEsc)
     input.removeEventListener('input', syncSend)
     input.removeEventListener('keydown', onKeydown)
   }
