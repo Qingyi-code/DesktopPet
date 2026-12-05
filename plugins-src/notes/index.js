@@ -10,8 +10,6 @@ const CARD_ID = 'note'
 const STYLE = `
 .nv-host { height: 100%; }
 .nv {
-  --nv-rule: var(--dp-color-outline-variant); /* 实色兜底，下一行 color-mix 不被支持时生效 */
-  --nv-rule: color-mix(in srgb, var(--dp-color-outline-variant) 50%, transparent);
   display: flex; flex-direction: column; height: 100%; box-sizing: border-box; gap: 2px;
   color: var(--dp-color-on-surface); font-family: inherit;
 }
@@ -23,18 +21,9 @@ const STYLE = `
   border-bottom: 1px solid var(--dp-color-outline-variant); box-sizing: border-box;
 }
 .nv-title::placeholder { color: var(--dp-color-on-surface-variant); font-weight: 600; }
-/* 横线画在每个 1.5em 瓦片的顶部，网格原点取内容区再下移一行：
-   线恰好落在第 k 行与第 k+1 行的行界上，第一行文字上方不会有任何线；
-   attachment: local 让横线跟着内容滚动 */
 .nv-box {
   flex: 1; width: 100%; min-height: 0; resize: none; border: 0; outline: none;
-  background-color: transparent;
-  background-image: linear-gradient(var(--nv-rule) 0 1px, transparent 1px);
-  background-size: 100% 1.5em;
-  background-origin: content-box;
-  background-position: 0 1.5em;
-  background-attachment: local;
-  color: var(--dp-color-on-surface); font: inherit;
+  background: transparent; color: var(--dp-color-on-surface); font: inherit;
   font-size: var(--dp-font-sm); padding: 4px; box-sizing: border-box; line-height: 1.5;
 }
 .nv-box::placeholder { color: var(--dp-color-on-surface-variant); }
