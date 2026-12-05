@@ -454,7 +454,7 @@ onUnmounted(() => {
 .theme-pane {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 24px;
   font-size: 12px;
 }
 

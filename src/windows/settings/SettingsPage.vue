@@ -16,7 +16,6 @@
       </nav>
 
       <section class="settings-pane" :data-testid="`settings-pane-${active}`">
-        <h2 class="pane-title">{{ activeLabel }}</h2>
         <GeneralPane v-if="active === 'general'" :settings="settings" @update="update" />
         <ThemePane v-else-if="active === 'theme'" :settings="settings" :apply="update" />
         <PetPane v-else-if="active === 'pet'" :settings="settings" @update="update" />
@@ -29,7 +28,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import AboutPane from './AboutPane.vue'
 import GeneralPane from './GeneralPane.vue'
 import PanelPane from './PanelPane.vue'
@@ -59,7 +58,6 @@ const props = withDefaults(defineProps<{ initialTab?: TabId }>(), { initialTab: 
 
 const active = ref<TabId>(props.initialTab)
 const { settings, update } = useSettings()
-const activeLabel = computed(() => TABS.find((tab) => tab.id === active.value)?.label ?? '通用')
 </script>
 
 <style scoped>
@@ -114,12 +112,6 @@ const activeLabel = computed(() => TABS.find((tab) => tab.id === active.value)?.
   border-radius: 12px;
   padding: 12px 14px;
   background: var(--dp-color-surface-container-low, #f7f8fa);
-}
-
-.pane-title {
-  margin: 0 0 8px;
-  font-size: 13px;
-  font-weight: 600;
 }
 
 .pane-placeholder {

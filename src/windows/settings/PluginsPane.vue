@@ -112,7 +112,7 @@ async function install(): Promise<void> {
 .pane {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 24px;
 }
 
 .row {

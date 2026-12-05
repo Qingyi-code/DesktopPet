@@ -48,6 +48,6 @@ function update(patch: SettingsPatch): void {
 .pane {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 24px;
 }
 </style>
