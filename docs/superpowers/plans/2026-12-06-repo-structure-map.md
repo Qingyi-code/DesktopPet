@@ -36,7 +36,7 @@
 
 **Interfaces:**
 - Consumes: 无。
-- Produces: 基线记录文件；其中"失败清单"一节是 Task 2 写作的唯一依据，Task 2 不得引用清单外的假设问题。
+- Produces: 基线记录文件；其中"失败清单"一节是 Task 2 禁令区的唯一依据；"边界情况"一节来自 spec 的 Review Focus，不属基线发现。
 
 - [ ] **Step 1: 派探针，不给技能**
 
