@@ -388,6 +388,13 @@ export function useChat(ctx) {
     } finally {
       chat.busy = false
       stopRequested = false
+      // 答案一旦入历史，流式/停止气泡必须收起：history 与 tail 是两个渲染源，
+      // 不收起同一份回复会显示两遍。停止只留指示，答案本体已在历史里。
+      if (stopped) {
+        chat.tail = { kind: 'stopped', text: '（已停止）' }
+      } else if (!failed) {
+        chat.tail = null
+      }
       // 出错的这一轮不写 assistant：错误气泡不是模型说的话
       if (!failed && answer !== '') {
         chat.history = pushMessage(chat.history, { role: 'assistant', content: answer })

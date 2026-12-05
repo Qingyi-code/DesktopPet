@@ -3286,7 +3286,10 @@ function rs(e) {
 				text: Xo(t && t.code, t && t.message)
 			}, e.log.warn("聊天请求失败", t);
 		} finally {
-			a.busy = !1, n = !1, !p && f !== "" && (a.history = So(a.history, {
+			a.busy = !1, n = !1, m ? a.tail = {
+				kind: "stopped",
+				text: "（已停止）"
+			} : p || (a.tail = null), !p && f !== "" && (a.history = So(a.history, {
 				role: "assistant",
 				content: f
 			}), l());
