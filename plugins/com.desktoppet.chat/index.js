@@ -266,55 +266,131 @@ const STYLE = `
 }
 .chat-entry:hover .chat-entry-title { color: var(--dp-color-primary); }
 .chat-entry-icon { font-size: 26px; line-height: 1; }
-.chat-entry-title { margin: 0; font-size: var(--dp-font-md, 13px); font-weight: 600; }
-.chat-entry-hint { margin: 0; font-size: var(--dp-font-xs, 11px); color: var(--dp-color-on-surface-variant); }
-.chat-entry-note { margin: 0; font-size: var(--dp-font-xs, 11px); color: var(--dp-color-error, #b3261e); }
+.chat-entry-title { margin: 0; font-size: var(--dp-font-md); font-weight: 600; }
+.chat-entry-hint { margin: 0; font-size: var(--dp-font-xs); color: var(--dp-color-on-surface-variant); }
+.chat-entry-note { margin: 0; font-size: var(--dp-font-xs); color: var(--dp-color-error); }
 
-.chat-window {
-  display: flex; flex-direction: column; gap: 8px; height: 100%; box-sizing: border-box;
+.chat-shell {
+  position: relative; display: flex; height: 100%; box-sizing: border-box;
   color: var(--dp-color-on-surface); font-family: inherit;
 }
-.chat-log {
-  flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column;
-  gap: 8px; padding: 2px;
+.chat-side {
+  width: 220px; flex: none; display: flex; flex-direction: column; gap: 8px;
+  padding: 10px 8px; box-sizing: border-box; overflow: hidden;
+  border-right: 1px solid var(--dp-color-outline-variant);
 }
-.chat-empty { margin: auto; font-size: var(--dp-font-sm, 12px); color: var(--dp-color-on-surface-variant); }
+.chat-side-head { display: flex; }
+.chat-new {
+  flex: 1; border: 1px solid var(--dp-color-outline-variant); border-radius: 10px;
+  background: transparent; color: inherit; font: inherit; font-size: var(--dp-font-sm);
+  padding: 8px 10px; text-align: left; cursor: pointer;
+}
+.chat-new:hover { background: var(--dp-color-surface-container-high); }
+.chat-new:disabled { opacity: 0.5; cursor: default; }
+.chat-side-list {
+  flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px;
+}
+.chat-side-item {
+  display: flex; align-items: center; gap: 4px; padding: 7px 8px;
+  border-radius: 8px; cursor: pointer;
+}
+.chat-side-item:hover { background: var(--dp-color-surface-container-low); }
+.chat-side-item.is-active { background: var(--dp-color-surface-container-high); }
+.chat-side-item-title {
+  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: var(--dp-font-sm);
+}
+.chat-side-item-del {
+  flex: none; border: 0; background: transparent; color: inherit; font: inherit;
+  padding: 0 2px; cursor: pointer; opacity: 0; white-space: nowrap;
+}
+.chat-side-item:hover .chat-side-item-del,
+.chat-side-item-del.is-armed { opacity: 1; }
+.chat-side-item-del.is-armed { color: var(--dp-color-error); }
+.chat-rename {
+  width: 100%; min-width: 0; box-sizing: border-box; font: inherit; font-size: var(--dp-font-sm);
+  padding: 2px 4px; border-radius: 6px; outline: none; color: inherit;
+  border: 1px solid var(--dp-color-primary); background: transparent;
+}
+
+.chat-main {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 0 24px;
+  box-sizing: border-box;
+}
+.chat-drawer {
+  display: none; position: absolute; top: 8px; left: 8px; z-index: 2;
+  width: 32px; height: 32px; border: 0; border-radius: 8px; cursor: pointer;
+  background: var(--dp-color-surface-container-high); color: inherit; font: inherit;
+}
+.chat-log {
+  flex: 1; min-height: 0; overflow-y: auto; width: 100%; max-width: 640px; margin: 0 auto;
+  display: flex; flex-direction: column; gap: 14px; padding: 18px 0 8px; box-sizing: border-box;
+}
+.chat-empty {
+  margin: auto; font-size: var(--dp-font-md); color: var(--dp-color-on-surface-variant);
+}
 .chat-row { display: flex; }
 .chat-row.is-user { justify-content: flex-end; }
 .chat-bubble {
-  max-width: 82%; padding: 8px 10px; border-radius: 12px; white-space: pre-wrap;
-  word-break: break-word; font-size: var(--dp-font-sm, 12px); line-height: 1.5;
+  max-width: 82%; padding: 10px 14px; border-radius: 16px; white-space: pre-wrap;
+  word-break: break-word; font-size: var(--dp-font-md); line-height: 1.7;
   background: var(--dp-color-surface-container-high);
 }
 .chat-row.is-user .chat-bubble { background: var(--dp-color-primary); color: var(--dp-color-on-primary); }
+.chat-row.is-assistant .chat-bubble {
+  max-width: 100%; padding: 2px 0; background: transparent; color: inherit;
+}
 .chat-bubble.is-error {
-  background: transparent; border: 1px solid var(--dp-color-error, #b3261e);
-  color: var(--dp-color-error, #b3261e);
+  background: transparent; border: 1px solid var(--dp-color-error); color: var(--dp-color-error);
 }
 .chat-bubble.is-streaming::after { content: '▍'; animation: chat-blink 1s steps(1) infinite; }
 @keyframes chat-blink { 50% { opacity: 0; } }
-.chat-compose { display: flex; gap: 8px; align-items: flex-end; }
-.chat-input {
-  flex: 1; min-height: 38px; max-height: 120px; resize: none; box-sizing: border-box;
-  padding: 8px 10px; border-radius: 10px; font: inherit; font-size: var(--dp-font-sm, 12px);
-  border: 1px solid var(--dp-color-outline, #78838f); background: transparent;
-  color: inherit; outline: none;
+
+.chat-hint, .chat-compose, .chat-foot {
+  width: 100%; max-width: 640px; margin: 0 auto; box-sizing: border-box;
 }
-.chat-input:focus { border-color: var(--dp-color-primary); }
+.chat-hint { font-size: var(--dp-font-xs); color: var(--dp-color-on-surface-variant); padding-bottom: 6px; }
+.chat-compose {
+  display: flex; align-items: flex-end; gap: 8px; padding: 8px;
+  border-radius: 18px; background: var(--dp-color-surface-container-high);
+}
+.chat-input {
+  flex: 1; min-width: 0; min-height: 32px; max-height: 120px; resize: none;
+  border: 0; background: transparent; color: inherit; font: inherit;
+  font-size: var(--dp-font-md); line-height: 1.6; padding: 6px 4px; outline: none;
+}
 .chat-input::placeholder { color: var(--dp-color-on-surface-variant); }
 .chat-btn {
-  border: 0; border-radius: 10px; padding: 9px 14px; cursor: pointer; font: inherit;
-  font-size: var(--dp-font-sm, 12px); background: var(--dp-color-surface-container-high);
-  color: var(--dp-color-on-surface);
+  flex: none; width: 36px; height: 36px; border: 0; border-radius: 50%; cursor: pointer;
+  font: inherit; font-size: var(--dp-font-md); font-weight: 600;
+  background: var(--dp-color-primary); color: var(--dp-color-on-primary);
 }
-.chat-btn.primary { background: var(--dp-color-primary); color: var(--dp-color-on-primary); font-weight: 600; }
-.chat-btn:disabled { opacity: 0.5; cursor: default; }
+.chat-btn:disabled {
+  background: var(--dp-color-surface-container-highest);
+  color: var(--dp-color-on-surface-variant); cursor: default;
+}
+.chat-btn.is-stop { background: var(--dp-color-on-surface); color: var(--dp-color-surface); }
+
 .chat-foot {
-  display: flex; justify-content: space-between; align-items: center;
-  font-size: var(--dp-font-xs, 11px); color: var(--dp-color-on-surface-variant);
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 8px 0 10px; font-size: var(--dp-font-xs); color: var(--dp-color-on-surface-variant);
 }
-.chat-clear { border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; padding: 0; }
-.chat-clear:hover { color: var(--dp-color-error, #b3261e); }
+.chat-clear {
+  border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; padding: 0;
+}
+.chat-clear:hover, .chat-clear.is-armed { color: var(--dp-color-error); }
+.chat-count { margin-left: auto; }
+.chat-notice { color: var(--dp-color-error); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (max-width: 759px) {
+  .chat-side {
+    position: absolute; top: 0; bottom: 0; left: 0; z-index: 3; display: none;
+    background: var(--dp-color-surface);
+  }
+  .chat-side.is-open { display: flex; }
+  .chat-drawer { display: block; }
+  .chat-main { padding-top: 40px; }
+}
 `
 
 /** 面板里的入口：整张卡可点，失败原因写在卡片上 */
@@ -347,10 +423,10 @@ function mountEntry(el, ctx) {
     note.textContent = ''
     ctx
       .requestExpand({ title: '聊天' })
-        .then((result) => {
-          if (result.ok) return
-          note.textContent = expandErrorText(result.reason)
-        })
+      .then((result) => {
+        if (result.ok) return
+        note.textContent = expandErrorText(result.reason)
+      })
       .catch((err) => {
         note.textContent = '打开窗口失败'
         ctx.log.warn('打开聊天窗口失败', err)
@@ -364,13 +440,42 @@ function mountEntry(el, ctx) {
   }
 }
 
+const CONVERSATION_FULL = '会话太多了，删掉一些再新建'
+
 /** 独立窗口里的对话本体 */
 function mountChat(el, ctx) {
   const style = document.createElement('style')
   style.textContent = STYLE
 
-  const root = document.createElement('div')
-  root.className = 'chat-window'
+  const shell = document.createElement('div')
+  shell.className = 'chat-shell'
+
+  const side = document.createElement('aside')
+  side.className = 'chat-side'
+
+  const sideHead = document.createElement('div')
+  sideHead.className = 'chat-side-head'
+
+  const newBtn = document.createElement('button')
+  newBtn.type = 'button'
+  newBtn.className = 'chat-new'
+  newBtn.textContent = '+ 新对话'
+
+  sideHead.append(newBtn)
+
+  const listEl = document.createElement('div')
+  listEl.className = 'chat-side-list'
+
+  side.append(sideHead, listEl)
+
+  const main = document.createElement('main')
+  main.className = 'chat-main'
+
+  const drawerBtn = document.createElement('button')
+  drawerBtn.type = 'button'
+  drawerBtn.className = 'chat-drawer'
+  drawerBtn.textContent = '☰'
+  drawerBtn.title = '会话列表'
 
   const logEl = document.createElement('div')
   logEl.className = 'chat-log'
@@ -379,6 +484,10 @@ function mountChat(el, ctx) {
   emptyEl.className = 'chat-empty'
   emptyEl.textContent = '开始聊点什么吧'
   logEl.append(emptyEl)
+
+  const hintEl = document.createElement('p')
+  hintEl.className = 'chat-hint'
+  hintEl.hidden = true
 
   const compose = document.createElement('div')
   compose.className = 'chat-compose'
@@ -390,37 +499,52 @@ function mountChat(el, ctx) {
 
   const sendBtn = document.createElement('button')
   sendBtn.type = 'button'
-  sendBtn.className = 'chat-btn primary'
-  sendBtn.textContent = '发送'
+  sendBtn.className = 'chat-btn'
+  sendBtn.textContent = '↑'
 
   compose.append(input, sendBtn)
 
   const foot = document.createElement('div')
   foot.className = 'chat-foot'
 
-  const clearBtn = document.createElement('button')
-  clearBtn.type = 'button'
-  clearBtn.className = 'chat-clear'
-  clearBtn.textContent = '清空对话'
+  const delBtn = document.createElement('button')
+  delBtn.type = 'button'
+  delBtn.className = 'chat-clear'
+  delBtn.textContent = '删除对话'
+
+  const noticeEl = document.createElement('span')
+  noticeEl.className = 'chat-notice'
 
   const countEl = document.createElement('span')
   countEl.className = 'chat-count'
 
-  foot.append(clearBtn, countEl)
-  root.append(logEl, compose, foot)
-  el.append(style, root)
+  foot.append(delBtn, noticeEl, countEl)
+  main.append(drawerBtn, logEl, hintEl, compose, foot)
+  shell.append(side, main)
+  el.append(style, shell)
 
+  let index = []
+  let currentId = null
   let history = []
   let busy = false
   let stopRequested = false
   let disposed = false
 
+  const nextId = () => crypto.randomUUID()
+
+  const setNotice = (text) => {
+    noticeEl.textContent = text
+  }
+
   const syncCount = () => {
-    countEl.textContent = `${history.length} 条`
+    const images = countImages(history)
+    countEl.textContent = images > 0 ? `${history.length} 条 · 图 ${images} 张` : `${history.length} 条`
   }
 
   const syncSend = () => {
-    sendBtn.textContent = busy ? '停止' : '发送'
+    sendBtn.textContent = busy ? '■' : '↑'
+    sendBtn.classList.toggle('is-stop', busy)
+    sendBtn.title = busy ? '停止' : '发送'
     sendBtn.disabled = busy ? false : !canSend(input.value, false)
   }
 
@@ -439,10 +563,208 @@ function mountChat(el, ctx) {
     return bubble
   }
 
-  const persist = () => {
-    ctx.services.storage.set('history', history).catch((err) => {
-      ctx.log.warn('保存聊天历史失败', err)
+  const renderLog = () => {
+    logEl.replaceChildren(emptyEl)
+    if (history.length === 0) return
+    emptyEl.remove()
+    history.forEach((message) => appendBubble(message.role, message.content))
+    scrollToBottom()
+  }
+
+  const persistIndex = () => {
+    ctx.services.storage.set('conversations', index).catch((err) => {
+      setNotice(storageErrorText(err))
+      ctx.log.warn('保存会话列表失败', err)
     })
+  }
+
+  /** 写正文 + 更新索引：撞上 1MB 总额时提示，但内存里的当前会话不动 */
+  const persistConversation = () => {
+    if (!currentId) return
+    const id = currentId
+    index = touchConversation(index, id, Date.now())
+    ctx.services.storage.set(`conv:${id}`, history).catch((err) => {
+      setNotice(storageErrorText(err))
+      ctx.log.warn('保存聊天记录失败', err)
+    })
+    persistIndex()
+    syncSide()
+  }
+
+  let armedTimers = new Set()
+
+  const disarm = () => {
+    armedTimers.forEach((timer) => clearTimeout(timer))
+    armedTimers = new Set()
+  }
+
+  /** 两次点击才删：第一次把按钮改成「确认删除？」，3 秒不动复原 */
+  const armDelete = (button, label, action) => {
+    if (busy) return
+    if (button.dataset.armed === '1') {
+      button.dataset.armed = ''
+      disarm()
+      action()
+      return
+    }
+    disarm()
+    button.dataset.armed = '1'
+    button.textContent = '确认删除？'
+    button.classList.add('is-armed')
+    const timer = setTimeout(() => {
+      button.dataset.armed = ''
+      button.textContent = label
+      button.classList.remove('is-armed')
+      armedTimers.delete(timer)
+    }, 3000)
+    armedTimers.add(timer)
+  }
+
+  const startRename = (item, titleEl) => {
+    if (busy) return
+    const rename = document.createElement('input')
+    rename.className = 'chat-rename'
+    rename.value = item.title
+    titleEl.replaceWith(rename)
+    rename.focus()
+    rename.select()
+
+    let done = false
+    const finish = (save) => {
+      if (done) return
+      done = true
+      if (save && rename.value !== item.title) {
+        index = renameConversation(index, item.id, rename.value)
+        persistIndex()
+      }
+      syncSide()
+    }
+    rename.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault()
+        finish(true)
+      } else if (event.key === 'Escape') {
+        event.preventDefault()
+        finish(false)
+      }
+    })
+    rename.addEventListener('blur', () => finish(true))
+  }
+
+  const deleteConversation = (id) => {
+    if (!currentId || busy) return
+    index = removeConversation(index, id)
+    persistIndex()
+    ctx.services.storage.remove(`conv:${id}`).catch((err) => {
+      ctx.log.warn('删除会话失败', err)
+    })
+
+    if (currentId === id) {
+      const next = index[0]
+      if (next) {
+        currentId = next.id
+      } else {
+        const fresh = newConversation(nextId(), Date.now())
+        index = addConversation(index, fresh) ?? [fresh]
+        currentId = fresh.id
+        ctx.services.storage.set(`conv:${currentId}`, []).catch(() => undefined)
+        persistIndex()
+      }
+      history = []
+      renderLog()
+      loadCurrent()
+    }
+    syncSide()
+    syncCount()
+    setNotice('')
+  }
+
+  const buildItem = (item) => {
+    const row = document.createElement('div')
+    row.className = `chat-side-item${item.id === currentId ? ' is-active' : ''}`
+
+    const titleEl = document.createElement('span')
+    titleEl.className = 'chat-side-item-title'
+    titleEl.textContent = item.title
+    titleEl.title = item.title
+
+    const del = document.createElement('button')
+    del.type = 'button'
+    del.className = 'chat-side-item-del'
+    del.textContent = '×'
+    del.title = '删除对话'
+
+    row.append(titleEl, del)
+
+    row.addEventListener('click', () => openConversation(item.id))
+    titleEl.addEventListener('dblclick', (event) => {
+      event.stopPropagation()
+      startRename(item, titleEl)
+    })
+    del.addEventListener('click', (event) => {
+      event.stopPropagation()
+      armDelete(del, '×', () => deleteConversation(item.id))
+    })
+    return row
+  }
+
+  function syncSide() {
+    newBtn.disabled = busy || index.length >= CONVERSATION_LIMIT
+    newBtn.title = index.length >= CONVERSATION_LIMIT ? CONVERSATION_FULL : '新对话'
+    delBtn.disabled = busy
+    listEl.replaceChildren(...index.map(buildItem))
+  }
+
+  async function loadCurrent() {
+    if (!currentId) return
+    const id = currentId
+    const raw = await ctx.services.storage.get(`conv:${id}`).catch((err) => {
+      ctx.log.warn('读取聊天记录失败', err)
+      return undefined
+    })
+    if (disposed || id !== currentId) return
+    history = loadHistory(raw)
+    renderLog()
+    syncCount()
+  }
+
+  function openConversation(id) {
+    if (busy || id === currentId) {
+      side.classList.remove('is-open')
+      return
+    }
+    currentId = id
+    history = []
+    renderLog()
+    syncCount()
+    syncSide()
+    setNotice('')
+    side.classList.remove('is-open')
+    loadCurrent()
+  }
+
+  const createConversation = () => {
+    if (busy) return
+    const fresh = newConversation(nextId(), Date.now())
+    const next = addConversation(index, fresh)
+    if (!next) {
+      setNotice(CONVERSATION_FULL)
+      syncSide()
+      return
+    }
+    index = next
+    currentId = fresh.id
+    history = []
+    persistIndex()
+    ctx.services.storage.set(`conv:${fresh.id}`, []).catch((err) => {
+      setNotice(storageErrorText(err))
+    })
+    renderLog()
+    syncCount()
+    syncSide()
+    syncSend()
+    setNotice('')
+    input.focus()
   }
 
   const send = async () => {
@@ -456,13 +778,14 @@ function mountChat(el, ctx) {
     busy = true
     stopRequested = false
     syncSend()
+    syncSide()
 
     if (emptyEl.parentNode) emptyEl.remove()
     // 用户消息立刻落盘：即使这一轮出错或窗口被关，重开也能看到自己说过什么
     history = pushMessage(history, { role: 'user', content: text })
     appendBubble('user', text)
     syncCount()
-    persist()
+    persistConversation()
     scrollToBottom()
 
     const bubble = appendBubble('assistant', '')
@@ -493,12 +816,13 @@ function mountChat(el, ctx) {
       busy = false
       stopRequested = false
       syncSend()
+      syncSide()
       // 出错的这一轮不写 assistant：错误气泡不是模型说的话。
       // 「（已停止）」只做界面提示，不能混进历史被当成模型输出再发出去。
       if (!failed && answer !== '') {
         history = pushMessage(history, { role: 'assistant', content: answer })
         syncCount()
-        persist()
+        persistConversation()
       }
       if (disposed) return
       input.focus()
@@ -513,21 +837,11 @@ function mountChat(el, ctx) {
     void send()
   }
 
-  const onClearClick = () => {
-    if (busy) return
-    history = []
-    logEl.replaceChildren(emptyEl)
-    syncCount()
-    ctx.services.storage.remove('history').catch((err) => {
-      ctx.log.warn('清空聊天历史失败', err)
-    })
+  const onDeleteClick = () => {
+    if (!currentId) return
+    armDelete(delBtn, '删除对话', () => deleteConversation(currentId))
   }
 
-  sendBtn.addEventListener('click', onSendClick)
-
-  clearBtn.addEventListener('click', onClearClick)
-
-  input.addEventListener('input', syncSend)
   const onKeydown = (event) => {
     // 中文输入法用 Enter 上屏候选词：那不是发送
     if (event.isComposing || event.keyCode === 229) return
@@ -536,35 +850,78 @@ function mountChat(el, ctx) {
     if (busy) return
     void send()
   }
+
+  const onDrawerClick = () => {
+    side.classList.toggle('is-open')
+  }
+
+  const init = async () => {
+    const rawIndex = await ctx.services.storage
+      .get('conversations')
+      .catch((err) => {
+        ctx.log.warn('读取会话列表失败', err)
+        return undefined
+      })
+    if (disposed) return
+
+    let next = loadConversations(rawIndex)
+
+    if (next.length === 0) {
+      const legacy = await ctx.services.storage.get('history').catch(() => undefined)
+      if (disposed) return
+      const migrated = migrateLegacy(next, legacy, nextId(), Date.now())
+      if (migrated) {
+        next = [migrated.conversation]
+        ctx.services.storage.set(`conv:${migrated.conversation.id}`, migrated.messages).catch(() => undefined)
+        ctx.services.storage.remove('history').catch(() => undefined)
+        persistIndexFor(next)
+      }
+    }
+
+    if (next.length === 0) {
+      const fresh = newConversation(nextId(), Date.now())
+      next = [fresh]
+      persistIndexFor(next)
+      ctx.services.storage.set(`conv:${fresh.id}`, []).catch(() => undefined)
+    }
+
+    index = next
+    currentId = (findConversation(index, currentId) || index[0]).id
+    syncSide()
+    syncCount()
+    syncSend()
+    await loadCurrent()
+  }
+
+  /** init 阶段 index 还没落到模块变量上，单独写一次 */
+  function persistIndexFor(list) {
+    ctx.services.storage.set('conversations', list).catch((err) => {
+      ctx.log.warn('保存会话列表失败', err)
+    })
+  }
+
+  newBtn.addEventListener('click', createConversation)
+  delBtn.addEventListener('click', onDeleteClick)
+  sendBtn.addEventListener('click', onSendClick)
+  drawerBtn.addEventListener('click', onDrawerClick)
+  input.addEventListener('input', syncSend)
   input.addEventListener('keydown', onKeydown)
 
-  ctx.services.storage
-    .get('history')
-    .then((raw) => {
-      if (disposed) return
-      const restored = loadHistory(raw)
-      if (!shouldRestoreHistory(restored, history.length, busy)) return
-      history = restored
-      if (emptyEl.parentNode) emptyEl.remove()
-      restored.forEach((message) => appendBubble(message.role, message.content))
-      syncCount()
-      scrollToBottom()
-    })
-    .catch((err) => {
-      ctx.log.warn('读取聊天历史失败', err)
-    })
-
-  syncCount()
+  syncSide()
   syncSend()
+  void init()
 
   return () => {
     // 关窗口时请求必须停：开着循环会一直读到流结束，继续花用户的钱
     disposed = true
     stopRequested = true
+    disarm()
+    newBtn.removeEventListener('click', createConversation)
+    delBtn.removeEventListener('click', onDeleteClick)
+    sendBtn.removeEventListener('click', onSendClick)
+    drawerBtn.removeEventListener('click', onDrawerClick)
     input.removeEventListener('input', syncSend)
     input.removeEventListener('keydown', onKeydown)
-    sendBtn.removeEventListener('click', onSendClick)
-    clearBtn.removeEventListener('click', onClearClick)
   }
 }
 

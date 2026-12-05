@@ -32,6 +32,11 @@ import {
 
 const msg = (role: string, content: string) => ({ role, content })
 
+type Conversation = { id: string; title: string; createdAt: number; updatedAt: number }
+
+/** 插件是 JS，导出没有类型；断言列表时统一在这里收窄 */
+const ids = (list: Conversation[] | null) => (list ?? []).map((c) => c.id)
+
 describe('trimHistory', () => {
   it('超过上限只留最近 40 条，且不改入参', () => {
     const long = Array.from({ length: 50 }, (_, i) =>
@@ -168,7 +173,7 @@ describe('addConversation', () => {
   it('新建的排在列表最前，且不改入参', () => {
     const list = [newConversation('a', 1)]
     const next = addConversation(list, newConversation('b', 2))
-    expect(next.map((c) => c.id)).toEqual(['b', 'a'])
+    expect(ids(next)).toEqual(['b', 'a'])
     expect(list).toHaveLength(1)
   })
 })
@@ -182,7 +187,7 @@ describe('loadConversations', () => {
       { id: 'c', title: '丙', createdAt: 1, updatedAt: 3 },
       null,
     ]
-    expect(loadConversations(raw).map((c) => c.id)).toEqual(['c', 'a'])
+    expect(ids(loadConversations(raw))).toEqual(['c', 'a'])
   })
 
   it('按更新时间倒序，并截到上限', () => {
@@ -225,7 +230,7 @@ describe('renameConversation', () => {
 describe('removeConversation', () => {
   it('删掉指定会话，不改入参', () => {
     const list = [newConversation('a', 1), newConversation('b', 2)]
-    expect(removeConversation(list, 'a').map((c) => c.id)).toEqual(['b'])
+    expect(ids(removeConversation(list, 'a'))).toEqual(['b'])
     expect(list).toHaveLength(2)
   })
 })
@@ -254,9 +259,10 @@ describe('migrateLegacy', () => {
 
   it('旧历史迁移成一个标题为「以前的对话」的会话', () => {
     const out = migrateLegacy([], [{ role: 'user', content: '旧消息' }], 'b', 2)
-    expect(out.conversation.title).toBe('以前的对话')
-    expect(out.conversation.id).toBe('b')
-    expect(out.messages).toHaveLength(1)
+    expect(out).not.toBeNull()
+    expect(out?.conversation.title).toBe('以前的对话')
+    expect(out?.conversation.id).toBe('b')
+    expect(out?.messages).toHaveLength(1)
   })
 })
 
@@ -342,7 +348,9 @@ describe('buildRequest 的图片', () => {
     ]
     const req = buildRequest(history, { role: 'user', content: 'c', images: many(4) }, urls)
     const imageParts = req.flatMap((m) =>
-      Array.isArray(m.content) ? m.content.filter((p) => p.type === 'image_url') : []
+      Array.isArray(m.content)
+        ? m.content.filter((p: { type: string }) => p.type === 'image_url')
+        : []
     )
     expect(imageParts).toHaveLength(8)
     expect(Array.isArray(req[req.length - 1].content)).toBe(true)
