@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { createTransport } from './transport'
 import type { LlmCall } from './transport'
 
-const call: LlmCall = { id: 'req-1', body: {} }
+const call: LlmCall = { id: 'req-1', modelId: 'o1', endpoint: 'chat_completions', body: {} }
 
 interface FakeChannel<T> {
   onmessage: ((message: T) => void) | null
@@ -41,7 +41,14 @@ describe('createTransport', () => {
     const transport = createTransport(h)
     await expect(collect(transport.stream(call))).resolves.toEqual(['a', 'b'])
     // 地址由 Rust 自己从设置里读：渲染进程能决定 URL 就等于能把 Key 发到任意地址
-    expect(h.calls[0].args.call).toEqual({ id: 'req-1', body: {} })
+    expect(h.calls[0].command).toBe('llm_request')
+    expect(Object.keys(h.calls[0].args).sort()).toEqual(['call', 'onEvent'])
+    expect(h.calls[0].args.call).toEqual({
+      id: 'req-1',
+      modelId: 'o1',
+      endpoint: 'chat_completions',
+      body: {},
+    })
   })
 
   it('提前退出会调 llm_abort', async () => {

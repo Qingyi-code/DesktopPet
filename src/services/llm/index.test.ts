@@ -1,14 +1,26 @@
 import { describe, it, expect } from 'vitest'
 import { createLlmService } from './index'
-import type { LlmConfig } from './index'
 import type { LlmCall, LlmTransport } from './transport'
+import { DEFAULT_SETTINGS } from '../settings'
 
-const allowed: LlmConfig = {
+const openai = {
+  id: 'o1',
+  name: 'OpenAI',
+  type: 'openai' as const,
   baseUrl: 'https://api.openai.com/v1',
   model: 'gpt-4o-mini',
   temperature: 0.7,
   maxTokens: 1024,
-  allowPlugins: true,
+}
+const shijiang = {
+  id: 's1',
+  name: '诗酱',
+  type: 'shijiang' as const,
+  baseUrl: 'http://127.0.0.1:7863',
+}
+const base = {
+  ...DEFAULT_SETTINGS,
+  llm: { models: [openai, shijiang], activeId: 'o1', allowPlugins: true },
 }
 
 function fakeTransport(data: string[]) {
@@ -28,33 +40,105 @@ async function drain(iterable: AsyncIterable<string>): Promise<string[]> {
   return out
 }
 
-describe('createLlmService.chat', () => {
-  it('把 data 载荷解析成文本', async () => {
-    const t = fakeTransport(['{"choices":[{"delta":{"content":"你"}}]}', '[DONE]'])
-    const llm = createLlmService({ loadConfig: async () => allowed, transport: t.transport })
-    await expect(drain(llm.chat({ messages: [{ role: 'user', content: 'hi' }] }))).resolves.toEqual([
-      '你',
+describe('createLlmService.listModels', () => {
+  it('listModels 只给安全字段并标出使用中', async () => {
+    const llm = createLlmService({ loadSettings: async () => base })
+    const models = await llm.listModels()
+    expect(models.map((m) => [m.id, m.active, m.capabilities.context])).toEqual([
+      ['o1', true, true],
+      ['s1', false, false],
     ])
-    expect(t.calls[0].body.model).toBe('gpt-4o-mini')
-    // 请求地址与 Key 都由 Rust 持有：交给传输层的载荷里不该出现 url
-    expect(Object.keys(t.calls[0]).sort()).toEqual(['body', 'id'])
+    expect(JSON.stringify(models)).not.toContain('api.openai.com')
   })
 
-  it('关掉开关时抛 config 错误，不发请求', async () => {
-    const t = fakeTransport([])
+  it('关闭总开关时 listModels 与 chat 都抛 config', async () => {
+    const settings = { ...base, llm: { ...base.llm, allowPlugins: false } }
+    const llm = createLlmService({ loadSettings: async () => settings })
+    await expect(llm.listModels()).rejects.toMatchObject({ code: 'config' })
+    await expect(
+      drain(llm.chat({ messages: [{ role: 'user', content: 'hi' }] }))
+    ).rejects.toMatchObject({ code: 'config' })
+  })
+})
+
+describe('createLlmService.chat', () => {
+  it('指定不存在的模型抛 config', async () => {
+    const llm = createLlmService({ loadSettings: async () => base })
+    await expect(
+      drain(llm.chat({ messages: [{ role: 'user', content: 'hi' }], modelId: 'nope' }))
+    ).rejects.toMatchObject({ code: 'config' })
+  })
+
+  it('一条模型都没有时抛 config', async () => {
+    const settings = { ...base, llm: { models: [], activeId: null, allowPlugins: true } }
+    const llm = createLlmService({ loadSettings: async () => settings })
+    await expect(
+      drain(llm.chat({ messages: [{ role: 'user', content: 'hi' }] }))
+    ).rejects.toMatchObject({ code: 'config' })
+  })
+
+  it('OpenAI 类型带 thinking 与上下文裁剪', async () => {
+    const t = fakeTransport(['{"choices":[{"delta":{"content":"好"}}]}'])
     const llm = createLlmService({
-      loadConfig: async () => ({ ...allowed, allowPlugins: false }),
+      loadSettings: async () => base,
       transport: t.transport,
+      newId: () => 'id-1',
     })
-    await expect(drain(llm.chat({ messages: [{ role: 'user', content: 'hi' }] }))).rejects.toMatchObject({
-      code: 'config',
+    await drain(
+      llm.chat({
+        messages: [
+          { role: 'system', content: 's' },
+          { role: 'user', content: '旧' },
+          { role: 'assistant', content: '旧答' },
+          { role: 'user', content: '新' },
+        ],
+        thinking: 'high',
+        contextMessages: 0,
+      })
+    )
+    expect(t.calls[0]).toMatchObject({ id: 'id-1', modelId: 'o1', endpoint: 'chat_completions' })
+    expect(t.calls[0].body.reasoning_effort).toBe('high')
+    expect(t.calls[0].body.messages).toEqual([
+      { role: 'system', content: 's' },
+      { role: 'user', content: '新' },
+    ])
+  })
+
+  it('thinking=off 不写 reasoning_effort', async () => {
+    const t = fakeTransport(['[DONE]'])
+    const llm = createLlmService({ loadSettings: async () => base, transport: t.transport })
+    await drain(llm.chat({ messages: [{ role: 'user', content: 'hi' }], thinking: 'off' }))
+    expect(t.calls[0].body).not.toHaveProperty('reasoning_effort')
+  })
+
+  it('诗酱只发最后一条 user，整段一次产出', async () => {
+    const t = fakeTransport(['{"reply":"你好"}'])
+    const llm = createLlmService({ loadSettings: async () => base, transport: t.transport })
+    await expect(
+      drain(
+        llm.chat({
+          messages: [
+            { role: 'system', content: '人设' },
+            { role: 'user', content: '旧' },
+            { role: 'user', content: '新' },
+          ],
+          modelId: 's1',
+          thinking: 'high',
+          contextMessages: 0,
+        })
+      )
+    ).resolves.toEqual(['你好'])
+    expect(t.calls[0]).toMatchObject({
+      modelId: 's1',
+      endpoint: 'chat',
+      body: { message: '新' },
     })
-    expect(t.calls).toHaveLength(0)
+    expect(t.calls[0].body).not.toHaveProperty('messages')
   })
 
   it('空消息列表抛 config 错误', async () => {
     const t = fakeTransport([])
-    const llm = createLlmService({ loadConfig: async () => allowed, transport: t.transport })
+    const llm = createLlmService({ loadSettings: async () => base, transport: t.transport })
     await expect(drain(llm.chat({ messages: [] }))).rejects.toMatchObject({ code: 'config' })
     expect(t.calls).toHaveLength(0)
   })
@@ -62,13 +146,13 @@ describe('createLlmService.chat', () => {
   it('ignorePluginGate 让「测试连接」绕过总开关', async () => {
     const t = fakeTransport(['{"choices":[{"delta":{"content":"好"}}]}'])
     const llm = createLlmService({
-      loadConfig: async () => ({ ...allowed, allowPlugins: false }),
+      loadSettings: async () => ({ ...base, llm: { ...base.llm, allowPlugins: false } }),
       transport: t.transport,
       ignorePluginGate: true,
     })
-    await expect(drain(llm.chat({ messages: [{ role: 'user', content: 'hi' }] }))).resolves.toEqual([
-      '好',
-    ])
+    await expect(
+      drain(llm.chat({ messages: [{ role: 'user', content: 'hi' }] }))
+    ).resolves.toEqual(['好'])
     expect(t.calls).toHaveLength(1)
   })
 })
@@ -79,7 +163,7 @@ describe('createLlmService.complete', () => {
       '{"choices":[{"delta":{"content":"你"}}]}',
       '{"choices":[{"delta":{"content":"好"}}]}',
     ])
-    const llm = createLlmService({ loadConfig: async () => allowed, transport: t.transport })
+    const llm = createLlmService({ loadSettings: async () => base, transport: t.transport })
     await expect(llm.complete({ messages: [{ role: 'user', content: 'hi' }] })).resolves.toBe('你好')
   })
 })

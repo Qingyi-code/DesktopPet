@@ -3,8 +3,14 @@ import type { LlmError } from '../../lib/plugin-api'
 import { toLlmError } from './errors'
 import { mapFailure } from './openai'
 
+/** 请求形状由模型类型决定：OpenAI 走 SSE，诗酱整包返回 */
+export type LlmEndpoint = 'chat_completions' | 'chat' | 'chat_image'
+
 export interface LlmCall {
   id: string
+  /** Rust 按它查地址与 Key */
+  modelId: string
+  endpoint: LlmEndpoint
   /** 只有请求体：地址与 Key 由 Rust 从设置里取，渲染进程无权指定 */
   body: Record<string, unknown>
 }

@@ -1,13 +1,15 @@
 import { describe, it, expect } from 'vitest'
 import { readDelta, toOpenAiBody, mapFailure } from './openai'
-import type { LlmConfig } from './openai'
+import type { OpenAiModelConfig } from './models'
 
-const config: LlmConfig = {
+const config: OpenAiModelConfig = {
+  id: 'o1',
+  name: 'OpenAI',
+  type: 'openai',
   baseUrl: 'https://api.openai.com/v1',
   model: 'gpt-4o-mini',
   temperature: 0.7,
   maxTokens: 1024,
-  allowPlugins: true,
 }
 
 describe('toOpenAiBody', () => {
@@ -30,6 +32,23 @@ describe('toOpenAiBody', () => {
     expect(body.model).toBe('gpt-4o')
     expect(body.temperature).toBe(0)
     expect(body.max_tokens).toBe(16)
+  })
+
+  it('thinking 非 off 时写入 reasoning_effort', () => {
+    const body = toOpenAiBody(
+      { messages: [{ role: 'user', content: 'hi' }], thinking: 'medium' },
+      config
+    )
+    expect(body.reasoning_effort).toBe('medium')
+  })
+
+  it('thinking 为 off 或缺省时不带 reasoning_effort', () => {
+    expect(
+      toOpenAiBody({ messages: [{ role: 'user', content: 'hi' }], thinking: 'off' }, config)
+    ).not.toHaveProperty('reasoning_effort')
+    expect(
+      toOpenAiBody({ messages: [{ role: 'user', content: 'hi' }] }, config)
+    ).not.toHaveProperty('reasoning_effort')
   })
 
   it('content 数组原样透传给模型服务', () => {

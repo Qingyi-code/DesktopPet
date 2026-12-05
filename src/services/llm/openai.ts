@@ -1,23 +1,22 @@
 import type { LlmError, LlmRequest } from '../../lib/plugin-api'
 import { llmError } from './errors'
+import type { OpenAiModelConfig } from './models'
 
-/** 设置里那一组字段，适配器只认这些 */
-export interface LlmConfig {
-  baseUrl: string
-  model: string
-  temperature: number
-  maxTokens: number
-  allowPlugins: boolean
-}
+/** 设置里的 OpenAI 模型字段，适配器只认这些 */
+type OpenAiModel = Pick<OpenAiModelConfig, 'model' | 'temperature' | 'maxTokens'>
 
-export function toOpenAiBody(req: LlmRequest, config: LlmConfig): Record<string, unknown> {
-  return {
-    model: req.model ?? config.model,
+export function toOpenAiBody(req: LlmRequest, model: OpenAiModel): Record<string, unknown> {
+  const body: Record<string, unknown> = {
+    model: req.model ?? model.model,
     messages: req.messages.map((message) => ({ role: message.role, content: message.content })),
     stream: true,
-    temperature: req.temperature ?? config.temperature,
-    max_tokens: req.maxTokens ?? config.maxTokens,
+    temperature: req.temperature ?? model.temperature,
+    max_tokens: req.maxTokens ?? model.maxTokens,
   }
+  // 思考等级：off 什么都不写，只写 OpenAI 认的 reasoning_effort
+  const thinking = req.thinking
+  if (thinking && thinking !== 'off') body.reasoning_effort = thinking
+  return body
 }
 
 /**
