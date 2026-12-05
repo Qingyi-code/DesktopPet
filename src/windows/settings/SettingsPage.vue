@@ -1,12 +1,5 @@
 <template>
   <div class="settings-root">
-    <header class="settings-header">
-      <button type="button" class="icon-btn" aria-label="返回面板" @click="emit('back')">
-        ←
-      </button>
-      <span class="settings-title" data-tauri-drag-region>设置</span>
-    </header>
-
     <div class="settings-body">
       <nav class="settings-nav">
         <button
@@ -63,7 +56,6 @@ const TABS: Tab[] = [
 ]
 
 const props = withDefaults(defineProps<{ initialTab?: TabId }>(), { initialTab: 'general' })
-const emit = defineEmits<{ back: [] }>()
 
 const active = ref<TabId>(props.initialTab)
 const { settings, update } = useSettings()
@@ -77,30 +69,6 @@ const activeLabel = computed(() => TABS.find((tab) => tab.id === active.value)?.
   height: 100%;
   background: var(--dp-color-surface, #fbfcff);
   color: var(--dp-color-on-surface, #1a1c1e);
-}
-
-.settings-header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  -webkit-app-region: drag;
-}
-
-.settings-title {
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.icon-btn {
-  border: 0;
-  border-radius: 8px;
-  width: 26px;
-  height: 26px;
-  cursor: pointer;
-  background: var(--dp-color-surface-container-high, #e8eaed);
-  color: inherit;
-  -webkit-app-region: no-drag;
 }
 
 .settings-body {

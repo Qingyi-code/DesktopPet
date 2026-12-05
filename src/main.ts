@@ -10,6 +10,7 @@ import { initThemeBridge } from './theme/runtime'
 import PetWindow from './windows/PetWindow.vue'
 import CardWindow from './windows/CardWindow.vue'
 import PanelWindow from './windows/PanelWindow.vue'
+import SettingsWindow from './windows/SettingsWindow.vue'
 
 const label = getCurrentWindow().label
 const cardInstanceId = instanceIdFromLabel(label)
@@ -33,6 +34,8 @@ await initThemeBridge({
 
 if (label === 'pet') {
   createApp(PetWindow).mount('#app')
+} else if (label === 'settings') {
+  createApp(SettingsWindow).mount('#app')
 } else if (cardInstanceId) {
   // 组件窗口：label 就是身份，不用 hash 路由传参
   createApp(CardWindow, { instanceId: cardInstanceId }).mount('#app')

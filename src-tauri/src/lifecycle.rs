@@ -1,7 +1,7 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::TrayIconBuilder;
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Manager, PhysicalPosition, WebviewUrl, WebviewWindowBuilder};
 
 /// 物理像素矩形。面板外框与工作区坐标都是物理像素，摆位全程不换算成逻辑像素。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -105,11 +105,79 @@ pub fn toggle_pet(app: &AppHandle) {
     }
 }
 
-/// 设置页住在面板窗口里，先把面板叫出来，再让前端切到 #/settings
-pub fn open_settings(app: &AppHandle) {
+const SETTINGS_LABEL: &str = "settings";
+const SETTINGS_WIDTH: f64 = 720.0;
+const SETTINGS_HEIGHT: f64 = 640.0;
+const SETTINGS_MIN_WIDTH: f64 = 600.0;
+const SETTINGS_MIN_HEIGHT: f64 = 520.0;
+
+/// 面板外框与工作区都是物理像素；设置窗尺寸是逻辑像素，先按面板缩放换算再摆位。
+fn settings_position(app: &AppHandle) -> Option<(i32, i32)> {
+    let panel = app.get_webview_window("panel")?;
+    let position = panel.outer_position().ok()?;
+    let size = panel.outer_size().ok()?;
+    let monitor = panel.current_monitor().ok().flatten()?;
+    let work = monitor.work_area();
+    let scale = panel.scale_factor().ok()?;
+
+    Some(place_beside(
+        Rect {
+            x: position.x,
+            y: position.y,
+            w: size.width,
+            h: size.height,
+        },
+        (
+            (SETTINGS_WIDTH * scale).round() as u32,
+            (SETTINGS_HEIGHT * scale).round() as u32,
+        ),
+        Rect {
+            x: work.position.x,
+            y: work.position.y,
+            w: work.size.width,
+            h: work.size.height,
+        },
+        SETTINGS_GAP,
+    ))
+}
+
+/// 托盘与齿轮共用：打开或聚焦独立设置窗。关闭即销毁，下次重新建。
+pub fn open_settings_window(app: &AppHandle) {
     show_panel(app);
-    if let Some(panel) = app.get_webview_window("panel") {
-        let _ = panel.emit("dp://open-settings", ());
+
+    if let Some(window) = app.get_webview_window(SETTINGS_LABEL) {
+        let _ = window.show();
+        let _ = window.set_focus();
+        return;
+    }
+
+    let created = WebviewWindowBuilder::new(app, SETTINGS_LABEL, WebviewUrl::App("index.html".into()))
+        .title("设置")
+        .inner_size(SETTINGS_WIDTH, SETTINGS_HEIGHT)
+        .min_inner_size(SETTINGS_MIN_WIDTH, SETTINGS_MIN_HEIGHT)
+        .decorations(false)
+        .resizable(true)
+        .build();
+
+    match created {
+        Ok(window) => {
+            // 建出来先按面板位置摆；拿不到显示器信息就交给系统默认位置
+            if let Some((x, y)) = settings_position(app) {
+                let _ = window.set_position(PhysicalPosition::new(x, y));
+            }
+        }
+        Err(err) => eprintln!("创建设置窗口失败: {err}"),
+    }
+}
+
+#[tauri::command]
+pub fn open_settings(app: AppHandle) {
+    open_settings_window(&app);
+}
+
+pub fn close_settings(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window(SETTINGS_LABEL) {
+        let _ = window.close();
     }
 }
 
@@ -137,7 +205,7 @@ pub fn build_tray(app: &AppHandle) -> tauri::Result<()> {
         .on_menu_event(|app, event| match menu_action(event.id().as_ref()) {
             Some(MenuAction::ShowPanel) => show_panel(app),
             Some(MenuAction::TogglePet) => toggle_pet(app),
-            Some(MenuAction::OpenSettings) => open_settings(app),
+            Some(MenuAction::OpenSettings) => open_settings_window(app),
             Some(MenuAction::Quit) => quit(app),
             None => {}
         });
@@ -182,6 +250,8 @@ pub fn close_panel(app: AppHandle) {
         return;
     }
 
+    // 面板藏了，设置窗不能留成孤儿：它本来就是为了预览面板才开的
+    close_settings(&app);
     if let Some(panel) = app.get_webview_window("panel") {
         let _ = panel.hide();
     }

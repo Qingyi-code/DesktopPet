@@ -33,6 +33,7 @@ pub fn run() {
             plugin_admin::plugin_install,
             plugin_admin::plugin_uninstall,
             lifecycle::close_panel,
+            lifecycle::open_settings,
             notify::plugin_notify,
             plugin_files::plugin_files_pick,
             plugin_files::plugin_files_save,

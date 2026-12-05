@@ -1,8 +1,5 @@
 <template>
-  <SettingsPage v-if="route === 'settings'" @back="go('panel')" />
-
   <WindowChrome
-    v-else
     :title="editing ? '编辑布局 · 完成' : 'DesktopPet'"
     @close="hide"
   >
@@ -28,7 +25,7 @@
         class="dp-icon-btn"
         aria-label="设置"
         data-testid="open-settings"
-        @click="go('settings')"
+        @click="openSettings"
       >
         ⚙
       </button>
@@ -127,7 +124,6 @@ import CardFrame from '../components/CardFrame.vue'
 import CardHost from '../components/CardHost.vue'
 import UndoBar from '../components/UndoBar.vue'
 import WindowChrome from '../components/WindowChrome.vue'
-import SettingsPage from './settings/SettingsPage.vue'
 import { SETTINGS_CHANGED_EVENT } from './settings/useSettings'
 import {
   DEFAULT_GRID_COLS,
@@ -150,8 +146,6 @@ import {
   toGridRects,
 } from '../lib/layout-ops'
 import type { UndoState } from '../lib/layout-ops'
-import { parseRoute, toHash } from '../lib/route'
-import type { Route } from '../lib/route'
 import { loadLayout, pruneWindows, saveLayout } from '../services/layout'
 import { loadSettings } from '../services/settings'
 import type { Settings } from '../services/settings'
@@ -202,22 +196,10 @@ const selectedId = ref<string | null>(null)
 const drawerOpen = ref(false)
 const notice = ref('')
 let unlistenNotice: (() => void) | null = null
-let unlistenOpenSettings: (() => void) | null = null
 let unlistenSettingsChanged: (() => void) | null = null
 let unlistenPluginsChanged: (() => void) | null = null
 let unlistenLayoutReset: (() => void) | null = null
 
-// 设置页住在面板窗口里，靠 hash 切换视图（§8.6）
-const route = ref<Route>(parseRoute(location.hash))
-
-function go(next: Route): void {
-  route.value = next
-  if (location.hash !== toHash(next)) location.hash = toHash(next)
-}
-
-function onHashChange(): void {
-  route.value = parseRoute(location.hash)
-}
 const newId = ref<string | null>(null)
 let newTimer: number | null = null
 
@@ -554,20 +536,11 @@ onMounted(() => {
     expandedIds.value = next
   })
 
-  window.addEventListener('hashchange', onHashChange)
-
   // 系统通知发不出去时插件服务的降级出口（§8.5 notify）
   void listen<{ message: string }>(NOTICE_EVENT, (event) => {
     notice.value = event.payload.message
   }).then((off) => {
     unlistenNotice = off
-  })
-
-  // 托盘"设置"：Rust 先把面板叫出来，再发这条事件
-  void listen('dp://open-settings', () => {
-    go('settings')
-  }).then((off) => {
-    unlistenOpenSettings = off
   })
 
   void listen(SETTINGS_CHANGED_EVENT, () => {
@@ -591,15 +564,12 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeyDown)
-  window.removeEventListener('hashchange', onHashChange)
   unsubscribeWindows?.()
   unsubscribeWindows = null
   if (undoTimer !== null) window.clearTimeout(undoTimer)
   if (newTimer !== null) window.clearTimeout(newTimer)
   unlistenNotice?.()
   unlistenNotice = null
-  unlistenOpenSettings?.()
-  unlistenOpenSettings = null
   unlistenSettingsChanged?.()
   unlistenSettingsChanged = null
   unlistenPluginsChanged?.()
@@ -615,6 +585,11 @@ onBeforeUnmount(() => {
 async function hide(): Promise<void> {
   // 有托盘时隐藏、没托盘时退出（§8.1）。判定在 Rust 侧，前端不猜
   await invoke('close_panel').catch((err) => console.error('关闭面板失败', err))
+}
+
+/** 设置住在独立窗口，由 Rust 按需创建/聚焦；面板不参与它的生命周期 */
+function openSettings(): void {
+  void invoke('open_settings').catch((err) => console.error('打开设置失败', err))
 }
 </script>
 
