@@ -31,6 +31,17 @@ export interface Settings {
   plugins: {
     disabled: string[]
   }
+  llm: {
+    /** 兼容 OpenAI 的接口根地址，适配器在后面拼 `/chat/completions` */
+    baseUrl: string
+    model: string
+    /** 0–2，合并时夹取 */
+    temperature: number
+    /** 单次回复上限，1–32000 */
+    maxTokens: number
+    /** 总开关：关掉后插件的 `services.llm` 直接抛 config 错误 */
+    allowPlugins: boolean
+  }
 }
 
 export type SettingsPatch = {
@@ -38,6 +49,7 @@ export type SettingsPatch = {
   pet?: Partial<Settings['pet']>
   panel?: Partial<Settings['panel']>
   plugins?: Partial<Settings['plugins']>
+  llm?: Partial<Settings['llm']>
 }
 
 /**
@@ -70,6 +82,13 @@ export const DEFAULT_SETTINGS: Settings = {
   plugins: {
     disabled: [],
   },
+  llm: {
+    baseUrl: 'https://api.openai.com/v1',
+    model: 'gpt-4o-mini',
+    temperature: 0.7,
+    maxTokens: 1024,
+    allowPlugins: true,
+  },
 }
 
 type Invoker = (command: string, args?: unknown) => Promise<unknown>
@@ -91,6 +110,12 @@ function mergeRecord(raw: Record<string, unknown>, defaults: Record<string, unkn
     }
   }
   return merged
+}
+
+/** 数值字段缺失、非数字或越界都回到可用的值：设置文件是人手可改的 */
+function clampNumber(value: unknown, min: number, max: number, fallback: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback
+  return Math.min(max, Math.max(min, value))
 }
 
 export function mergeSettings(raw: unknown): Settings {
@@ -116,6 +141,18 @@ export function mergeSettings(raw: unknown): Settings {
   if (!isRecord(merged.panel)) merged.panel = structuredClone(DEFAULT_SETTINGS.panel)
   const panel = merged.panel as Record<string, unknown>
   panel.cols = normalizeCols(panel.cols)
+  // llm 同样整组兜底：baseUrl 是数字、温度是字符串这类脏值会一路带进请求体
+  if (!isRecord(merged.llm)) merged.llm = structuredClone(DEFAULT_SETTINGS.llm)
+  const llm = merged.llm as Record<string, unknown>
+  if (typeof llm.baseUrl !== 'string' || !llm.baseUrl.trim()) {
+    llm.baseUrl = DEFAULT_SETTINGS.llm.baseUrl
+  }
+  if (typeof llm.model !== 'string' || !llm.model.trim()) {
+    llm.model = DEFAULT_SETTINGS.llm.model
+  }
+  llm.temperature = clampNumber(llm.temperature, 0, 2, DEFAULT_SETTINGS.llm.temperature)
+  llm.maxTokens = clampNumber(llm.maxTokens, 1, 32000, DEFAULT_SETTINGS.llm.maxTokens)
+  if (typeof llm.allowPlugins !== 'boolean') llm.allowPlugins = DEFAULT_SETTINGS.llm.allowPlugins
   return merged as unknown as Settings
 }
 

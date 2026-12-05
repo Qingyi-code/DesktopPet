@@ -19,6 +19,17 @@ describe('applyPatch', () => {
     const next = applyPatch(DEFAULT_SETTINGS, { plugins: { disabled: ['a', 'b'] } })
     expect(next.plugins.disabled).toEqual(['a', 'b'])
   })
+
+  it('改别的分组不会丢掉 llm 组', () => {
+    const next = applyPatch(DEFAULT_SETTINGS, { general: { colorMode: 'dark' } })
+    expect(next.llm.model).toBe(DEFAULT_SETTINGS.llm.model)
+  })
+
+  it('llm 分组可以单独改，其余字段保持', () => {
+    const next = applyPatch(DEFAULT_SETTINGS, { llm: { model: 'gpt-4o' } })
+    expect(next.llm.model).toBe('gpt-4o')
+    expect(next.llm.baseUrl).toBe(DEFAULT_SETTINGS.llm.baseUrl)
+  })
 })
 
 describe('useSettings', () => {

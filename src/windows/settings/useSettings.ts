@@ -21,6 +21,7 @@ export function applyPatch(current: Settings, patch: SettingsPatch): Settings {
         ? [...patch.plugins.disabled]
         : [...current.plugins.disabled],
     },
+    llm: { ...current.llm, ...patch.llm },
   }
 }
 

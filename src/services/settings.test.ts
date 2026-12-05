@@ -53,6 +53,27 @@ describe('mergeSettings', () => {
     expect(mergeSettings({ panel: { cols: '9' } }).panel.cols).toBe(8)
     expect(mergeSettings({ panel: 'oops' }).panel.cols).toBe(8)
   })
+
+  it('llm 组缺字段时补默认值', () => {
+    const s = mergeSettings({ llm: { model: 'gpt-4o' } })
+    expect(s.llm.model).toBe('gpt-4o')
+    expect(s.llm.baseUrl).toBe('https://api.openai.com/v1')
+    expect(s.llm.temperature).toBe(0.7)
+    expect(s.llm.allowPlugins).toBe(true)
+  })
+
+  it('llm 数值越界被夹回范围', () => {
+    const s = mergeSettings({ llm: { temperature: 9, maxTokens: 0 } })
+    expect(s.llm.temperature).toBe(2)
+    expect(s.llm.maxTokens).toBe(1)
+  })
+
+  it('llm 字段类型不对时回落默认值', () => {
+    const s = mergeSettings({ llm: { baseUrl: 42, model: '', temperature: 'hot' } })
+    expect(s.llm.baseUrl).toBe('https://api.openai.com/v1')
+    expect(s.llm.model).toBe('gpt-4o-mini')
+    expect(s.llm.temperature).toBe(0.7)
+  })
 })
 
 describe('loadSettings / saveSettings', () => {
