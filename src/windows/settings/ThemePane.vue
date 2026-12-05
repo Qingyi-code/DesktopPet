@@ -76,7 +76,7 @@
         />
         <template #hint>0 – 40 px</template>
       </DpRow>
-      <DpRow label="卡片透明度">
+      <DpRow label="卡片背景透明度">
         <input
           class="dp-range"
           type="range"
