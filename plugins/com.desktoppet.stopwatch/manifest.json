@@ -1,0 +1,27 @@
+{
+  "id": "com.desktoppet.stopwatch",
+  "name": "计时器",
+  "version": "0.1.0",
+  "main": "index.js",
+  "engines": { "pet": "^1.0.0" },
+  "contributes": {
+    "cards": [
+      {
+        "id": "countdown",
+        "title": "倒计时",
+        "defaultSize": "small",
+        "sizes": [
+          { "id": "small", "w": 2, "h": 2, "label": "小" }
+        ]
+      },
+      {
+        "id": "stopwatch",
+        "title": "秒表",
+        "defaultSize": "small",
+        "sizes": [
+          { "id": "small", "w": 2, "h": 2, "label": "小" }
+        ]
+      }
+    ]
+  }
+}
