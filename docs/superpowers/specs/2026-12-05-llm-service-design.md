@@ -21,6 +21,7 @@
 
 - 默认值只在 `DEFAULT_SETTINGS` 维护一份，Rust 不知道默认值。
 - 网络请求放 Rust（`reqwest`）：前端 `fetch` 会被 CORS 挡住（本地 Ollama 默认不放行），且 Key 只能留在渲染进程。
+- 请求地址由 Rust 生成：渲染进程只能给请求体，不能指定 URL——否则它能把用户的 Key 发给任意主机。
 - OpenAI 的请求体与 SSE 语义归 TS 适配器；Rust 只认「发出去」和「`data:` 载荷回来」，不认识 `choices`。
 - 设置 UI 只用 `DpSection` / `DpRow` 与 `dp-*` 类，字号用 `--dp-font-*` token。
 
@@ -57,10 +58,12 @@ export interface LlmService {
 
 ### 传输（Rust）
 
-- `llm_request(call: { id, url, body }, on_event: Channel<LlmEvent>)`：读 Key、POST、逐行推 `data:` 载荷。命令立刻返回，结果全部走通道。
+- `llm_request(call: { id, body }, on_event: Channel<LlmEvent>)`：**地址、Key、开关全部由 Rust 从设置文件读**。渲染进程能直接 `invoke` 已注册的命令，如果允许它传 URL，就等于允许它把用户的 Key 当 `Authorization` 头发到任意服务器（顺带能打内网）。命令立刻返回，结果全部走通道。
   - `LlmEvent`: `{ type: 'delta', data }` / `{ type: 'end' }` / `{ type: 'error', kind, status?, message }`
-  - `kind` ∈ `no-key` | `invalid-url` | `http` | `network`
-- `llm_abort(id)`：从状态表里取 `JoinHandle` 并 `abort()`。
+  - `kind` ∈ `no-config` | `disabled` | `no-key` | `invalid-url` | `http` | `network` | `server`
+  - `allowPlugins` 在这里再判一次（缺失按关闭）：只在前端判等于没判，插件绕过 TS 适配器就能发请求。
+  - 200 但整条流没有一个 `data:`（配错地址、代理拦截页）发 `server` 错误，不能当"空回答"；结尾没有空行收尾的残包先 flush 再判。
+- `llm_abort(id)`：从状态表里取 `AbortHandle` 并 `abort()`；同一个 `id` 再次发起时旧请求先被中止，任务收尾只删自己那一条（按归属令牌比对）。
 - 只用连接超时（15s），不设总超时（流式会被误杀）。
 - 非 200：读正文前 500 字符随 `http` 错误带回。
 
@@ -72,7 +75,7 @@ export interface LlmService {
 
 ### 协议适配（TS，`src/services/llm/`）
 
-- `openai.ts`：`chatUrl(baseUrl)`、`toOpenAiBody(req, config)`、`readDelta(data)`、`mapFailure(kind, status, message)`。
+- `openai.ts`：`toOpenAiBody(req, config)`、`readDelta(data)`（流里出现 `{"error":…}` 必须抛错，不能当空内容）、`mapFailure(kind, status, message)`。
 - `transport.ts`：把 `invoke` + `Channel` 包成 `AsyncIterable<string>`；`return()` 时调 `llm_abort`。
 - `index.ts`：`createLlmService()`，读配置、查开关、串起两边；`complete()` 就是消费 `chat()` 后拼接。
 

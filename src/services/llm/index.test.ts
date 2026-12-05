@@ -35,8 +35,9 @@ describe('createLlmService.chat', () => {
     await expect(drain(llm.chat({ messages: [{ role: 'user', content: 'hi' }] }))).resolves.toEqual([
       '你',
     ])
-    expect(t.calls[0].url).toBe('https://api.openai.com/v1/chat/completions')
     expect(t.calls[0].body.model).toBe('gpt-4o-mini')
+    // 请求地址与 Key 都由 Rust 持有：交给传输层的载荷里不该出现 url
+    expect(Object.keys(t.calls[0]).sort()).toEqual(['body', 'id'])
   })
 
   it('关掉开关时抛 config 错误，不发请求', async () => {
@@ -56,6 +57,19 @@ describe('createLlmService.chat', () => {
     const llm = createLlmService({ loadConfig: async () => allowed, transport: t.transport })
     await expect(drain(llm.chat({ messages: [] }))).rejects.toMatchObject({ code: 'config' })
     expect(t.calls).toHaveLength(0)
+  })
+
+  it('ignorePluginGate 让「测试连接」绕过总开关', async () => {
+    const t = fakeTransport(['{"choices":[{"delta":{"content":"好"}}]}'])
+    const llm = createLlmService({
+      loadConfig: async () => ({ ...allowed, allowPlugins: false }),
+      transport: t.transport,
+      ignorePluginGate: true,
+    })
+    await expect(drain(llm.chat({ messages: [{ role: 'user', content: 'hi' }] }))).resolves.toEqual([
+      '好',
+    ])
+    expect(t.calls).toHaveLength(1)
   })
 })
 

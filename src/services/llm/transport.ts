@@ -5,7 +5,7 @@ import { mapFailure } from './openai'
 
 export interface LlmCall {
   id: string
-  url: string
+  /** 只有请求体：地址与 Key 由 Rust 从设置里取，渲染进程无权指定 */
   body: Record<string, unknown>
 }
 

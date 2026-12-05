@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { chatUrl, readDelta, toOpenAiBody, mapFailure } from './openai'
+import { readDelta, toOpenAiBody, mapFailure } from './openai'
 import type { LlmConfig } from './openai'
 
 const config: LlmConfig = {
@@ -9,20 +9,6 @@ const config: LlmConfig = {
   maxTokens: 1024,
   allowPlugins: true,
 }
-
-describe('chatUrl', () => {
-  it('拼在 baseUrl 后面，容忍尾部斜杠', () => {
-    expect(chatUrl('https://api.openai.com/v1')).toBe('https://api.openai.com/v1/chat/completions')
-    expect(chatUrl('https://api.openai.com/v1/')).toBe('https://api.openai.com/v1/chat/completions')
-    expect(chatUrl('http://localhost:11434/v1///')).toBe('http://localhost:11434/v1/chat/completions')
-  })
-
-  it('已经写全时不重复拼接', () => {
-    expect(chatUrl('https://api.openai.com/v1/chat/completions')).toBe(
-      'https://api.openai.com/v1/chat/completions'
-    )
-  })
-})
 
 describe('toOpenAiBody', () => {
   it('缺省值来自配置，且总是流式', () => {
@@ -58,11 +44,19 @@ describe('readDelta', () => {
     expect(readDelta('{"choices":[]}')).toBeNull()
     expect(readDelta('not json')).toBeNull()
   })
+
+  it('流里带 error 时抛错，而不是当空内容吞掉', () => {
+    expect(() =>
+      readDelta('{"error":{"message":"overloaded","code":"server_error"}}')
+    ).toThrow(/overloaded/)
+  })
 })
 
 describe('mapFailure', () => {
   it('按 kind 与状态码映射', () => {
     expect(mapFailure('no-key', null, 'x').code).toBe('config')
+    expect(mapFailure('no-config', null, 'x').code).toBe('config')
+    expect(mapFailure('disabled', null, 'x').code).toBe('config')
     expect(mapFailure('invalid-url', null, 'x').code).toBe('config')
     expect(mapFailure('network', null, 'x').code).toBe('network')
     expect(mapFailure('http', 401, 'x').code).toBe('auth')

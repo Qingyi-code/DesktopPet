@@ -205,7 +205,7 @@ async function testConnection(): Promise<void> {
   testing.value = true
   testMessage.value = null
   try {
-    await createLlmService().complete({
+    await createLlmService({ ignorePluginGate: true }).complete({
       messages: [{ role: 'user', content: 'ping' }],
       maxTokens: 16,
     })

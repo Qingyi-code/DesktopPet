@@ -10,17 +10,6 @@ export interface LlmConfig {
   allowPlugins: boolean
 }
 
-const CHAT_SUFFIX = '/chat/completions'
-
-/**
- * 设置里可能写成 `…/v1`、`…/v1/` 甚至已经写全：
- * 尾部斜杠一律吃掉，已经带后缀就不重复拼。
- */
-export function chatUrl(baseUrl: string): string {
-  const trimmed = baseUrl.trim().replace(/\/+$/, '')
-  return trimmed.endsWith(CHAT_SUFFIX) ? trimmed : `${trimmed}${CHAT_SUFFIX}`
-}
-
 export function toOpenAiBody(req: LlmRequest, config: LlmConfig): Record<string, unknown> {
   return {
     model: req.model ?? config.model,
@@ -34,20 +23,38 @@ export function toOpenAiBody(req: LlmRequest, config: LlmConfig): Record<string,
 /**
  * 一条 SSE 载荷 → 增量文本。`[DONE]`、首包的 role、坏 JSON 都返回 null：
  * 流里出现一包解析不了的数据不该把整段对话打死。
+ * 但服务端在流里发 `{"error":…}` 是明确失败，必须抛出来——否则调用方会
+ * 把「被截断的回答」当成「说完了」。
  */
 export function readDelta(data: string): string | null {
   if (data.trim() === '[DONE]') return null
+  let parsed: {
+    choices?: { delta?: { content?: unknown } }[]
+    error?: { message?: unknown }
+  }
   try {
-    const parsed = JSON.parse(data) as { choices?: { delta?: { content?: unknown } }[] }
-    const content = parsed.choices?.[0]?.delta?.content
-    return typeof content === 'string' ? content : null
+    parsed = JSON.parse(data) as typeof parsed
   } catch {
     return null
   }
+  if (parsed.error) {
+    const message =
+      typeof parsed.error.message === 'string' ? parsed.error.message : '模型服务返回错误'
+    throw llmError('server', message)
+  }
+  const content = parsed.choices?.[0]?.delta?.content
+  return typeof content === 'string' ? content : null
 }
 
 export function mapFailure(kind: string, status: number | null, message: string): LlmError {
-  if (kind === 'no-key' || kind === 'invalid-url') return llmError('config', message)
+  if (
+    kind === 'no-key' ||
+    kind === 'no-config' ||
+    kind === 'disabled' ||
+    kind === 'invalid-url'
+  ) {
+    return llmError('config', message)
+  }
   if (kind === 'network') return llmError('network', message)
   if (kind === 'http' && status !== null) {
     const detail = `HTTP ${status}：${message}`
