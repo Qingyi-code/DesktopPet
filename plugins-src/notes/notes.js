@@ -14,3 +14,9 @@ export const TITLE = '随手记'
 export function shouldRestore(saved, current) {
   return typeof saved === 'string' && saved !== '' && current === ''
 }
+
+/** 标题归一化：空白一律回落到默认标题，其余去首尾空白 */
+export function titleOrDefault(value) {
+  const trimmed = typeof value === 'string' ? value.trim() : ''
+  return trimmed === '' ? TITLE : trimmed
+}
