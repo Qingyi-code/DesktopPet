@@ -1,31 +1,36 @@
 <template>
   <div class="pane">
-    <p v-if="error" class="error">{{ error }}</p>
+    <DpSection title="已安装">
+      <template #actions>
+        <button type="button" class="dp-btn" data-testid="install-plugin" @click="install">
+          从目录安装…
+        </button>
+      </template>
+      <p v-if="error" class="dp-message error">{{ error }}</p>
 
-    <div v-for="plugin in plugins" :key="plugin.id" class="row" :data-testid="`plugin-${plugin.id}`">
-      <div class="info">
-        <div class="name">{{ plugin.name }} <span class="version">{{ plugin.version }}</span></div>
-        <div class="meta">
-          {{ plugin.cardCount }} 个组件 ·
-          <span v-if="plugin.error" class="bad">{{ plugin.error.slice(0, 120) }}</span>
-          <span v-else-if="plugin.enabled" class="ok">已启用</span>
-          <span v-else class="off">已禁用</span>
+      <div v-for="plugin in plugins" :key="plugin.id" class="row" :data-testid="`plugin-${plugin.id}`">
+        <div class="info">
+          <div class="name">{{ plugin.name }} <span class="version">{{ plugin.version }}</span></div>
+          <div class="meta">
+            {{ plugin.cardCount }} 个组件 ·
+            <span v-if="plugin.error" class="bad">{{ plugin.error.slice(0, 120) }}</span>
+            <span v-else-if="plugin.enabled" class="ok">已启用</span>
+            <span v-else class="off">已禁用</span>
+          </div>
+        </div>
+        <div class="actions">
+          <button type="button" class="dp-btn" @click="toggle(plugin)">{{ plugin.enabled ? '禁用' : '启用' }}</button>
+          <button type="button" class="dp-btn" @click="reloadRuntime(plugin)">重新加载</button>
+          <button type="button" class="dp-btn danger" @click="remove(plugin)">卸载</button>
         </div>
       </div>
-      <div class="actions">
-        <button type="button" class="dp-btn" @click="toggle(plugin)">{{ plugin.enabled ? '禁用' : '启用' }}</button>
-        <button type="button" class="dp-btn" @click="reloadRuntime(plugin)">重新加载</button>
-        <button type="button" class="dp-btn danger" @click="remove(plugin)">卸载</button>
-      </div>
-    </div>
 
-    <p v-if="plugins.length === 0" class="empty">还没有安装磁盘插件</p>
-
-    <button type="button" class="dp-btn install" data-testid="install-plugin" @click="install">
-      从目录安装…
-    </button>
-    <p class="hint">本版本只接受目录；`.petplugin` 压缩包尚未支持。</p>
-    <p class="hint">插件可访问你的文件与网络，请只安装来源可靠的插件。</p>
+      <p v-if="plugins.length === 0" class="empty">还没有安装磁盘插件</p>
+    </DpSection>
+    <DpSection title="安全提示">
+      <p class="dp-hint">本版本只接受目录；`.petplugin` 压缩包尚未支持。</p>
+      <p class="dp-hint">插件可访问你的文件与网络，请只安装来源可靠的插件。</p>
+    </DpSection>
   </div>
 </template>
 
@@ -33,6 +38,7 @@
 import { onMounted, ref } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { emit as emitEvent } from '@tauri-apps/api/event'
+import DpSection from '../../components/ui/DpSection.vue'
 import {
   installMessage,
   installPlugin,
@@ -106,8 +112,7 @@ async function install(): Promise<void> {
 .pane {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  font-size: 12px;
+  gap: 16px;
 }
 
 .row {
@@ -138,8 +143,7 @@ async function install(): Promise<void> {
   opacity: 0.7;
 }
 
-.bad,
-.error {
+.bad {
   color: var(--dp-color-error, #b3261e);
 }
 
@@ -157,12 +161,7 @@ async function install(): Promise<void> {
   flex: 0 0 auto;
 }
 
-.install {
-  align-self: flex-start;
-}
-
-.empty,
-.hint {
+.empty {
   opacity: 0.6;
   margin: 0;
 }
