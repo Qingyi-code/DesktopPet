@@ -245,20 +245,20 @@ async function testConnection(): Promise<void> {
 .pane {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: var(--dp-space-6, 32px);
   font-size: var(--md-sys-typescale-body-medium-size, 0.875rem);
 }
 
 .model-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--dp-space-2, 8px);
 }
 
 .model-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--dp-space-2, 8px);
   padding: 8px 10px;
   border: 1px solid var(--md-sys-color-outline-variant, #c9d2de);
   border-radius: var(--dp-shape-radius-sm, 8px);
@@ -299,7 +299,7 @@ async function testConnection(): Promise<void> {
 
 .row-actions {
   display: flex;
-  gap: 6px;
+  gap: var(--dp-space-2, 8px);
   margin-left: auto;
 }
 

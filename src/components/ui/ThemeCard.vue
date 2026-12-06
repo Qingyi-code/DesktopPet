@@ -54,7 +54,7 @@ const emit = defineEmits<{
   width: 104px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--dp-space-1, 4px);
   padding: 6px;
   border: 2px solid transparent;
   border-radius: var(--dp-shape-radius-md, 14px);
@@ -75,7 +75,7 @@ const emit = defineEmits<{
 .card-name {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--dp-space-1, 4px);
   font-size: var(--md-sys-typescale-body-small-size, 0.75rem);
 }
 

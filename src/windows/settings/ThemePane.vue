@@ -513,14 +513,14 @@ onUnmounted(() => {
 .theme-pane {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: var(--dp-space-6, 32px);
   font-size: var(--md-sys-typescale-body-medium-size, 0.875rem);
 }
 
 .wall {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--dp-space-2, 8px);
 }
 
 .card-import {
@@ -529,7 +529,7 @@ onUnmounted(() => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: var(--dp-space-1, 4px);
   padding: 6px;
   border: 2px dashed var(--md-sys-color-outline-variant, #c9d2de);
   border-radius: var(--dp-shape-radius-md, 14px);
@@ -542,12 +542,12 @@ onUnmounted(() => {
 .generate-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--dp-space-3, 12px);
 }
 
 .color-input {
-  width: 28px;
-  height: 24px;
+  width: 40px;
+  height: 32px;
   padding: 0;
   border: 1px solid var(--md-sys-color-outline-variant, #c9d2de);
   border-radius: var(--dp-shape-radius-sm, 8px);
@@ -561,13 +561,13 @@ onUnmounted(() => {
 .token-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--dp-space-2, 8px);
 }
 
 .token-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--dp-space-2, 8px);
 }
 
 .token-name {
@@ -588,12 +588,12 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--dp-space-2, 8px);
 }
 
 .name-input {
   width: 140px;
-  height: 32px;
+  height: 40px;
   padding: 0 8px;
   border: 1px solid var(--md-sys-color-outline-variant, #c9d2de);
   border-radius: var(--dp-shape-radius-sm, 8px);

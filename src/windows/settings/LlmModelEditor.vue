@@ -200,7 +200,7 @@ async function save(): Promise<void> {
 .editor-body {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--dp-space-3, 12px);
   font-size: var(--md-sys-typescale-body-medium-size, 0.875rem);
   min-width: 360px;
 }

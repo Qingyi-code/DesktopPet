@@ -43,7 +43,7 @@ function onChange(event: Event): void {
 .m3-radio {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--dp-space-2, 8px);
   font-size: var(--md-sys-typescale-body-medium-size, 0.875rem);
 }
 </style>

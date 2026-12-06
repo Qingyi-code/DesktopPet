@@ -54,7 +54,7 @@ function update(patch: SettingsPatch): void {
 .pane {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: var(--dp-space-6, 32px);
   font-size: var(--md-sys-typescale-body-medium-size, 0.875rem);
 }
 </style>

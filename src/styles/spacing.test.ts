@@ -23,6 +23,8 @@ const SOURCES: Record<string, string> = {}
   }
 }
 
+const SETTINGS_DOMAIN = /src\/(windows\/settings|components\/ui)\//
+
 const SPACE: Array<[string, string]> = [
   ['--dp-space-1', '4px'],
   ['--dp-space-2', '8px'],
@@ -71,4 +73,28 @@ it('DpSection/DpRow 间距走刻度变量', () => {
   expect(row).toContain('gap: var(--dp-space-3, 12px);')
   expect(row).toContain('gap: var(--dp-space-2, 8px);')
   expect(row).toContain('flex: 0 0 104px;')
+})
+
+const PANES = [
+  'src/windows/settings/AboutPane.vue',
+  'src/windows/settings/GeneralPane.vue',
+  'src/windows/settings/PetPane.vue',
+  'src/windows/settings/PanelPane.vue',
+  'src/windows/settings/LlmPane.vue',
+  'src/windows/settings/PluginsPane.vue',
+  'src/windows/settings/ThemePane.vue',
+]
+
+it('设置 pane 顶层间距为 32px 档', () => {
+  for (const path of PANES) {
+    expect(SOURCES[path], path).toContain('gap: var(--dp-space-6, 32px);')
+  }
+})
+
+it('设置域无硬编码 gap', () => {
+  for (const [path, source] of Object.entries(SOURCES)) {
+    if (!SETTINGS_DOMAIN.test(path)) continue
+    expect(source, path).not.toMatch(/gap:\s*\d+px/)
+  }
+  expect(SOURCES['src/styles/controls.css']).not.toMatch(/gap:\s*\d+px/)
 })

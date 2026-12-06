@@ -114,13 +114,13 @@ async function install(): Promise<void> {
 .pane {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: var(--dp-space-6, 32px);
   font-size: var(--md-sys-typescale-body-medium-size, 0.875rem);
 }
 
 .row {
   display: flex;
-  gap: 8px;
+  gap: var(--dp-space-2, 8px);
   align-items: center;
   justify-content: space-between;
   padding: 8px 10px;
@@ -160,7 +160,7 @@ async function install(): Promise<void> {
 
 .actions {
   display: flex;
-  gap: 4px;
+  gap: var(--dp-space-1, 4px);
   flex: 0 0 auto;
 }
 
