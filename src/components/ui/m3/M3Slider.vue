@@ -1,20 +1,25 @@
 <template>
-  <md-slider
-    :value="modelValue"
-    :min="min"
-    :max="max"
-    :step="step"
-    :disabled="disabled"
-    :labeled="labeled"
-    :aria-label="ariaLabel"
-    @change="onChange"
-  ></md-slider>
+  <div class="slider-field">
+    <md-slider
+      :value="modelValue"
+      :min="min"
+      :max="max"
+      :step="step"
+      :disabled="disabled"
+      :labeled="labeled"
+      :aria-label="ariaLabel"
+      @input="onInput"
+      @change="onChange"
+    ></md-slider>
+    <span class="value" aria-hidden="true">{{ shown }}</span>
+  </div>
 </template>
 
 <script setup lang="ts">
+import { ref, watch } from 'vue'
 import { readNumberValue } from './events'
 
-defineProps<{
+const props = defineProps<{
   modelValue: number
   min: number
   max: number
@@ -26,8 +31,25 @@ defineProps<{
 
 const emit = defineEmits<{
   'update:modelValue': [value: number]
+  input: [value: number]
   change: [value: number]
 }>()
+
+/** input（拖动中）只更新实时显示；落盘仍由 change（松手）触发 */
+const shown = ref(props.modelValue)
+watch(
+  () => props.modelValue,
+  (next) => {
+    shown.value = next
+  }
+)
+
+function onInput(event: Event): void {
+  const next = readNumberValue(event.currentTarget)
+  shown.value = next
+  emit('update:modelValue', next)
+  emit('input', next)
+}
 
 function onChange(event: Event): void {
   const next = readNumberValue(event.currentTarget)
@@ -35,3 +57,19 @@ function onChange(event: Event): void {
   emit('change', next)
 }
 </script>
+
+<style scoped>
+.slider-field {
+  display: flex;
+  align-items: center;
+  gap: var(--dp-space-2, 8px);
+  min-width: 0;
+}
+
+.value {
+  min-width: 2.5em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.7;
+}
+</style>

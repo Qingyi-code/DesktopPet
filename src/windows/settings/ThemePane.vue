@@ -71,7 +71,6 @@
           ariaLabel="对比度"
           @change="setContrast"
         />
-        <template #hint>{{ draft.contrast }}</template>
       </DpRow>
       <DpRow label="成功色">
         <input

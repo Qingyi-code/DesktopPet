@@ -45,7 +45,6 @@
           ariaLabel="模糊度"
           @change="onBlur"
         />
-        <template #hint>0 – 40 px</template>
       </DpRow>
       <DpRow label="卡片背景透明度">
         <M3Slider
@@ -56,7 +55,6 @@
           ariaLabel="卡片背景透明度"
           @change="onOpacity"
         />
-        <template #hint>0.3 – 1</template>
       </DpRow>
       <DpRow label="列数">
         <M3TextField
