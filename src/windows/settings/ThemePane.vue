@@ -241,7 +241,14 @@ const current = computed(() => currentOf(general.value, builtin))
 const draft = reactive<ThemeSource>({ ...current.value.source })
 watch(
   () => current.value.source,
-  (source) => Object.assign(draft, source),
+  (source) => {
+    // 逐键赋值而不是 Object.assign：新主题没有 successSeed 时要把旧值清掉，
+    // 否则"重新生成"会把上一颗成功色种子写进这个主题
+    draft.seed = source.seed
+    draft.variant = source.variant
+    draft.contrast = source.contrast
+    draft.successSeed = source.successSeed
+  },
   { deep: true, immediate: true }
 )
 
