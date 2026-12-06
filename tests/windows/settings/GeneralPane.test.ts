@@ -10,7 +10,8 @@ it('通用页用 M3 控件渲染关闭行为与语言', async () => {
       render: () => h(GeneralPane, { settings: DEFAULT_SETTINGS }),
     })
   )
-  expect(html.match(/<md-radio/g)).toHaveLength(2)
+  expect(html.match(/<md-filter-chip/g)).toHaveLength(2)
+  expect(html).not.toContain('<md-radio')
   expect(html.match(/<md-outlined-select/g)).toHaveLength(1)
   expect(html).not.toContain('dp-select')
 })
