@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { llmError, toLlmError } from './errors'
+import { llmError, toLlmError } from '../../../src/services/llm/errors'
 
 describe('llmError', () => {
   it('是 Error，带 code 与 status', () => {

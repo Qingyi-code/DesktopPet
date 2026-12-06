@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { createTransport } from './transport'
-import type { LlmCall } from './transport'
+import { createTransport } from '../../../src/services/llm/transport'
+import type { LlmCall } from '../../../src/services/llm/transport'
 
 const call: LlmCall = { id: 'req-1', modelId: 'o1', endpoint: 'chat_completions', body: {} }
 

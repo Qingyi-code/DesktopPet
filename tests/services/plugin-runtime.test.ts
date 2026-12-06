@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { CardSpec } from '../lib/grid'
-import type { PluginModule } from '../lib/plugin-api'
-import { configurePluginRuntime, loadCardModule, resetPluginActivation } from './plugin-runtime'
-import type { PluginCatalog } from './plugin-registry'
+import type { CardSpec } from '../../src/lib/grid'
+import type { PluginModule } from '../../src/lib/plugin-api'
+import { configurePluginRuntime, loadCardModule, resetPluginActivation } from '../../src/services/plugin-runtime'
+import type { PluginCatalog } from '../../src/services/plugin-registry'
 
 const card: CardSpec = {
   key: 'p:c',

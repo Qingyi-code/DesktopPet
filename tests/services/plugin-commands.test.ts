@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { createCommandRegistry } from './plugin-commands'
+import { createCommandRegistry } from '../../src/services/plugin-commands'
 
 describe('createCommandRegistry', () => {
   it('run 用 pluginId:commandId 解析，未注册时 reject 且带 id', async () => {

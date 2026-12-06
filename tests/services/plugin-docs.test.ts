@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { PluginManifest } from './plugin-registry'
+import type { PluginManifest } from '../../src/services/plugin-registry'
 
 /** 只读顶层 docs/*.md：docs/superpowers 下的计划与设计稿不该受这条规则约束 */
 const docs = import.meta.glob('../../docs/*.md', {
@@ -23,7 +23,7 @@ const manifests = import.meta.glob('../../plugins/*/manifest.json', {
   import: 'default',
 }) as Record<string, PluginManifest>
 
-const apiSource = import.meta.glob('../lib/plugin-api.ts', {
+const apiSource = import.meta.glob('../../src/lib/plugin-api.ts', {
   eager: true,
   query: '?raw',
   import: 'default',

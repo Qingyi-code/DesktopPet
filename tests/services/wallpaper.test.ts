@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { pickWallpaper, wallpaperBgValue } from './wallpaper'
+import { pickWallpaper, wallpaperBgValue } from '../../src/services/wallpaper'
 
 describe('wallpaperBgValue', () => {
   it('只输出纯 url()，不含 background 简写专属语法（IACVT）', () => {

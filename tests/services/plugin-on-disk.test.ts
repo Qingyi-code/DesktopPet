@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { PluginManifest } from './plugin-registry'
+import type { PluginManifest } from '../../src/services/plugin-registry'
 
 /**
  * 守门测试：`plugins/` 下的文件夹是给人手动安装的，装不进去的插件不该被提交进来。

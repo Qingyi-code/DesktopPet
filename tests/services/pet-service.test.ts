@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { createPetService } from './pet-service'
+import { createPetService } from '../../src/services/pet-service'
 
 describe('createPetService', () => {
   it('say 默认 4000ms，发到 pet 窗口', async () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createInstanceStorage, createSharedStorage } from './plugin-storage'
+import { createInstanceStorage, createSharedStorage } from '../../src/services/plugin-storage'
 
 interface Call {
   command: string

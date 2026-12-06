@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
-import { createLlmService } from './index'
-import type { LlmCall, LlmTransport } from './transport'
-import { DEFAULT_SETTINGS } from '../settings'
+import { createLlmService } from '../../../src/services/llm/index'
+import type { LlmCall, LlmTransport } from '../../../src/services/llm/transport'
+import { DEFAULT_SETTINGS } from '../../../src/services/settings'
 
 const openai = {
   id: 'o1',

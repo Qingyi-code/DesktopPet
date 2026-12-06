@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { applyContext } from './context'
+import { applyContext } from '../../../src/services/llm/context'
 
 const sys = { role: 'system' as const, content: 's' }
 const u1 = { role: 'user' as const, content: '1' }

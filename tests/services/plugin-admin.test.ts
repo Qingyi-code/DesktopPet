@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
-import { listPlugins, togglePlugin, uninstallPlugin, installPlugin, installMessage } from './plugin-admin'
-import type { ScannedPlugin } from './plugin-registry'
-import { DEFAULT_SETTINGS } from './settings'
+import { listPlugins, togglePlugin, uninstallPlugin, installPlugin, installMessage } from '../../src/services/plugin-admin'
+import type { ScannedPlugin } from '../../src/services/plugin-registry'
+import { DEFAULT_SETTINGS } from '../../src/services/settings'
 
 function scanned(overrides: Partial<ScannedPlugin>): ScannedPlugin {
   return {

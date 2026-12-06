@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { exportThemeFile, importThemeFile } from './theme-admin'
+import { exportThemeFile, importThemeFile } from '../../src/services/theme-admin'
 
 describe('theme-admin', () => {
   it('取消返回 null', async () => {

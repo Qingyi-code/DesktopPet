@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { createFileService, extFromMime } from './plugin-files'
+import { createFileService, extFromMime } from '../../src/services/plugin-files'
 
 describe('createFileService', () => {
   it('save 用原始字节发 IPC，带插件与实例头', async () => {

@@ -7,7 +7,7 @@ import {
   normalizeLlmModels,
   normalizeThinking,
   toModelInfo,
-} from './models'
+} from '../../../src/services/llm/models'
 
 it('旧 llm 字段迁成 default 模型', () => {
   const models = normalizeLlmModels(undefined, {

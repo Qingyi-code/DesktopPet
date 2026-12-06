@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { readShijiangReply, toShijiangCall } from './shijiang'
+import { readShijiangReply, toShijiangCall } from '../../../src/services/llm/shijiang'
 
 it('只取最后一条 user，丢弃 system 与历史', () => {
   expect(

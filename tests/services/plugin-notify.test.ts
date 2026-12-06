@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { createNotifier, NOTICE_EVENT } from './plugin-notify'
+import { createNotifier, NOTICE_EVENT } from '../../src/services/plugin-notify'
 
 describe('createNotifier', () => {
   it('后端返回 false 时不抛错，交给调用方决定怎么提示', async () => {

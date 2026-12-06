@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { parseLayout, parseLayoutDetailed, pruneWindows } from './layout'
+import { parseLayout, parseLayoutDetailed, pruneWindows } from '../../src/services/layout'
 
 describe('parseLayout', () => {
   it('读不到文件时返回空布局', () => {

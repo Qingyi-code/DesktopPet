@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { createEventBus } from './events'
+import { createEventBus } from '../../src/services/events'
 
 describe('createEventBus', () => {
   it('同一 channel 的订阅者都收到，取消后不再收到', () => {

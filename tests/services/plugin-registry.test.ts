@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { applyDisabled, loadPluginCatalog, manifestToCards } from './plugin-registry'
-import type { PluginManifest } from './plugin-registry'
+import { applyDisabled, loadPluginCatalog, manifestToCards } from '../../src/services/plugin-registry'
+import type { PluginManifest } from '../../src/services/plugin-registry'
 
 function manifest(overrides: Partial<PluginManifest> = {}): PluginManifest {
   return {

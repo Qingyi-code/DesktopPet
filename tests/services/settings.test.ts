@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { DEFAULT_SETTINGS, mergeSettings, loadSettings, saveSettings } from './settings'
+import { DEFAULT_SETTINGS, mergeSettings, loadSettings, saveSettings } from '../../src/services/settings'
 
 describe('mergeSettings', () => {
   it('缺失字段用默认值补齐', () => {

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { readDelta, toOpenAiBody, mapFailure } from './openai'
-import type { OpenAiModelConfig } from './models'
+import { readDelta, toOpenAiBody, mapFailure } from '../../../src/services/llm/openai'
+import type { OpenAiModelConfig } from '../../../src/services/llm/models'
 
 const config: OpenAiModelConfig = {
   id: 'o1',

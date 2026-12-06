@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { normalizeRelPath, createPathResolver } from './app-paths'
+import { normalizeRelPath, createPathResolver } from '../../src/services/app-paths'
 
 describe('normalizeRelPath', () => {
   it('普通相对路径原样返回', () => {
