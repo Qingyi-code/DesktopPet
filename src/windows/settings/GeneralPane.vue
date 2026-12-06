@@ -3,22 +3,27 @@
     <DpSection title="通用行为">
       <DpRow label="关闭面板时">
         <div class="dp-choices">
-          <DpRadio
+          <M3Radio
             v-for="behavior in CLOSE_BEHAVIORS"
             :key="behavior.id"
+            :id="behavior.id === 'hide' ? 'close-hide' : 'close-quit'"
             name="close-panel"
             :value="behavior.id"
-            :checked="settings.general.closePanel === behavior.id"
-            @change="update({ general: { closePanel: behavior.id } })"
+            :model-value="settings.general.closePanel"
+            :ariaLabel="behavior.label"
+            @update:model-value="update({ general: { closePanel: behavior.id } })"
           >
             {{ behavior.label }}
-          </DpRadio>
+          </M3Radio>
         </div>
       </DpRow>
       <DpRow label="界面语言">
-        <select class="dp-select" disabled>
-          <option>简体中文</option>
-        </select>
+        <M3Select
+          model-value="zh-CN"
+          :options="[{ value: 'zh-CN', label: '简体中文' }]"
+          ariaLabel="界面语言"
+          disabled
+        />
         <template #hint>英文翻译未完成，先置灰</template>
       </DpRow>
     </DpSection>
@@ -26,9 +31,10 @@
 </template>
 
 <script setup lang="ts">
-import DpRadio from '../../components/ui/DpRadio.vue'
 import DpRow from '../../components/ui/DpRow.vue'
 import DpSection from '../../components/ui/DpSection.vue'
+import M3Radio from '../../components/ui/m3/M3Radio.vue'
+import M3Select from '../../components/ui/m3/M3Select.vue'
 import type { Settings, SettingsPatch } from '../../services/settings'
 
 defineProps<{ settings: Settings }>()

@@ -7,7 +7,7 @@
     </DpSection>
     <DpSection title="维护">
       <DpRow label="日志">
-        <button type="button" class="dp-btn" @click="openLogs">打开日志目录</button>
+        <md-text-button type="button" @click="openLogs">打开日志目录</md-text-button>
       </DpRow>
       <DpRow label="更新">
         <a href="https://github.com/" target="_blank" rel="noreferrer">前往下载页</a>

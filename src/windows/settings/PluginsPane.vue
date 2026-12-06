@@ -2,9 +2,9 @@
   <div class="pane">
     <DpSection title="已安装">
       <template #actions>
-        <button type="button" class="dp-btn" data-testid="install-plugin" @click="install">
+        <md-outlined-button type="button" data-testid="install-plugin" @click="install">
           从目录安装…
-        </button>
+        </md-outlined-button>
       </template>
       <p v-if="error" class="dp-message error">{{ error }}</p>
 
@@ -19,9 +19,11 @@
           </div>
         </div>
         <div class="actions">
-          <button type="button" class="dp-btn" @click="toggle(plugin)">{{ plugin.enabled ? '禁用' : '启用' }}</button>
-          <button type="button" class="dp-btn" @click="reloadRuntime(plugin)">重新加载</button>
-          <button type="button" class="dp-btn danger" @click="remove(plugin)">卸载</button>
+          <md-text-button type="button" @click="toggle(plugin)">
+            {{ plugin.enabled ? '禁用' : '启用' }}
+          </md-text-button>
+          <md-text-button type="button" @click="reloadRuntime(plugin)">重新加载</md-text-button>
+          <md-text-button type="button" class="danger" @click="remove(plugin)">卸载</md-text-button>
         </div>
       </div>
 
