@@ -16,13 +16,13 @@ defineProps<{ title: string }>()
 .dp-section {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--dp-space-4, 16px);
 }
 
 .dp-section-head {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--dp-space-2, 8px);
 }
 
 .dp-section-title {
@@ -35,12 +35,12 @@ defineProps<{ title: string }>()
   margin-left: auto;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--dp-space-2, 8px);
 }
 
 .dp-section-body {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--dp-space-3, 12px);
 }
 </style>

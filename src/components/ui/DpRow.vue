@@ -14,20 +14,20 @@ defineProps<{ label: string }>()
 .dp-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--dp-space-3, 12px);
   flex-wrap: wrap;
   font-size: var(--md-sys-typescale-body-medium-size, 0.875rem);
 }
 
 .dp-row-label {
-  flex: 0 0 76px;
+  flex: 0 0 104px;
   opacity: 0.7;
 }
 
 .dp-row-field {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--dp-space-2, 8px);
   flex-wrap: wrap;
   min-width: 0;
 }

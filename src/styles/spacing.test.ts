@@ -61,3 +61,14 @@ it('设置域恢复 M3 默认密度且全局紧凑覆盖保留', () => {
   expect(controls).toContain('--md-filter-chip-container-height: 28px;')
   expect(controls).toContain('--md-icon-button-state-layer-height: 28px;')
 })
+
+it('DpSection/DpRow 间距走刻度变量', () => {
+  const section = SOURCES['src/components/ui/DpSection.vue']
+  const row = SOURCES['src/components/ui/DpRow.vue']
+  expect(section).toContain('gap: var(--dp-space-4, 16px);')
+  expect(section).toContain('gap: var(--dp-space-2, 8px);')
+  expect(section).toContain('gap: var(--dp-space-3, 12px);')
+  expect(row).toContain('gap: var(--dp-space-3, 12px);')
+  expect(row).toContain('gap: var(--dp-space-2, 8px);')
+  expect(row).toContain('flex: 0 0 104px;')
+})
