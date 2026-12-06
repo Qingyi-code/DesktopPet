@@ -1,5 +1,6 @@
 import './styles/tokens.css'
 import './styles/controls.css'
+import './components/ui/m3/register'
 import { createApp } from 'vue'
 import { listen } from '@tauri-apps/api/event'
 import { getCurrentWindow } from '@tauri-apps/api/window'
