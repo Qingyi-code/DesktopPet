@@ -31,6 +31,9 @@ const STYLE = `
 .chat-side.is-open { display: flex; }
 .chat-side-head { display: flex; flex-direction: column; gap: 6px; }
 .chat-side-head-row { display: flex; }
+/* 迁移后的 MWC 控件保留布局钩子（spec：只换外观不换布局） */
+.chat-new { flex: 1; }
+.chat-llm-select { max-width: 160px; }
 .chat-assistant-row { display: flex; align-items: center; gap: 4px; position: relative; }
 .chat-assistant-btn {
   flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px;

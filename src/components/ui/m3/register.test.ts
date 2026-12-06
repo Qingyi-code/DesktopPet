@@ -4,7 +4,7 @@ import pluginApiDoc from '../../../../docs/plugin-api.md?raw'
 import pluginGuideDoc from '../../../../docs/plugin-guide.md?raw'
 import { M3_HOST_ONLY_TAGS, M3_UI_TAGS } from './tags'
 
-const pluginSources = import.meta.glob('../../plugins-src/**/*.{js,vue}', {
+const pluginSources = import.meta.glob('../../../../plugins-src/**/*.{js,vue}', {
   eager: true,
   query: '?raw',
   import: 'default',
@@ -39,6 +39,9 @@ it('契约文档声明间距刻度、密度 token 与 Shadow DOM 环境', () => 
 })
 
 it('插件源码禁止自行引入 MWC', () => {
+  // 自证 glob 真的抓到了文件（防止路径漂移让扫描空转、测试假绿）
+  expect(Object.keys(pluginSources).length).toBeGreaterThan(20)
+  expect(Object.keys(pluginSources)).toContain('../../../../plugins-src/stopwatch/index.js')
   for (const [path, source] of Object.entries(pluginSources)) {
     expect(source, path).not.toContain('@material/web')
   }

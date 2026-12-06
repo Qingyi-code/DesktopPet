@@ -9,9 +9,9 @@
       {
         "id": "weather",
         "title": "天气 Vue",
-        "defaultSize": "small",
+        "defaultSize": "wide",
         "sizes": [
-          { "id": "small", "w": 2, "h": 2, "label": "方" },
+          { "id": "wide", "w": 2, "h": 2, "label": "宽" },
           { "id": "tall", "w": 2, "h": 3, "label": "高" }
         ],
         "window": { "defaultWidth": 520, "defaultHeight": 420, "minWidth": 320, "minHeight": 260 }

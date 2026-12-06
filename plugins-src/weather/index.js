@@ -44,6 +44,8 @@ const STYLE = `
 }
 .wx-note { margin: 0; font-size: 10px; color: var(--md-sys-color-on-surface-variant); }
 .wx-form { display: flex; gap: 6px; align-items: center; }
+/* 迁移后的 MWC 控件保留布局钩子（spec：只换外观不换布局） */
+.wx-form md-outlined-text-field { flex: 1; min-width: 0; }
 /* 控件用宿主 UI Kit 的 MWC 组件（清单与约定见 docs/plugin-api.md） */
 `
 
