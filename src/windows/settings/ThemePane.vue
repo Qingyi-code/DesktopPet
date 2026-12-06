@@ -3,6 +3,14 @@
     <p v-if="notice" class="dp-message error">{{ notice }}</p>
 
     <DpSection title="主题库">
+      <md-outlined-button
+        type="button"
+        class="generate-entry"
+        data-testid="theme-generate"
+        @click="generateOpen = true"
+      >
+        ＋ 生成主题
+      </md-outlined-button>
       <div class="wall">
         <ThemeCard
           v-for="card in cards"
@@ -33,69 +41,6 @@
           </M3FilterChip>
         </div>
       </DpRow>
-    </DpSection>
-
-    <DpSection title="生成">
-      <DpRow label="种子色">
-        <input
-          type="color"
-          class="color-input"
-          :value="hexOf(draft.seed)"
-          @change="onSeedColor(($event.target as HTMLInputElement).value)"
-        />
-        <M3TextField
-          class="hex-input"
-          :model-value="draft.seed"
-          type="text"
-          ariaLabel="种子色 hex"
-          placeholder="#RRGGBB"
-          @change="onSeedText"
-        />
-        <span v-if="invalid.seed" class="dp-message error">种子色应为 #RRGGBB</span>
-        <template #hint>角色表全部由种子色生成</template>
-      </DpRow>
-      <DpRow label="风格">
-        <M3Select
-          :model-value="draft.variant"
-          :options="VARIANTS"
-          ariaLabel="配色风格"
-          @update:model-value="draft.variant = $event as ThemeVariant"
-        />
-      </DpRow>
-      <DpRow label="对比度">
-        <M3Slider
-          :model-value="draft.contrast"
-          :min="0"
-          :max="1"
-          :step="0.5"
-          ariaLabel="对比度"
-          @change="setContrast"
-        />
-      </DpRow>
-      <DpRow label="成功色">
-        <input
-          type="color"
-          class="color-input"
-          :value="hexOf(draft.successSeed ?? DEFAULT_SUCCESS_SEED)"
-          @change="onSuccessColor(($event.target as HTMLInputElement).value)"
-        />
-        <M3TextField
-          class="hex-input"
-          :model-value="draft.successSeed ?? ''"
-          type="text"
-          ariaLabel="成功色 hex"
-          placeholder="#RRGGBB"
-          @change="onSuccessText"
-        />
-        <span v-if="invalid.successSeed" class="dp-message error">成功色应为 #RRGGBB</span>
-        <template #hint>M3 之外的扩展角色</template>
-      </DpRow>
-      <div class="generate-row">
-        <md-filled-button type="button" :disabled="!canRegenerate" @click="regenerate">
-          重新生成
-        </md-filled-button>
-        <span class="dp-hint">{{ sourceSummary }}</span>
-      </div>
     </DpSection>
 
     <md-filled-button
@@ -129,18 +74,26 @@
         <button type="button" class="menu-item" @click="exportTheme(menu.theme)">导出</button>
       </li>
     </ul>
+
+    <Teleport to=".settings-root">
+      <ThemeGenerateDialog
+        v-if="generateOpen"
+        :source="current.source"
+        :theme-dirty="general.themeDirty"
+        :submit="submitGenerate"
+        :close="() => (generateOpen = false)"
+      />
+    </Teleport>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onUnmounted, reactive, ref, watch } from 'vue'
+import { computed, onUnmounted, ref } from 'vue'
 import DpRow from '../../components/ui/DpRow.vue'
 import DpSection from '../../components/ui/DpSection.vue'
 import ThemeCard from '../../components/ui/ThemeCard.vue'
+import ThemeGenerateDialog from './ThemeGenerateDialog.vue'
 import M3FilterChip from '../../components/ui/m3/M3FilterChip.vue'
-import M3Select from '../../components/ui/m3/M3Select.vue'
-import M3Slider from '../../components/ui/m3/M3Slider.vue'
-import M3TextField from '../../components/ui/m3/M3TextField.vue'
 import defaultThemeJson from '../../theme/default.json'
 import {
   applyTheme,
@@ -158,13 +111,7 @@ import {
 } from '../../theme/library'
 import type { General } from '../../theme/library'
 import { parseThemeFile } from '../../theme/compile'
-import { DEFAULT_SUCCESS_SEED } from '../../theme/tokens'
-import type {
-  ContrastLevel,
-  ThemeFile,
-  ThemeSource,
-  ThemeVariant,
-} from '../../theme/types'
+import type { ThemeFile, ThemeSource } from '../../theme/types'
 import { exportThemeFile, importThemeFile } from '../../services/theme-admin'
 import type { ColorMode, Settings, SettingsPatch } from '../../services/settings'
 
@@ -182,62 +129,21 @@ const MODES: Array<{ id: ColorMode; label: string }> = [
   { id: 'dark', label: '深色' },
 ]
 
-const VARIANTS: Array<{ value: ThemeVariant; label: string }> = [
-  { value: 'tonalSpot', label: '经典（Tonal Spot）' },
-  { value: 'vibrant', label: '鲜艳（Vibrant）' },
-  { value: 'expressive', label: '表现（Expressive）' },
-  { value: 'neutral', label: '中性（Neutral）' },
-  { value: 'monochrome', label: '单色（Monochrome）' },
-]
-
 const REASONS = {
   'not-object': '文件内容不是 JSON 对象',
   'no-schemes': '缺少 schemes（明暗配色）',
   'bad-id': '主题 id 只能用字母、数字、点、下划线、连字符，且不能为 default',
 } as const
 
-const HEX = /^#[0-9a-f]{3}([0-9a-f]{3})?$/i
-
 const notice = ref('')
 const saveOpen = ref(false)
 const saveName = ref('')
 const saveError = ref('')
 const menu = ref<{ x: number; y: number; theme: ThemeFile } | null>(null)
-const invalid = reactive<Record<string, boolean>>({})
+const generateOpen = ref(false)
 
 const general = computed<General>(() => props.settings.general)
 const current = computed(() => currentOf(general.value, builtin))
-
-/** 生成表单的底稿：与"当前主题的 source"分离，改了还没点重新生成就不生效 */
-const draft = reactive<ThemeSource>({ ...current.value.source })
-watch(
-  () => current.value.source,
-  (source) => {
-    // 逐键赋值而不是 Object.assign：新主题没有 successSeed 时要把旧值清掉，
-    // 否则"重新生成"会把上一颗成功色种子写进这个主题
-    draft.seed = source.seed
-    draft.variant = source.variant
-    draft.contrast = source.contrast
-    draft.successSeed = source.successSeed
-  },
-  { deep: true, immediate: true }
-)
-
-const canRegenerate = computed(() => {
-  const source = current.value.source
-  return (
-    draft.seed !== source.seed ||
-    draft.variant !== source.variant ||
-    draft.contrast !== source.contrast ||
-    (draft.successSeed ?? '') !== (source.successSeed ?? '')
-  )
-})
-
-const sourceSummary = computed(() => {
-  const source = current.value.source
-  const variant = VARIANTS.find((item) => item.value === source.variant)?.label ?? source.variant
-  return `当前：种子 ${source.seed} · ${variant} · 对比度 ${source.contrast}`
-})
 
 const cards = computed(() => [
   {
@@ -256,20 +162,6 @@ function isActive(theme: ThemeFile): boolean {
 
 function isDirty(theme: ThemeFile): boolean {
   return general.value.themeDirty && isActive(theme)
-}
-
-function hexOf(value: string): string {
-  if (/^#[0-9a-f]{6}$/i.test(value)) return value
-  // type=color 只认 7 位：三位缩写先展开，否则浏览器会把它当成黑色
-  if (/^#[0-9a-f]{3}$/i.test(value)) {
-    const [, r, g, b] = value
-    return `#${r}${r}${g}${g}${b}${b}`
-  }
-  return '#000000'
-}
-
-function isHex(value: string): boolean {
-  return HEX.test(value)
 }
 
 /** 写设置是异步落盘的：成功才提示，失败把原因留在页内（useSettings 已回滚界面）。 */
@@ -299,62 +191,12 @@ function setMode(mode: ColorMode): void {
   void commit({ general: { colorMode: mode } })
 }
 
-function setContrast(value: number): void {
-  draft.contrast = (value === 0.5 ? 0.5 : value === 1 ? 1 : 0) as ContrastLevel
-}
-
-function onSeedColor(value: string): void {
-  // type=color 永远给合法的 #RRGGBB
-  delete invalid.seed
-  draft.seed = value
-}
-
-function onSuccessColor(value: string): void {
-  delete invalid.successSeed
-  draft.successSeed = value
-}
-
-function onSeedText(value: string): void {
-  const seed = value.trim()
-  if (!isHex(seed)) {
-    invalid.seed = true
-    return
-  }
-  delete invalid.seed
-  draft.seed = seed
-}
-
-function onSuccessText(value: string): void {
-  const seed = value.trim()
-  if (seed !== '' && !isHex(seed)) {
-    invalid.successSeed = true
-    return
-  }
-  delete invalid.successSeed
-  draft.successSeed = seed === '' ? undefined : seed
-}
-
-async function regenerate(): Promise<void> {
-  if (!isHex(draft.seed)) {
-    invalid.seed = true
-    notice.value = '种子色应为 #RRGGBB，未写入'
-    return
-  }
-  if (draft.successSeed !== undefined && !isHex(draft.successSeed)) {
-    invalid.successSeed = true
-    notice.value = '成功色应为 #RRGGBB，未写入'
-    return
-  }
-  if (general.value.themeDirty && !window.confirm('当前主题有未保存修改，重新生成会覆盖角色表。继续？')) {
-    return
-  }
-  const source: ThemeSource = { ...draft, seed: draft.seed.trim() }
-  if (source.successSeed === '') delete source.successSeed
-  const ok = await commit(
+/** 校验与"未保存修改"确认都在对话框内做，这里只负责落盘 */
+async function submitGenerate(source: ThemeSource): Promise<boolean> {
+  return commit(
     { general: regenerateTheme(general.value, source, builtin) },
     '已按新种子重新生成'
   )
-  if (ok) Object.assign(draft, source)
 }
 
 function startSave(): void {
@@ -485,23 +327,9 @@ onUnmounted(() => {
   cursor: pointer;
 }
 
-.generate-row {
-  display: flex;
-  align-items: center;
-  gap: var(--dp-space-3, 12px);
-}
-
-.color-input {
-  width: 40px;
-  height: 32px;
-  padding: 0;
-  border: 1px solid var(--md-sys-color-outline-variant, #c9d2de);
-  border-radius: var(--dp-shape-radius-sm, 8px);
-  background: transparent;
-}
-
-.hex-input {
-  width: 110px;
+/* 与「＋ 添加模型」同款入口样式：块内容容器会把按钮拉伸到整行宽，收回到内容宽 */
+.generate-entry {
+  align-self: flex-start;
 }
 
 /* 块内容容器会把按钮拉伸到整行宽，收回到内容宽 */

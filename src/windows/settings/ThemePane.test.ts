@@ -11,12 +11,12 @@ function render(): Promise<string> {
   return renderToString(app)
 }
 
-it('只保留明暗与生成入口，不再逐角色编辑', async () => {
+it('只保留明暗与生成入口，生成表单在悬浮窗内', async () => {
   const html = await render()
   expect(html).toContain('跟随系统')
-  expect(html).toContain('种子色')
-  expect(html).toContain('对比度')
-  expect(html).toContain('重新生成')
+  expect(html).toContain('＋ 生成主题')
+  expect(html).not.toContain('种子色')
+  expect(html).not.toContain('重新生成')
   expect(html).not.toContain('配色编辑')
   expect(html).not.toContain('主色上的文字')
 })
