@@ -15,6 +15,7 @@
 - [`examples/hello-plugin/index.js`](../examples/hello-plugin/index.js)：最小插件，验证"扫描 → 加载 → `activate` → `mount`"整条链路。
 - [`plugins/com.desktoppet.pomodoro/index.js`](../plugins/com.desktoppet.pomodoro/index.js)：番茄钟，示范定时器与 `mount` 清理、完成时发系统通知。
 - [`plugins/com.desktoppet.notes/index.js`](../plugins/com.desktoppet.notes/index.js)：随手记，示范实例存储与输入防抖。
+- [`plugins/com.desktoppet.notes-vue/index.js`](../plugins/com.desktoppet.notes-vue/index.js)：随手记（Vue 重写版），示范 `card.services.storage` 实例存储与防抖落盘。
 - [`plugins/com.desktoppet.weather/index.js`](../plugins/com.desktoppet.weather/index.js)：天气，示范联网请求、把上次快照存进实例存储、请求失败时降级显示快照。
 - [`plugins/com.desktoppet.chat/index.js`](../plugins/com.desktoppet.chat/index.js)：聊天，示范在独立卡片窗口里调用 `services.llm` 做流式对话。
 

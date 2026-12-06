@@ -5,7 +5,8 @@ import App from './App.vue'
 // 以及这里的 CARD_ID（必须与 cards[].id 完全一致，否则卡片挂不出来）
 const CARD_ID = 'hello'
 
-// 卡片挂在 Shadow DOM 里，样式必须自己塞进去；这里写的是全局生效前的最后一道样式表
+// 卡片挂在 Shadow DOM 里，样式必须自己塞进去；这里写的是全局生效前的最后一道样式表。
+// 控件用宿主 UI Kit 的 MWC 标签（清单与约定见 docs/plugin-api.md 的 Host UI Kit v1）
 const STYLE = `
 .tpl-host { height: 100%; }
 .tpl {
@@ -14,11 +15,6 @@ const STYLE = `
   color: var(--md-sys-color-on-surface); font-family: inherit;
 }
 .tpl-title { margin: 0; font-size: var(--dp-font-sm); color: var(--md-sys-color-on-surface-variant); }
-.tpl-btn {
-  border: 0; border-radius: 10px; padding: 7px 14px; cursor: pointer;
-  font: inherit; font-size: var(--dp-font-sm);
-  background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary);
-}
 `
 
 const card = {
