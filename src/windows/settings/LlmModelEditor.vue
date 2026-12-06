@@ -1,39 +1,52 @@
 <template>
-  <div class="editor-backdrop" data-testid="llm-editor" @click.self="close">
-    <div class="editor-card" role="dialog" aria-modal="true" @click.stop>
-      <h3 class="editor-title">{{ model ? '编辑模型' : '添加模型' }}</h3>
+  <M3Dialog :open="true" @cancel="close">
+    <template #headline>{{ model ? '编辑模型' : '添加模型' }}</template>
 
+    <div class="editor-body">
       <div class="dp-choices type-row">
-        <DpRadio
+        <M3Radio
+          id="llm-type-openai"
           name="llm-model-type"
           value="openai"
-          :checked="draft.type === 'openai'"
+          :model-value="draft.type"
+          ariaLabel="OpenAI 兼容"
           data-testid="llm-editor-type-openai"
-          @change="setType('openai')"
+          @update:model-value="setType('openai')"
         >
           OpenAI 兼容
-        </DpRadio>
-        <DpRadio
+        </M3Radio>
+        <M3Radio
+          id="llm-type-shijiang"
           name="llm-model-type"
           value="shijiang"
-          :checked="draft.type === 'shijiang'"
+          :model-value="draft.type"
+          ariaLabel="诗酱"
           data-testid="llm-editor-type-shijiang"
-          @change="setType('shijiang')"
+          @update:model-value="setType('shijiang')"
         >
           诗酱
-        </DpRadio>
+        </M3Radio>
       </div>
 
       <DpRow label="名称">
-        <input v-model="draft.name" class="dp-input wide" type="text" data-testid="llm-editor-name" />
+        <M3TextField
+          class="wide"
+          :model-value="draft.name"
+          type="text"
+          ariaLabel="名称"
+          data-testid="llm-editor-name"
+          @change="draft.name = $event"
+        />
       </DpRow>
 
       <DpRow :label="draft.type === 'shijiang' ? '服务地址' : '接口地址'">
-        <input
-          v-model="draft.baseUrl"
-          class="dp-input wide"
+        <M3TextField
+          class="wide"
+          :model-value="draft.baseUrl"
           type="text"
+          ariaLabel="接口地址"
           data-testid="llm-editor-base-url"
+          @change="draft.baseUrl = $event"
         />
         <template #hint>
           {{
@@ -46,86 +59,84 @@
 
       <template v-if="draft.type === 'openai'">
         <DpRow label="模型名">
-          <input
-            v-model="draft.model"
-            class="dp-input wide"
+          <M3TextField
+            class="wide"
+            :model-value="draft.model"
             type="text"
+            ariaLabel="模型名"
             data-testid="llm-editor-model"
+            @change="draft.model = $event"
           />
         </DpRow>
         <DpRow label="温度">
-          <input
-            v-model.number="draft.temperature"
-            class="dp-number"
+          <M3TextField
+            :model-value="draft.temperature"
             type="number"
-            min="0"
-            max="2"
-            step="0.1"
+            :min="0"
+            :max="2"
+            :step="0.1"
+            ariaLabel="温度"
             data-testid="llm-editor-temperature"
+            @change="draft.temperature = Number($event)"
           />
           <template #hint>0–2，越大越发散</template>
         </DpRow>
         <DpRow label="最大回复">
-          <input
-            v-model.number="draft.maxTokens"
-            class="dp-number"
+          <M3TextField
+            :model-value="draft.maxTokens"
             type="number"
-            min="1"
-            max="32000"
-            step="256"
+            :min="1"
+            :max="32000"
+            :step="256"
+            ariaLabel="最大回复"
             data-testid="llm-editor-max-tokens"
+            @change="draft.maxTokens = Number($event)"
           />
           <template #hint>token 数</template>
         </DpRow>
       </template>
 
       <DpRow :label="draft.type === 'shijiang' ? '访问码' : 'API Key'">
-        <input
-          v-model="keyInput"
-          class="dp-input wide"
+        <M3TextField
+          class="wide"
+          :model-value="keyInput"
           type="password"
+          ariaLabel="API Key"
           :placeholder="keySaved ? '已保存，留空保持不变' : '未设置'"
           data-testid="llm-editor-key"
-          @input="clearKey = false"
+          @update:model-value="onKeyInput"
         />
-        <button
+        <md-text-button
           type="button"
-          class="dp-btn danger"
           :disabled="!keySaved && !keyInput"
           data-testid="llm-editor-key-clear"
           @click="armClearKey"
         >
           {{ clearKey ? '取消清除' : '清除' }}
-        </button>
+        </md-text-button>
         <template #hint>存在本机，插件读不到</template>
       </DpRow>
 
       <p v-if="errorText" class="dp-message error" data-testid="llm-editor-error">
         {{ errorText }}
       </p>
-
-      <div class="editor-actions">
-        <button type="button" class="dp-btn" data-testid="llm-editor-cancel" @click="close">
-          取消
-        </button>
-        <button
-          type="button"
-          class="dp-btn primary"
-          :disabled="saving"
-          data-testid="llm-editor-save"
-          @click="save"
-        >
-          {{ saving ? '保存中…' : '保存' }}
-        </button>
-      </div>
     </div>
-  </div>
+
+    <template #actions>
+      <md-text-button data-testid="llm-editor-cancel" @click="close">取消</md-text-button>
+      <md-filled-button data-testid="llm-editor-save" :disabled="saving" @click="save">
+        {{ saving ? '保存中…' : '保存' }}
+      </md-filled-button>
+    </template>
+  </M3Dialog>
 </template>
 
 <script setup lang="ts">
 import { ref } from 'vue'
-import DpRadio from '../../components/ui/DpRadio.vue'
 import DpRow from '../../components/ui/DpRow.vue'
+import M3Dialog from '../../components/ui/m3/M3Dialog.vue'
+import M3Radio from '../../components/ui/m3/M3Radio.vue'
+import M3TextField from '../../components/ui/m3/M3TextField.vue'
 import type { LlmModelConfig } from '../../services/llm/models'
 import { createDraft, draftOf, draftToModel, validateDraft, withType } from './llm-model'
 import type { ModelDraft } from './llm-model'
@@ -145,6 +156,11 @@ const keyInput = ref('')
 const clearKey = ref(false)
 const errorText = ref('')
 const saving = ref(false)
+
+function onKeyInput(value: string): void {
+  keyInput.value = value
+  clearKey.value = false
+}
 
 function setType(type: LlmModelType): void {
   draft.value = withType(draft.value, type)
@@ -181,46 +197,19 @@ async function save(): Promise<void> {
 </script>
 
 <style scoped>
-/* 盖住右侧内容、让左侧导航仍可点：层级由 SettingsPage 的 z-index 配合 */
-.editor-backdrop {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  padding: 40px 16px 16px;
-  background: rgba(20, 24, 31, 0.28);
-}
-
-.editor-card {
+.editor-body {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  width: min(420px, 100%);
-  max-height: 100%;
-  overflow: auto;
-  padding: 16px;
-  border-radius: 12px;
-  background: var(--md-sys-color-surface-container-lowest, #fff);
-  color: var(--md-sys-color-on-surface, #10161e);
-  box-shadow: var(--dp-shadow-2, 0 8px 24px rgba(16, 22, 30, 0.18));
   font-size: var(--dp-font-sm, 12px);
+  min-width: 360px;
 }
 
-.editor-title {
-  margin: 0;
-  font-size: var(--dp-font-md, 14px);
-  font-weight: 600;
+.type-row {
+  margin-bottom: 4px;
 }
 
 .wide {
   width: 220px;
-}
-
-.editor-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
 }
 </style>

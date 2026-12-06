@@ -15,28 +15,32 @@
           <span v-if="model.id === settings.llm.activeId" class="tag is-active">使用中</span>
           <span v-if="keyStatus[model.id] === false" class="tag is-warn">未设置密钥</span>
           <span class="row-actions">
-            <button
+            <md-text-button
               type="button"
-              class="dp-btn sm"
               :data-testid="`llm-model-edit-${model.id}`"
               @click.stop="openEditor(model)"
             >
               编辑
-            </button>
-            <button
+            </md-text-button>
+            <md-text-button
               type="button"
-              class="dp-btn sm danger"
+              class="danger"
               :data-testid="`llm-model-delete-${model.id}`"
               @click.stop="remove(model.id)"
             >
               {{ armedDelete === model.id ? '确认删除' : '删除' }}
-            </button>
+            </md-text-button>
           </span>
         </div>
 
-        <button type="button" class="model-add" data-testid="llm-model-add" @click="openEditor(null)">
+        <md-outlined-button
+          type="button"
+          class="model-add"
+          data-testid="llm-model-add"
+          @click="openEditor(null)"
+        >
           ＋ 添加模型
-        </button>
+        </md-outlined-button>
       </div>
 
       <p v-if="actionMessage" class="dp-message" :class="actionMessage.ok ? 'ok' : 'error'">
@@ -49,28 +53,26 @@
 
     <DpSection title="插件">
       <DpRow label="调用权限">
-        <DpCheck
-          :checked="settings.llm.allowPlugins"
+        <M3Switch
+          :model-value="settings.llm.allowPlugins"
+          ariaLabel="允许插件调用模型"
           data-testid="llm-allow-plugins"
-          @change="setAllowPlugins"
-        >
-          允许插件调用模型
-        </DpCheck>
+          @update:model-value="setAllowPlugins"
+        />
         <template #hint>关掉后插件立刻拿到 config 错误，不会发出请求</template>
       </DpRow>
     </DpSection>
 
     <DpSection title="连接">
       <DpRow label="测试">
-        <button
+        <md-filled-button
           type="button"
-          class="dp-btn primary"
           :disabled="!canTest || testing"
           data-testid="llm-test"
           @click="testConnection"
         >
           {{ testing ? '测试中…' : '测试连接' }}
-        </button>
+        </md-filled-button>
         <template #hint>对使用中的模型发一个最轻的请求</template>
       </DpRow>
       <p v-if="testMessage" class="dp-message" :class="testMessage.ok ? 'ok' : 'error'">
@@ -93,9 +95,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
-import DpCheck from '../../components/ui/DpCheck.vue'
 import DpRow from '../../components/ui/DpRow.vue'
 import DpSection from '../../components/ui/DpSection.vue'
+import M3Switch from '../../components/ui/m3/M3Switch.vue'
 import type { LlmModelConfig } from '../../services/llm/models'
 import type { Settings, SettingsPatch } from '../../services/settings'
 import LlmModelEditor from './LlmModelEditor.vue'
@@ -303,16 +305,5 @@ async function testConnection(): Promise<void> {
 
 .model-add {
   align-self: flex-start;
-  padding: 7px 12px;
-  border: 1px dashed var(--md-sys-color-outline-variant, #c9d2de);
-  border-radius: var(--dp-shape-radius-sm, 8px);
-  background: transparent;
-  color: inherit;
-  font-size: var(--dp-font-sm, 12px);
-  cursor: pointer;
-}
-
-.model-add:hover {
-  background: var(--md-sys-color-surface-container, #f1f3f6);
 }
 </style>

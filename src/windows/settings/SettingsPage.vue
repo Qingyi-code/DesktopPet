@@ -82,9 +82,6 @@ const { settings, update } = useSettings()
 }
 
 .settings-nav {
-  /* 模型编辑浮层是绝对定位、z-index 2：导航要压在它上面，切页签才能点 */
-  position: relative;
-  z-index: 3;
   display: flex;
   flex-direction: column;
   gap: 4px;

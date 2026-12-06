@@ -21,3 +21,7 @@ it('三个 slot 都渲染在 md-dialog 内', async () => {
   expect(html).toContain('内容')
   expect(html).toContain('按钮')
 })
+
+it('声明 cancel 事件供父级关闭', () => {
+  expect(M3Dialog.emits).toContain('cancel')
+})

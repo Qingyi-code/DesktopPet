@@ -24,6 +24,8 @@ it('模型按顺序渲染，添加按钮在最后一行，使用中与类型有�
   expect(html.indexOf('添加模型')).toBeGreaterThan(html.indexOf('B 模型'))
   expect(html).toContain('使用中')
   expect(html).toContain('诗酱')
+  expect(html).toContain('md-switch')
+  expect(html).toContain('md-filled-button')
 })
 
 it('一条模型都没有时给提示，而不是空白', async () => {
