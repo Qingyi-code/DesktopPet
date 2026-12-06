@@ -109,12 +109,12 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { GridLayout, GridItem } from 'grid-layout-plus'
-import AddCardDrawer from '../components/AddCardDrawer.vue'
-import CardFrame from '../components/CardFrame.vue'
-import CardHost from './card/CardHost.vue'
-import UndoBar from '../components/UndoBar.vue'
-import WindowChrome from '../components/WindowChrome.vue'
-import { SETTINGS_CHANGED_EVENT } from './settings/useSettings'
+import AddCardDrawer from './AddCardDrawer.vue'
+import CardFrame from './CardFrame.vue'
+import CardHost from '../card/CardHost.vue'
+import UndoBar from './UndoBar.vue'
+import WindowChrome from '../../components/WindowChrome.vue'
+import { SETTINGS_CHANGED_EVENT } from '../settings/useSettings'
 import {
   DEFAULT_GRID_COLS,
   GRID_MARGIN,
@@ -123,9 +123,9 @@ import {
   normalizeCols,
   resolveSize,
   toRenderItems,
-} from '../lib/grid'
-import type { CardSpec, RenderItem, StoredItem } from '../lib/grid'
-import { shouldIgnoreKeyTarget } from '../lib/keyboard'
+} from '../../lib/grid'
+import type { CardSpec, RenderItem, StoredItem } from '../../lib/grid'
+import { shouldIgnoreKeyTarget } from '../../lib/keyboard'
 import {
   applyUndo,
   beginRemove,
@@ -134,26 +134,26 @@ import {
   reflowItems,
   seedItems,
   toGridRects,
-} from '../lib/layout-ops'
-import type { UndoState } from '../lib/layout-ops'
-import { loadLayout, pruneWindows, saveLayout } from '../services/layout'
-import { defaultResolver } from '../services/app-paths'
-import { wallpaperBgValue } from '../services/wallpaper'
-import { loadSettings } from '../services/settings'
-import type { Settings } from '../services/settings'
-import type { CardWindowRect } from '../services/layout'
+} from '../../lib/layout-ops'
+import type { UndoState } from '../../lib/layout-ops'
+import { loadLayout, pruneWindows, saveLayout } from '../../services/layout'
+import { defaultResolver } from '../../services/app-paths'
+import { wallpaperBgValue } from '../../services/wallpaper'
+import { loadSettings } from '../../services/settings'
+import type { Settings } from '../../services/settings'
+import type { CardWindowRect } from '../../services/layout'
 import { listen } from '@tauri-apps/api/event'
-import { PLUGINS_CHANGED_EVENT } from '../services/plugin-admin'
-import { loadPluginCatalog } from '../services/plugin-registry'
-import { NOTICE_EVENT } from '../services/plugin-notify'
-import { configurePluginRuntime, disposePluginRuntime } from '../services/plugin-runtime'
+import { PLUGINS_CHANGED_EVENT } from '../../services/plugin-admin'
+import { loadPluginCatalog } from '../../services/plugin-registry'
+import { NOTICE_EVENT } from '../../services/plugin-notify'
+import { configurePluginRuntime, disposePluginRuntime } from '../../services/plugin-runtime'
 import {
   closeAllCardWindows,
   closeCardWindow,
   configureCardWindows,
   subscribeCardWindows,
-} from '../services/card-windows'
-import { useGridWidth } from './panel/useGridWidth'
+} from '../../services/card-windows'
+import { useGridWidth } from './useGridWidth'
 
 const canvasEl = ref<HTMLElement | null>(null)
 const gridWidth = useGridWidth(canvasEl)

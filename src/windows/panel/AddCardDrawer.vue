@@ -54,8 +54,8 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import M3TextField from './ui/m3/M3TextField.vue'
-import type { CardSpec, SizeSpec } from '../lib/grid'
+import M3TextField from '../../components/ui/m3/M3TextField.vue'
+import type { CardSpec, SizeSpec } from '../../lib/grid'
 
 /** 抽屉的一项 = 一个组件的一个档位。尺寸在添加时定型，之后不可更改。 */
 interface DrawerOption {

@@ -10,7 +10,7 @@ import { loadSettings } from './services/settings'
 import { initThemeBridge } from './theme/runtime'
 import PetWindow from './windows/pet/PetWindow.vue'
 import CardWindow from './windows/card/CardWindow.vue'
-import PanelWindow from './windows/PanelWindow.vue'
+import PanelWindow from './windows/panel/PanelWindow.vue'
 import SettingsWindow from './windows/SettingsWindow.vue'
 
 const label = getCurrentWindow().label
