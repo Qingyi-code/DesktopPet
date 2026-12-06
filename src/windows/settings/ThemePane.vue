@@ -98,25 +98,6 @@
       </div>
     </DpSection>
 
-    <DpSection title="圆角">
-      <div class="token-list">
-        <div v-for="token in SHAPE_TOKENS" :key="token" class="token-row">
-          <span class="token-name" :title="token">{{ labelOf(token) }}</span>
-          <M3TextField
-            class="hex-input"
-            :model-value="shapeOf(token)"
-            type="text"
-            :ariaLabel="labelOf(token)"
-            @change="commitShape(token, $event)"
-          />
-          <span v-if="invalid[token]" class="dp-message error">格式应为 8px</span>
-          <md-outlined-button type="button" class="reset-btn" @click="resetOne(token)">
-            恢复默认
-          </md-outlined-button>
-        </div>
-      </div>
-    </DpSection>
-
     <md-filled-button
       type="button"
       class="save-action"
@@ -170,16 +151,14 @@ import {
   findEntry,
   importTheme,
   regenerateTheme,
-  resetShape,
   saveCurrent,
   serializeTheme,
   swatchesOf,
   themeSlug,
-  updateShape,
 } from '../../theme/library'
 import type { General } from '../../theme/library'
 import { parseThemeFile } from '../../theme/compile'
-import { DEFAULT_SUCCESS_SEED, SHAPE_TOKENS } from '../../theme/tokens'
+import { DEFAULT_SUCCESS_SEED } from '../../theme/tokens'
 import type {
   ContrastLevel,
   ThemeFile,
@@ -211,12 +190,6 @@ const VARIANTS: Array<{ value: ThemeVariant; label: string }> = [
   { value: 'monochrome', label: '单色（Monochrome）' },
 ]
 
-const LABELS: Record<string, string> = {
-  'radius-sm': '小圆角',
-  'radius-md': '中圆角',
-  'radius-lg': '大圆角',
-}
-
 const REASONS = {
   'not-object': '文件内容不是 JSON 对象',
   'no-schemes': '缺少 schemes（明暗配色）',
@@ -224,7 +197,6 @@ const REASONS = {
 } as const
 
 const HEX = /^#[0-9a-f]{3}([0-9a-f]{3})?$/i
-const LENGTH = /^\d+(\.\d+)?(px)?$/
 
 const notice = ref('')
 const saveOpen = ref(false)
@@ -284,14 +256,6 @@ function isActive(theme: ThemeFile): boolean {
 
 function isDirty(theme: ThemeFile): boolean {
   return general.value.themeDirty && isActive(theme)
-}
-
-function labelOf(token: string): string {
-  return LABELS[token] ?? token
-}
-
-function shapeOf(token: string): string {
-  return current.value.shape?.[token] ?? ''
 }
 
 function hexOf(value: string): string {
@@ -391,23 +355,6 @@ async function regenerate(): Promise<void> {
     '已按新种子重新生成'
   )
   if (ok) Object.assign(draft, source)
-}
-
-function commitShape(token: string, value: string): void {
-  const raw = value.trim()
-  const next = /^\d+(\.\d+)?$/.test(raw) ? `${raw}px` : raw
-  if (!LENGTH.test(next) || !next.endsWith('px')) {
-    invalid[token] = true
-    return
-  }
-  delete invalid[token]
-  if (next === shapeOf(token)) return
-  void commit({ general: updateShape(general.value, token, next, builtin) })
-}
-
-function resetOne(token: string): void {
-  delete invalid[token]
-  void commit({ general: resetShape(general.value, token, builtin) })
 }
 
 function startSave(): void {
@@ -555,27 +502,6 @@ onUnmounted(() => {
 
 .hex-input {
   width: 110px;
-}
-
-.token-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--dp-space-2, 8px);
-}
-
-.token-row {
-  display: flex;
-  align-items: center;
-  gap: var(--dp-space-2, 8px);
-}
-
-.token-name {
-  flex: 0 0 96px;
-  opacity: 0.7;
-}
-
-.reset-btn {
-  margin-left: auto;
 }
 
 /* 块内容容器会把按钮拉伸到整行宽，收回到内容宽 */
