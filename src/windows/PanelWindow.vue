@@ -277,10 +277,15 @@ function setCols(value: number): void {
 function applyPanelSettings(settings: Settings): void {
   const raw = Number(settings.panel.cardOpacity)
   const opacity = Number.isFinite(raw) ? Math.min(1, Math.max(0.3, raw)) : 1
+  const blurRaw = Number(settings.panel.cardBlur)
+  const blur = Number.isFinite(blurRaw) ? Math.min(40, Math.max(0, blurRaw)) : 12
+  const radiusRaw = Number(settings.panel.cardRadius)
+  const radius = Number.isFinite(radiusRaw) ? Math.min(24, Math.max(0, radiusRaw)) : 14
   const root = document.documentElement
   root.style.setProperty('--dp-card-opacity', String(opacity))
   root.style.setProperty('--dp-card-show-title', settings.panel.showCardTitle ? 'block' : 'none')
-  root.style.setProperty('--dp-card-blur', `${Math.round(settings.panel.cardBlur)}px`)
+  root.style.setProperty('--dp-card-blur', `${Math.round(blur)}px`)
+  root.style.setProperty('--dp-card-radius', `${Math.round(radius)}px`)
   // 壁纸图层挂在 WindowChrome 的背景上；跟随主题或文件缺失时移除，回落主题色
   if (settings.panel.background === 'image' && settings.panel.wallpaper) {
     const value = wallpaperBgValue(defaultResolver().wallpaperUrl(settings.panel.wallpaper))

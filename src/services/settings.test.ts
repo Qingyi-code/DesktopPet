@@ -98,6 +98,16 @@ describe('mergeSettings', () => {
     expect(mergeSettings({ panel: { cardBlur: 'x' } }).panel.cardBlur).toBe(12)
   })
 
+  it('cardRadius 缺失补 14', () => {
+    expect(mergeSettings({}).panel.cardRadius).toBe(14)
+  })
+
+  it('cardRadius 钳制到 0–24', () => {
+    expect(mergeSettings({ panel: { cardRadius: -5 } }).panel.cardRadius).toBe(0)
+    expect(mergeSettings({ panel: { cardRadius: 80 } }).panel.cardRadius).toBe(24)
+    expect(mergeSettings({ panel: { cardRadius: 'x' } }).panel.cardRadius).toBe(14)
+  })
+
   it('旧 llm 组迁成一条模型并清掉旧字段', () => {
     const s = mergeSettings({
       llm: { baseUrl: 'http://old/v1', model: 'm', temperature: 1, maxTokens: 9, allowPlugins: false },

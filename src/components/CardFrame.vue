@@ -17,7 +17,7 @@ defineProps<{
   height: 100%;
   width: 100%;
   padding: 10px;
-  border-radius: var(--dp-shape-radius-md);
+  border-radius: var(--dp-card-radius, 14px);
   /* 透明度只作用于背景：内容（文字/插件 UI）始终全清晰。
      实色在前作兜底——不支持 color-mix 的 WebView 保持实色 */
   background: var(--md-sys-color-surface-container);

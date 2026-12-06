@@ -40,6 +40,8 @@ export interface Settings {
     wallpaper: string | null
     /** 卡片毛玻璃模糊半径，0–40 px；合并时夹取 */
     cardBlur: number
+    /** 卡片圆角，0–24 px；合并时夹取 */
+    cardRadius: number
   }
   plugins: {
     disabled: string[]
@@ -91,6 +93,7 @@ export const DEFAULT_SETTINGS: Settings = {
     background: 'theme',
     wallpaper: null,
     cardBlur: 12,
+    cardRadius: 14,
   },
   plugins: {
     disabled: [],
@@ -160,6 +163,7 @@ export function mergeSettings(raw: unknown): Settings {
   panel.background = panel.background === 'image' ? 'image' : 'theme'
   panel.wallpaper = typeof panel.wallpaper === 'string' ? panel.wallpaper : null
   panel.cardBlur = clampNumber(panel.cardBlur, 0, 40, DEFAULT_SETTINGS.panel.cardBlur)
+  panel.cardRadius = clampNumber(panel.cardRadius, 0, 24, DEFAULT_SETTINGS.panel.cardRadius)
   // llm 同样整组兜底：baseUrl 是数字、温度是字符串这类脏值会一路带进请求体
   if (!isRecord(merged.llm)) merged.llm = structuredClone(DEFAULT_SETTINGS.llm)
   const llm = merged.llm as Record<string, unknown>
