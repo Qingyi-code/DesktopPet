@@ -27,7 +27,7 @@ defineProps<{ title: string }>()
 
 .dp-section-title {
   margin: 0;
-  font-size: var(--dp-font-md, 13px);
+  font-size: var(--md-sys-typescale-title-medium-size, 1rem);
   font-weight: 600;
 }
 

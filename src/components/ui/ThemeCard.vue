@@ -76,7 +76,7 @@ const emit = defineEmits<{
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: var(--dp-font-xs, 11px);
+  font-size: var(--md-sys-typescale-body-small-size, 0.75rem);
 }
 
 .card-label {

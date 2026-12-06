@@ -246,7 +246,7 @@ async function testConnection(): Promise<void> {
   display: flex;
   flex-direction: column;
   gap: 24px;
-  font-size: var(--dp-font-sm, 12px);
+  font-size: var(--md-sys-typescale-body-medium-size, 0.875rem);
 }
 
 .model-list {
@@ -282,7 +282,7 @@ async function testConnection(): Promise<void> {
   padding: 1px 8px;
   border-radius: 999px;
   background: var(--md-sys-color-surface-container-high, #e9eef6);
-  font-size: var(--dp-font-xs, 11px);
+  font-size: var(--md-sys-typescale-body-small-size, 0.75rem);
   opacity: 0.75;
 }
 

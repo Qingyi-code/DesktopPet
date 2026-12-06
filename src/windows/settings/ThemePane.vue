@@ -514,7 +514,7 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   gap: 24px;
-  font-size: var(--dp-font-sm, 12px);
+  font-size: var(--md-sys-typescale-body-medium-size, 0.875rem);
 }
 
 .wall {
@@ -599,7 +599,7 @@ onUnmounted(() => {
   border-radius: var(--dp-shape-radius-sm, 8px);
   background: var(--md-sys-color-surface-container-lowest, #fff);
   color: var(--md-sys-color-on-surface, #10161e);
-  font-size: var(--dp-font-sm, 12px);
+  font-size: var(--md-sys-typescale-body-medium-size, 0.875rem);
 }
 
 .menu {
@@ -620,7 +620,7 @@ onUnmounted(() => {
   padding: 5px 10px;
   min-width: 96px;
   text-align: left;
-  font-size: var(--dp-font-sm, 12px);
+  font-size: var(--md-sys-typescale-body-medium-size, 0.875rem);
   background: transparent;
   color: inherit;
   cursor: pointer;

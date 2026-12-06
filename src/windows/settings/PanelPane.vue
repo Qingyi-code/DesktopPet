@@ -175,7 +175,7 @@ async function resetLayout(): Promise<void> {
   display: flex;
   flex-direction: column;
   gap: 24px;
-  font-size: var(--dp-font-sm, 12px);
+  font-size: var(--md-sys-typescale-body-medium-size, 0.875rem);
 }
 
 .cols-input {

@@ -28,13 +28,13 @@
 }
 
 .dp-hint {
-  font-size: var(--dp-font-xs, 11px);
+  font-size: var(--md-sys-typescale-body-small-size, 0.75rem);
   opacity: 0.55;
 }
 
 .dp-message {
   margin: 0;
-  font-size: var(--dp-font-sm, 12px);
+  font-size: var(--md-sys-typescale-body-medium-size, 0.875rem);
 }
 
 .dp-message.ok {

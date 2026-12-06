@@ -1,6 +1,8 @@
 import { expect, it } from 'vitest'
 // @ts-expect-error type error without @types/node package
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
+// @ts-expect-error type error without @types/node package
+import { join } from 'node:path'
 // @ts-expect-error type error without @types/node package
 import { fileURLToPath } from 'node:url'
 
@@ -9,6 +11,19 @@ const tokensCss = readFileSync(
   fileURLToPath(new URL('./tokens.css', import.meta.url)),
   'utf8'
 )
+
+/** 全部 .vue/.css 源码（`src/` 前缀的相对路径 → 内容），供域级守门扫描 */
+const SOURCES: Record<string, string> = {}
+{
+  const srcDir = fileURLToPath(new URL('..', import.meta.url))
+  for (const rel of readdirSync(srcDir, { recursive: true }) as string[]) {
+    if (!/\.(vue|css)$/.test(rel)) continue
+    const path = `src/${rel}`
+    SOURCES[path] = readFileSync(join(srcDir, rel), 'utf8')
+  }
+}
+
+const SETTINGS_DOMAIN = /src\/(windows\/settings|components\/ui)\//
 
 const ROLES = [
   'body-large',
@@ -38,4 +53,12 @@ it('dp-font 别名指向角色变量', () => {
   expect(tokensCss).toContain('--dp-font-sm: var(--md-sys-typescale-body-medium-size);')
   expect(tokensCss).toContain('--dp-font-md: var(--md-sys-typescale-title-medium-size);')
   expect(tokensCss).toContain('--dp-font-lg: var(--md-sys-typescale-label-large-size);')
+})
+
+it('设置域无 dp-font 引用与硬编码字号', () => {
+  for (const [path, source] of Object.entries(SOURCES)) {
+    if (!SETTINGS_DOMAIN.test(path)) continue
+    expect(source, path).not.toMatch(/--dp-font-/)
+    expect(source, path).not.toMatch(/font-size:\s*\d+px/)
+  }
 })

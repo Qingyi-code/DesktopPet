@@ -201,7 +201,7 @@ async function save(): Promise<void> {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  font-size: var(--dp-font-sm, 12px);
+  font-size: var(--md-sys-typescale-body-medium-size, 0.875rem);
   min-width: 360px;
 }
 

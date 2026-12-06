@@ -44,6 +44,6 @@ function onChange(event: Event): void {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: var(--dp-font-sm, 12px);
+  font-size: var(--md-sys-typescale-body-medium-size, 0.875rem);
 }
 </style>
