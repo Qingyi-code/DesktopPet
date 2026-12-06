@@ -14,8 +14,8 @@
 
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
-import idleUrl from '../assets/pet/idle.svg'
-import petStateJson from '../assets/pet/pet-state.json'
+import idleUrl from '../../assets/pet/idle.svg'
+import petStateJson from '../../assets/pet/pet-state.json'
 import { invoke } from '@tauri-apps/api/core'
 import { emitTo, listen } from '@tauri-apps/api/event'
 import {
@@ -25,23 +25,23 @@ import {
   PhysicalSize,
 } from '@tauri-apps/api/window'
 import { WebviewWindow } from '@tauri-apps/api/webviewWindow'
-import { GestureTracker } from '../lib/gesture-tracker'
-import { petWindowSize } from '../lib/pet-settings'
-import { placePanelBeside, resolvePanelSize } from '../lib/placement'
-import { PetAnimator } from '../pet/animator'
-import { createGifClip, createPlaceholderClip, resolveClipSource } from '../pet/clip'
-import type { AnimationClip } from '../pet/clip'
-import { createIdleRotate } from '../pet/idle-rotate'
-import type { IdleRotate } from '../pet/idle-rotate'
-import { parseStateConfig } from '../pet/state-machine'
+import { GestureTracker } from '../../lib/gesture-tracker'
+import { petWindowSize } from '../../lib/pet-settings'
+import { placePanelBeside, resolvePanelSize } from '../../lib/placement'
+import { PetAnimator } from '../../pet/animator'
+import { createGifClip, createPlaceholderClip, resolveClipSource } from '../../pet/clip'
+import type { AnimationClip } from '../../pet/clip'
+import { createIdleRotate } from '../../pet/idle-rotate'
+import type { IdleRotate } from '../../pet/idle-rotate'
+import { parseStateConfig } from '../../pet/state-machine'
 import {
   CLICK_THROUGH_QUERY_EVENT,
   CLICK_THROUGH_SUPPORT_EVENT,
   PET_PLAY_EVENT,
   PET_SAY_EVENT,
-} from '../services/pet-service'
-import { loadSettings } from '../services/settings'
-import type { Settings } from '../services/settings'
+} from '../../services/pet-service'
+import { loadSettings } from '../../services/settings'
+import type { Settings } from '../../services/settings'
 
 const tracker = new GestureTracker()
 
@@ -125,7 +125,7 @@ void listen(CLICK_THROUGH_QUERY_EVENT, () =>
   .then((off) => unlisteners.push(off))
   .catch((err) => console.error('[pet] 监听点击穿透查询失败', err))
 
-const clipModules = import.meta.glob('../assets/pet/clips/*.{gif,webp}', {
+const clipModules = import.meta.glob('../../assets/pet/clips/*.{gif,webp}', {
   eager: true,
   query: '?url',
   import: 'default',
