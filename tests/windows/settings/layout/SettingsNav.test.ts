@@ -9,6 +9,7 @@ it('导航渲染 7 个自绘图标按钮，活跃项带 is-active，testid 齐�
   )
   expect(html.match(/<button/g)).toHaveLength(7)
   expect(html.match(/is-active/g)).toHaveLength(1)
+  expect(html.match(/<md-icon/g)).toHaveLength(7)
   expect(html).toContain('data-testid="settings-tab-theme"')
   expect(html).toContain('data-testid="settings-tab-general"')
   expect(html).not.toContain('md-icon-button')
