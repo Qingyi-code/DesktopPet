@@ -1,6 +1,6 @@
 <template>
   <div class="theme-pane">
-    <DpSection title="主题库">
+    <SettingSection title="主题库">
       <md-outlined-button
         type="button"
         class="generate-entry"
@@ -24,22 +24,16 @@
 
         <button type="button" class="card-import" @click="importFile">＋ 导入</button>
       </div>
-    </DpSection>
+    </SettingSection>
 
-    <DpSection title="主题设置">
-      <DpRow label="明暗">
-        <div class="dp-choices">
-          <M3FilterChip
-            v-for="mode in MODES"
-            :key="mode.id"
-            :model-value="general.colorMode === mode.id"
-            @update:model-value="setMode(mode.id)"
-          >
-            {{ mode.label }}
-          </M3FilterChip>
-        </div>
-      </DpRow>
-    </DpSection>
+    <SettingSection title="主题设置">
+      <SettingChipRow
+        label="明暗"
+        :options="modeOptions"
+        :model-value="general.colorMode"
+        @update:model-value="onModeChange"
+      />
+    </SettingSection>
 
     <ul v-if="menu" class="menu" :style="{ left: `${menu.x}px`, top: `${menu.y}px` }">
       <li>
@@ -70,11 +64,10 @@
 
 <script setup lang="ts">
 import { computed, onUnmounted, ref } from 'vue'
-import DpRow from '../../components/ui/DpRow.vue'
-import DpSection from '../../components/ui/DpSection.vue'
+import SettingSection from './layout/SettingSection.vue'
 import ThemeCard from './ThemeCard.vue'
 import ThemeGenerateDialog from './ThemeGenerateDialog.vue'
-import M3FilterChip from '../../components/ui/m3/M3FilterChip.vue'
+import SettingChipRow from './layout/SettingChipRow.vue'
 import defaultThemeJson from '../../theme/default.json'
 import {
   applyTheme,
@@ -108,6 +101,7 @@ const MODES: Array<{ id: ColorMode; label: string }> = [
   { id: 'light', label: '浅色' },
   { id: 'dark', label: '深色' },
 ]
+const modeOptions = MODES.map(({ id, label }) => ({ value: id, label }))
 
 const REASONS = {
   'not-object': '文件内容不是 JSON 对象',
@@ -150,6 +144,11 @@ async function commit(patch: SettingsPatch): Promise<boolean> {
 async function pick(theme: ThemeFile): Promise<void> {
   if (theme.id === general.value.themeId) return
   await commit({ general: applyTheme(general.value, theme.id, builtin) })
+}
+
+function onModeChange(mode: string | string[]): void {
+  if (typeof mode !== 'string' || (mode !== 'system' && mode !== 'light' && mode !== 'dark')) return
+  setMode(mode as ColorMode)
 }
 
 function setMode(mode: ColorMode): void {

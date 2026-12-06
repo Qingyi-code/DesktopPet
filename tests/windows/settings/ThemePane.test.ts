@@ -27,6 +27,12 @@ it('背景/模糊/透明度已移出主题页', async () => {
   expect(html).not.toContain('卡片背景透明度')
 })
 
+it('明暗三档由 SettingChipRow 渲染', async () => {
+  const html = await render()
+  expect(html.match(/<md-filter-chip/g)).toHaveLength(3)
+  expect(html).toContain('aria-label="明暗：跟随系统"')
+})
+
 it('圆角编辑入口已移除', async () => {
   const html = await render()
   expect(html).not.toContain('圆角')
