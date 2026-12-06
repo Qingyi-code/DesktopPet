@@ -95,3 +95,13 @@ body,
   --dp-font-md: var(--md-sys-typescale-title-medium-size);
   --dp-font-lg: var(--md-sys-typescale-label-large-size);
 }
+
+/* 4dp 基线网格间距刻度：仅设置域消费（MWC 无全局 spacing token，自建） */
+:root {
+  --dp-space-1: 4px;
+  --dp-space-2: 8px;
+  --dp-space-3: 12px;
+  --dp-space-4: 16px;
+  --dp-space-5: 24px;
+  --dp-space-6: 32px;
+}
