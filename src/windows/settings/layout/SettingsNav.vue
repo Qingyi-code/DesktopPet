@@ -21,30 +21,18 @@ const emit = defineEmits<{ (e: 'select', id: TabId): void }>()
 
 <template>
   <nav class="settings-nav">
-    <div
+    <component
+      :is="active === tab.id ? 'md-filled-tonal-button' : 'md-text-button'"
       v-for="tab in TABS"
       :key="tab.id"
+      :aria-current="active === tab.id ? 'page' : undefined"
+      :data-testid="`settings-tab-${tab.id}`"
       class="nav-item"
-      :class="{ 'is-active': active === tab.id }"
+      @click="emit('select', tab.id)"
     >
-      <md-icon-button
-        type="button"
-        :selected="active === tab.id"
-        :aria-label="tab.label"
-        :aria-current="active === tab.id ? 'page' : undefined"
-        :data-testid="`settings-tab-${tab.id}`"
-        @click="emit('select', tab.id)"
-      >
-        <span class="dp-icon material-symbols-rounded" aria-hidden="true">{{ tab.icon }}</span>
-        <span
-          slot="selected"
-          class="dp-icon dp-icon--filled material-symbols-rounded"
-          aria-hidden="true"
-          >{{ tab.icon }}</span
-        >
-      </md-icon-button>
-      <span class="nav-label" aria-hidden="true">{{ tab.label }}</span>
-    </div>
+      <span slot="icon" class="material-symbols-rounded" aria-hidden="true">{{ tab.icon }}</span>
+      {{ tab.label }}
+    </component>
   </nav>
 </template>
 
@@ -58,41 +46,10 @@ const emit = defineEmits<{ (e: 'select', id: TabId): void }>()
 }
 
 .nav-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--dp-space-1, 4px);
-  border-radius: 999px;
-  padding: var(--dp-space-1, 4px) 0;
-  cursor: pointer;
-  color: var(--md-sys-color-on-surface-variant, #44474e);
-  --md-icon-button-icon-size: 24px;
-}
-
-.nav-item:hover {
-  background: var(--md-sys-color-surface-container, #f1f3f6);
-}
-
-.nav-item.is-active {
-  background: var(--md-sys-color-secondary-container, #e8def8);
-  color: var(--md-sys-color-on-secondary-container, #1d192b);
-  --md-icon-button-icon-color: var(--md-sys-color-on-secondary-container, #1d192b);
-}
-
-.nav-label {
-  font-size: var(--md-sys-typescale-label-medium-size, 0.75rem);
-  line-height: var(--md-sys-typescale-label-medium-line-height, 1rem);
-}
-
-.nav-item.is-active .nav-label {
-  font-weight: 600;
-}
-
-.dp-icon {
-  font-variation-settings: 'FILL' 0;
-}
-
-.dp-icon--filled {
-  font-variation-settings: 'FILL' 1;
+  width: 100%;
+  --md-filled-tonal-button-container-height: 36px;
+  --md-text-button-container-height: 36px;
+  --md-filled-tonal-button-icon-size: 20px;
+  --md-text-button-icon-size: 20px;
 }
 </style>
