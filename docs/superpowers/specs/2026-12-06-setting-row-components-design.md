@@ -6,7 +6,7 @@
 
 ## 目标
 
-- 提供 8 个组件：`SettingSwitchRow`、`SettingSelectRow`、`SettingTextFieldRow`、`SettingNumberRow`、`SettingSliderRow`、`SettingRadioRow`、`SettingChipRow`、`SettingActionRow`。
+- 提供 7 个组件：`SettingSwitchRow`、`SettingSelectRow`、`SettingTextFieldRow`、`SettingNumberRow`、`SettingSliderRow`、`SettingChoiceRow`、`SettingActionRow`。
 - 每个组件统一支持：`label`、描述 `comment`、`disabled`、`size`（行高位）、`modelValue`、`defaultValue`。
 - 组件只产出语义值，不写设置、不保存、不弹提示。
 - 复用现有 `SettingRow`、`SettingSection`、`src/components/ui/m3/` 包装组件与 `dp-*` 样式类，不新造原生控件。
@@ -39,18 +39,18 @@
 
 | 方案 | 做法 | 取舍 | 结论 |
 |---|---|---|---|
-| A：一类型一组件 | 8 个 `.vue`，各自包 `SettingRow` + 对应 M3 控件，props 精确类型化 | 文件多，但类型最强、扩展最清楚、不会牵一发动全身 | **选定** |
+| A：一类型一组件 | 7 个 `.vue`，各自包 `SettingRow` + 对应 M3 控件，props 精确类型化 | 文件多，但类型最强、扩展最清楚、不会牵一发动全身 | **选定** |
 | B：单个 `SettingField` + `kind` | 一个组件按 `kind` 分支渲染 | 文件少，但 `options/min/max/step` 挤成联合类型，扩展要改中心分支 | 不选 |
 | C：只用 `useSettingRow()` composable | 只抽 label/comment/disabled/ariaLabel，pane 仍自己拼控件 | 改动最小，但不形成组件族 | 不选 |
 
-用户已明确选 A。
+用户已明确选 A。radio 组与 chip 组在语义上都是「一组选项选一个」，故合并为 `SettingChoiceRow` 一个组件、以 `variant` 区分外观：用户明确保留主题页明暗的 chip 外观，`ThemePane.vue` 不改。这样既不重复选项组逻辑，也不产生视觉改动。
 
 ## 组件契约
 
 ### 公共约定
 
 - 所有组件的外壳都是 `SettingRow`，透传 `label`、`comment`、`size`。`disabled` 只透传给内部 M3 控件：`SettingRow` 没有该 prop，本批不改它，也不做整行灰化（M3 控件自身的 `:disabled` 表现即禁用反馈）。
-- `ariaLabel` 若控件需要，单控件行默认取 `label`，允许调用方覆盖；`SettingRadioRow` / `SettingChipRow` 的每一项用 `${ariaLabel ?? label}：${option.label}`，避免所有选项无名或同名。
+- `ariaLabel` 若控件需要，单控件行默认取 `label`，允许调用方覆盖；`SettingChoiceRow` 的每一项用 `${ariaLabel ?? label}：${option.label}`，避免所有选项无名或同名。
 - `defaultValue` 只在 `modelValue == null`（`undefined`/`null`）时参与渲染，传给内部控件的兜底值；组件不因为它发事件，也不写回设置。`null` 与 `''` 视为不同的外部值：`''` 是用户清空后的值，不触发兜底。
 - 若 `modelValue == null` 且未传 `defaultValue`，按类型取硬兜底：`boolean` → `false`，文本/下拉/单选/chip → `''`，数字行 → `''`（对外仍发 `null`）。`SettingSliderRow` 的 `modelValue` 必填且只能是 `number`，不走兜底。
 - `modelValue` 一律通过 `update:modelValue` 发语义值；`change` 表示「提交」（对 `M3TextField` 是 change 事件，对 slider 是松手，其余与 `update:modelValue` 同值）。`SettingActionRow` 发 `click`，没有 modelValue。
@@ -65,11 +65,10 @@
 | `SettingTextFieldRow` | `type?: 'text'\|'password'\|'number'\|'search'`、`placeholder?`、`defaultValue?: string` | `M3TextField` | `update:modelValue: string`（input）、`change: string` |
 | `SettingNumberRow` | `min?/max?/step?: number`、`placeholder?`、`defaultValue?: number` | `M3TextField type="number"` | `update:modelValue: number\|null`、`change: number\|null`；空串或任何非有限数字（如 `abc`、`1e`、`-`）一律发 `null`，不做钳制 |
 | `SettingSliderRow` | `modelValue: number` 必填、`min/max/step: number` 必填、`defaultValue?: number` | `M3Slider` | `update:modelValue: number`、`change: number` |
-| `SettingRadioRow` | `options: ReadonlyArray<{value:string;label:string}>`、`name: string` 必填、`defaultValue?: string`；每项 id 为 `${name}-${value}` | `M3Radio` × n，包在 `dp-choices` 中 | `update:modelValue: string`、`change: string` |
-| `SettingChipRow` | `options: ReadonlyArray<{value:string;label:string}>`、`defaultValue?: string` | `M3FilterChip` × n，包在 `dp-choices` 中 | `update:modelValue: string`、`change: string`；点击已选中项不发事件 |
+| `SettingChoiceRow` | `variant: 'radio'\|'chip'` 必填、`options: ReadonlyArray<{value:string;label:string}>`、`defaultValue?: string`；`variant='radio'` 时 `name: string` 必填且每项 id 为 `${name}-${value}`，`variant='chip'` 不需要 `name` | `variant='radio'` → `M3Radio` × n；`variant='chip'` → `M3FilterChip` × n；两者都包在 `dp-choices` 中 | `update:modelValue: string`、`change: string`；chip 变体点击已选中项不发事件 |
 | `SettingActionRow` | `actionLabel: string`、`tone?: 'text'\|'outlined'\|'filled'`（默认 text）、可选 `#action` 插槽替换内置按钮 | `md-text-button` / `md-outlined-button` / `md-filled-button` | `click: []` |
 
-`SettingChipRow` 不给 `M3FilterChip` 加新 prop；用 Vue attribute fallthrough 把每项的 `:aria-label="`${ariaLabel ?? label}：${option.label}`"` 传到 `md-filter-chip` host。
+`SettingChoiceRow` 的 chip 变体不给 `M3FilterChip` 加新 prop；用 Vue attribute fallthrough 把每项的 aria-label 设为 `${ariaLabel ?? label}：${option.label}`，传到 `md-filter-chip` host。radio 变体保留 `M3Radio` 的 `name`/`id`/`ariaLabel` 约定，外观与现有 `GeneralPane` / `PanelPane` / `LlmModelEditor` 一致。
 
 ## 样式约定
 
@@ -81,12 +80,12 @@
 ## 测试与验收
 
 - 每个组件一个 `tests/windows/settings/layout/<Name>.test.ts`，用现有 `renderToString(h(...))` 模式断言：label、comment、ariaLabel、disabled、默认值兜底、控件标签数量（radio/chip）。
-- 每个组件断言 `emits` 声明（参照 `M3Dialog.test.ts`），交互语义至少一组 jsdom 测试覆盖：`SettingNumberRow` 空串 → `null`，`SettingChipRow` 重复点击不重复发事件。
+- 每个组件断言 `emits` 声明（参照 `M3Dialog.test.ts`），交互语义至少一组 jsdom 测试覆盖：`SettingNumberRow` 空串 → `null`，`SettingChoiceRow` 的 chip 变体重复点击不重复发事件。
 - 不写 `vi.mock`；无外部依赖。
 - 全量验收：`npm test`、`npx vue-tsc --noEmit`、`npm run build` 均通过，`src` 下仍无 `.test.ts`。
 
 ## 留给实现者
 
-- 组件文件具体行数、是否需要抽一个共享的 props 类型文件（建议不抽，8 个组件各自声明更直白）。
+- 组件文件具体行数、是否需要抽一个共享的 props 类型文件（建议不抽，7 个组件各自声明更直白）。
 - `SettingActionRow` 的 `#action` 插槽在 SSR 下的断言写法按现有 `M3Dialog` slot 测试照抄即可。
 - 后续 pane 迁移的先后次序与本批无关，不在本次计划内。
