@@ -118,14 +118,18 @@ const { settings, update } = useSettings()
   padding: var(--dp-space-3, 12px) var(--dp-space-4, 16px);
   background: var(--md-sys-color-surface-container-low, #f7f8fa);
   /* 设置域恢复 M3 默认密度：紧凑覆盖只作用于设置窗口之外。
-     field top/bottom space 8px 让 text-field 与 select（MWC 2.5 的 select
-     无独立 container-height token，高度由 field 决定）与按钮统一 40px 行高，
-     修复风格选择器偏大。 */
+     field top/bottom space 8px 让 select（MWC 2.5 的 select 无独立
+     container-height token，高度由 field 决定）与按钮统一 40px 行高，
+     修复风格选择器偏大。text-field 另有 :host 桥接
+     （--md-outlined-field-top-space: var(--_top-space)），field 级 token
+     对其无效，须显式覆盖 text-field 级 token 才能同高。 */
   --md-filled-button-container-height: 40px;
   --md-outlined-button-container-height: 40px;
   --md-text-button-container-height: 40px;
   --md-outlined-field-top-space: 8px;
   --md-outlined-field-bottom-space: 8px;
+  --md-outlined-text-field-top-space: 8px;
+  --md-outlined-text-field-bottom-space: 8px;
   --md-filter-chip-container-height: 32px;
   --md-icon-button-state-layer-height: 40px;
   --md-icon-button-state-layer-width: 40px;

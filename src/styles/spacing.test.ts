@@ -40,6 +40,10 @@ const RESTORE: Array<[string, string]> = [
   ['--md-text-button-container-height', '40px'],
   ['--md-outlined-field-top-space', '8px'],
   ['--md-outlined-field-bottom-space', '8px'],
+  // md-outlined-text-field 的 :host 桥接（--md-outlined-field-top-space: var(--_top-space)）
+  // 令 field 级 token 对其无效，必须显式覆盖 text-field 级 token
+  ['--md-outlined-text-field-top-space', '8px'],
+  ['--md-outlined-text-field-bottom-space', '8px'],
   ['--md-filter-chip-container-height', '32px'],
   ['--md-icon-button-state-layer-height', '40px'],
   ['--md-icon-button-state-layer-width', '40px'],

@@ -372,7 +372,7 @@ Expected: 成功
 - [ ] **Step 3: Tauri 手动冒烟**（需先关闭占用 1420 端口的旧 Vite 进程，再 `pnpm tauri dev`）
 
 核对清单：
-1. 主题页"风格"下拉与相邻控件同高（40px），不再是明显的大块
+1. 主题页"风格"下拉与相邻控件同高（40px）；任一文本输入框（如 PanelPane 的名称输入）也与相邻按钮同高——text-field 有 :host 桥接 token，须与 select 一并验证
 2. "卡片背景透明度"标签（PanelPane）单行不换行
 3. 各 pane 分区标题与内容拉开、行距放大，同窗口行数变少但可接受
 4. 设置内模型编辑对话框（LlmModelEditor）行高与 pane 一致
