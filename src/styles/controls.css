@@ -4,6 +4,16 @@
  */
 :root {
   color-scheme: light;
+  /* MWC 组件的紧凑尺寸：设置页整体是 32px 行高，M3 默认 40+ 会把行撑爆 */
+  --md-filled-button-container-height: 32px;
+  --md-outlined-button-container-height: 32px;
+  --md-text-button-container-height: 32px;
+  --md-outlined-text-field-top-space: 4px;
+  --md-outlined-text-field-bottom-space: 4px;
+  --md-icon-button-state-layer-height: 28px;
+  --md-icon-button-state-layer-width: 28px;
+  --md-icon-button-icon-size: 16px;
+  --md-filter-chip-container-height: 28px;
 }
 
 :root[data-scheme='dark'] {

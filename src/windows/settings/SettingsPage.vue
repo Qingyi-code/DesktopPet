@@ -19,7 +19,7 @@
         <GeneralPane v-if="active === 'general'" :settings="settings" @update="update" />
         <ThemePane v-else-if="active === 'theme'" :settings="settings" :apply="update" />
         <PetPane v-else-if="active === 'pet'" :settings="settings" @update="update" />
-        <PanelPane v-else-if="active === 'panel'" :settings="settings" @update="update" />
+        <PanelPane v-else-if="active === 'panel'" :settings="settings" :apply="update" />
         <LlmPane v-else-if="active === 'llm'" :settings="settings" :apply="update" />
         <PluginsPane v-else-if="active === 'plugins'" :settings="settings" @update="update" />
         <AboutPane v-else-if="active === 'about'" />

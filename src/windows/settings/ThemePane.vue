@@ -23,140 +23,116 @@
     <DpSection title="主题设置">
       <DpRow label="明暗">
         <div class="dp-choices">
-          <DpRadio
+          <M3FilterChip
             v-for="mode in MODES"
             :key="mode.id"
-            name="color-mode"
-            :value="mode.id"
-            :checked="settings.general.colorMode === mode.id"
-            @change="setMode(mode.id)"
+            :model-value="general.colorMode === mode.id"
+            @update:model-value="setMode(mode.id)"
           >
             {{ mode.label }}
-          </DpRadio>
+          </M3FilterChip>
         </div>
-      </DpRow>
-      <DpRow label="背景">
-        <div class="dp-choices">
-          <DpRadio
-            name="panel-bg"
-            value="theme"
-            :checked="settings.panel.background === 'theme'"
-            @change="setBgMode('theme')"
-          >
-            跟随主题
-          </DpRadio>
-          <DpRadio
-            name="panel-bg"
-            value="image"
-            :checked="settings.panel.background === 'image'"
-            @change="setBgMode('image')"
-          >
-            自定义图片
-          </DpRadio>
-        </div>
-        <template v-if="settings.panel.background === 'image'">
-          <img
-            v-if="wallpaperUrl"
-            class="wallpaper-preview"
-            :src="wallpaperUrl"
-            alt="当前壁纸预览"
-          />
-          <button type="button" class="dp-btn" @click="chooseImage">选择图片…</button>
-        </template>
-      </DpRow>
-      <DpRow label="模糊度">
-        <input
-          class="dp-range"
-          type="range"
-          min="0"
-          max="40"
-          step="1"
-          :value="settings.panel.cardBlur"
-          @change="onBlur"
-        />
-        <template #hint>0 – 40 px</template>
-      </DpRow>
-      <DpRow label="卡片背景透明度">
-        <input
-          class="dp-range"
-          type="range"
-          min="0.3"
-          max="1"
-          step="0.1"
-          :value="settings.panel.cardOpacity"
-          @change="onOpacity"
-        />
-        <template #hint>0.3 – 1</template>
       </DpRow>
     </DpSection>
 
-    <DpSection title="配色编辑">
-
-      <div class="scheme-tabs">
-        <button
-          v-for="scheme in SCHEMES"
-          :key="scheme.id"
-          type="button"
-          class="dp-chip"
-          :class="{ 'is-active': editScheme === scheme.id }"
-          @click="editScheme = scheme.id"
-        >
-          {{ scheme.label }}
-        </button>
+    <DpSection title="生成">
+      <DpRow label="种子色">
+        <input
+          type="color"
+          class="color-input"
+          :value="hexOf(draft.seed)"
+          @change="onSeedColor(($event.target as HTMLInputElement).value)"
+        />
+        <M3TextField
+          class="hex-input"
+          :model-value="draft.seed"
+          type="text"
+          ariaLabel="种子色 hex"
+          placeholder="#RRGGBB"
+          @change="onSeedText"
+        />
+        <span v-if="invalid.seed" class="dp-message error">种子色应为 #RRGGBB</span>
+        <template #hint>角色表全部由种子色生成</template>
+      </DpRow>
+      <DpRow label="风格">
+        <M3Select
+          :model-value="draft.variant"
+          :options="VARIANTS"
+          ariaLabel="配色风格"
+          @update:model-value="draft.variant = $event as ThemeVariant"
+        />
+      </DpRow>
+      <DpRow label="对比度">
+        <M3Slider
+          :model-value="draft.contrast"
+          :min="0"
+          :max="1"
+          :step="0.5"
+          ariaLabel="对比度"
+          @change="setContrast"
+        />
+        <template #hint>{{ draft.contrast }}</template>
+      </DpRow>
+      <DpRow label="成功色">
+        <input
+          type="color"
+          class="color-input"
+          :value="hexOf(draft.successSeed ?? DEFAULT_SUCCESS_SEED)"
+          @change="onSuccessColor(($event.target as HTMLInputElement).value)"
+        />
+        <M3TextField
+          class="hex-input"
+          :model-value="draft.successSeed ?? ''"
+          type="text"
+          ariaLabel="成功色 hex"
+          placeholder="#RRGGBB"
+          @change="onSuccessText"
+        />
+        <span v-if="invalid.successSeed" class="dp-message error">成功色应为 #RRGGBB</span>
+        <template #hint>M3 之外的扩展角色</template>
+      </DpRow>
+      <div class="generate-row">
+        <md-filled-button type="button" :disabled="!canRegenerate" @click="regenerate">
+          重新生成
+        </md-filled-button>
+        <span class="dp-hint">{{ sourceSummary }}</span>
       </div>
+    </DpSection>
 
+    <DpSection title="圆角">
       <div class="token-list">
-        <div v-for="token in COLOR_TOKENS" :key="token" class="token-row">
-          <span class="token-name" :title="token">{{ labelOf(token) }}</span>
-          <input
-            type="color"
-            class="color-input"
-            :value="hexOf(colorOf(token))"
-            :disabled="!isHex(colorOf(token))"
-            @change="commitColor(token, $event)"
-          />
-          <input
-            class="dp-input hex-input"
-            :value="colorOf(token)"
-            spellcheck="false"
-            @change="commitColor(token, $event)"
-            @keydown.enter.prevent="commitColor(token, $event)"
-          />
-          <span v-if="!isHex(colorOf(token))" class="dp-hint">用 hex 覆盖或 ↩ 恢复默认</span>
-          <span v-if="invalid[`${editScheme}:${token}`]" class="dp-message error">无效颜色</span>
-          <button type="button" class="dp-icon-btn" title="恢复默认" @click="resetOne(token)">↩</button>
-        </div>
-
         <div v-for="token in SHAPE_TOKENS" :key="token" class="token-row">
           <span class="token-name" :title="token">{{ labelOf(token) }}</span>
-          <input
-            class="dp-input hex-input"
-            :value="shapeOf(token)"
-            spellcheck="false"
+          <M3TextField
+            class="hex-input"
+            :model-value="shapeOf(token)"
+            type="text"
+            :ariaLabel="labelOf(token)"
             @change="commitShape(token, $event)"
-            @keydown.enter.prevent="commitShape(token, $event)"
           />
-          <span v-if="invalid[`${editScheme}:${token}`]" class="dp-message error">格式应为 8px</span>
-          <button type="button" class="dp-icon-btn" title="恢复默认" @click="resetOne(token)">↩</button>
+          <span v-if="invalid[token]" class="dp-message error">格式应为 8px</span>
+          <md-outlined-button type="button" class="reset-btn" @click="resetOne(token)">
+            恢复默认
+          </md-outlined-button>
         </div>
       </div>
-
-            <button
-        type="button"
-        class="dp-btn primary sm save-action"
-        :disabled="!settings.general.themeDirty"
-        @click="startSave"
-      >
-        将当前配色保存到主题库
-      </button>
-
-      <form v-if="saveOpen" class="save-row" @submit.prevent="confirmSave">
-        <input v-model="saveName" class="dp-input name-input" placeholder="主题名称" />
-        <button type="submit" class="dp-btn primary">确定</button>
-        <button type="button" class="dp-btn" @click="saveOpen = false">取消</button>
-        <span v-if="saveError" class="dp-message error">{{ saveError }}</span>
-      </form>
     </DpSection>
+
+    <md-filled-button
+      type="button"
+      class="save-action"
+      :disabled="!general.themeDirty"
+      @click="startSave"
+    >
+      将当前配色保存到主题库
+    </md-filled-button>
+
+    <form v-if="saveOpen" class="save-row" @submit.prevent="confirmSave">
+      <input v-model="saveName" class="dp-input name-input" placeholder="主题名称" />
+      <md-filled-button type="submit">确定</md-filled-button>
+      <md-outlined-button type="button" @click="saveOpen = false">取消</md-outlined-button>
+      <span v-if="saveError" class="dp-message error">{{ saveError }}</span>
+    </form>
 
     <ul v-if="menu" class="menu" :style="{ left: `${menu.x}px`, top: `${menu.y}px` }">
       <li>
@@ -177,13 +153,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onUnmounted, reactive, ref } from 'vue'
-import DpRadio from '../../components/ui/DpRadio.vue'
+import { computed, onUnmounted, reactive, ref, watch } from 'vue'
 import DpRow from '../../components/ui/DpRow.vue'
 import DpSection from '../../components/ui/DpSection.vue'
 import ThemeCard from '../../components/ui/ThemeCard.vue'
-import { defaultResolver } from '../../services/app-paths'
-import { pickWallpaper } from '../../services/wallpaper'
+import M3FilterChip from '../../components/ui/m3/M3FilterChip.vue'
+import M3Select from '../../components/ui/m3/M3Select.vue'
+import M3Slider from '../../components/ui/m3/M3Slider.vue'
+import M3TextField from '../../components/ui/m3/M3TextField.vue'
 import defaultThemeJson from '../../theme/default.json'
 import {
   applyTheme,
@@ -193,17 +170,23 @@ import {
   exportOf,
   findEntry,
   importTheme,
-  resetToken,
+  regenerateTheme,
+  resetShape,
   saveCurrent,
   serializeTheme,
   swatchesOf,
   themeSlug,
-  updateToken,
+  updateShape,
 } from '../../theme/library'
 import type { General } from '../../theme/library'
 import { parseThemeFile } from '../../theme/compile'
-import { COLOR_TOKENS, SHAPE_TOKENS } from '../../theme/tokens'
-import type { SchemeName, ThemeFile } from '../../theme/types'
+import { DEFAULT_SUCCESS_SEED, SHAPE_TOKENS } from '../../theme/tokens'
+import type {
+  ContrastLevel,
+  ThemeFile,
+  ThemeSource,
+  ThemeVariant,
+} from '../../theme/types'
 import { exportThemeFile, importThemeFile } from '../../services/theme-admin'
 import type { ColorMode, Settings, SettingsPatch } from '../../services/settings'
 
@@ -215,32 +198,21 @@ const props = defineProps<{
 
 const builtin = defaultThemeJson as unknown as ThemeFile
 
-const SCHEMES: Array<{ id: SchemeName; label: string }> = [
-  { id: 'light', label: '浅色' },
-  { id: 'dark', label: '深色' },
-]
-
 const MODES: Array<{ id: ColorMode; label: string }> = [
   { id: 'system', label: '跟随系统' },
   { id: 'light', label: '浅色' },
   { id: 'dark', label: '深色' },
 ]
 
+const VARIANTS: Array<{ value: ThemeVariant; label: string }> = [
+  { value: 'tonalSpot', label: '经典（Tonal Spot）' },
+  { value: 'vibrant', label: '鲜艳（Vibrant）' },
+  { value: 'expressive', label: '表现（Expressive）' },
+  { value: 'neutral', label: '中性（Neutral）' },
+  { value: 'monochrome', label: '单色（Monochrome）' },
+]
+
 const LABELS: Record<string, string> = {
-  primary: '主色',
-  'on-primary': '主色上的文字',
-  surface: '背景',
-  'on-surface': '正文',
-  'on-surface-variant': '次要文字',
-  'surface-container-lowest': '容器最浅',
-  'surface-container-low': '容器较浅',
-  'surface-container': '容器',
-  'surface-container-high': '容器较深',
-  'surface-container-highest': '容器最深',
-  outline: '描边',
-  'outline-variant': '弱描边',
-  error: '错误',
-  success: '成功',
   'radius-sm': '小圆角',
   'radius-md': '中圆角',
   'radius-lg': '大圆角',
@@ -255,7 +227,6 @@ const REASONS = {
 const HEX = /^#[0-9a-f]{3}([0-9a-f]{3})?$/i
 const LENGTH = /^\d+(\.\d+)?(px)?$/
 
-const editScheme = ref<SchemeName>('light')
 const notice = ref('')
 const saveOpen = ref(false)
 const saveName = ref('')
@@ -265,6 +236,30 @@ const invalid = reactive<Record<string, boolean>>({})
 
 const general = computed<General>(() => props.settings.general)
 const current = computed(() => currentOf(general.value, builtin))
+
+/** 生成表单的底稿：与"当前主题的 source"分离，改了还没点重新生成就不生效 */
+const draft = reactive<ThemeSource>({ ...current.value.source })
+watch(
+  () => current.value.source,
+  (source) => Object.assign(draft, source),
+  { deep: true, immediate: true }
+)
+
+const canRegenerate = computed(() => {
+  const source = current.value.source
+  return (
+    draft.seed !== source.seed ||
+    draft.variant !== source.variant ||
+    draft.contrast !== source.contrast ||
+    (draft.successSeed ?? '') !== (source.successSeed ?? '')
+  )
+})
+
+const sourceSummary = computed(() => {
+  const source = current.value.source
+  const variant = VARIANTS.find((item) => item.value === source.variant)?.label ?? source.variant
+  return `当前：种子 ${source.seed} · ${variant} · 对比度 ${source.contrast}`
+})
 
 const cards = computed(() => [
   {
@@ -289,10 +284,6 @@ function labelOf(token: string): string {
   return LABELS[token] ?? token
 }
 
-function colorOf(token: string): string {
-  return current.value.schemes[editScheme.value].colors[token] ?? ''
-}
-
 function shapeOf(token: string): string {
   return current.value.shape?.[token] ?? ''
 }
@@ -309,10 +300,6 @@ function hexOf(value: string): string {
 
 function isHex(value: string): boolean {
   return HEX.test(value)
-}
-
-function keyOf(token: string): string {
-  return `${editScheme.value}:${token}`
 }
 
 /** 写设置是异步落盘的：成功才提示，失败把原因留在页内（useSettings 已回滚界面）。 */
@@ -342,77 +329,79 @@ function setMode(mode: ColorMode): void {
   void commit({ general: { colorMode: mode } })
 }
 
-const wallpaperUrl = computed(() =>
-  props.settings.panel.background === 'image' && props.settings.panel.wallpaper
-    ? defaultResolver().wallpaperUrl(props.settings.panel.wallpaper)
-    : ''
-)
-
-function setBgMode(mode: 'theme' | 'image'): void {
-  if (mode === props.settings.panel.background) return
-  void commit({ panel: { background: mode } })
+function setContrast(value: number): void {
+  draft.contrast = (value === 0.5 ? 0.5 : value === 1 ? 1 : 0) as ContrastLevel
 }
 
-/** 取消选图返回 null：设置与现有壁纸都不动；失败原因写 notice */
-async function chooseImage(): Promise<void> {
-  try {
-    const name = await pickWallpaper(props.settings.panel.wallpaper)
-    if (!name) return
-    await commit({ panel: { background: 'image', wallpaper: name } })
-  } catch (err) {
-    notice.value = err instanceof Error ? err.message : String(err)
-  }
+function onSeedColor(value: string): void {
+  // type=color 永远给合法的 #RRGGBB
+  delete invalid.seed
+  draft.seed = value
 }
 
-function onBlur(event: Event): void {
-  const input = event.target as HTMLInputElement
-  const value = Number(input.value)
-  if (!Number.isFinite(value)) return
-  const clamped = Math.min(40, Math.max(0, Math.round(value)))
-  input.value = String(clamped)
-  void commit({ panel: { cardBlur: clamped } })
+function onSuccessColor(value: string): void {
+  delete invalid.successSeed
+  draft.successSeed = value
 }
 
-function onOpacity(event: Event): void {
-  const input = event.target as HTMLInputElement
-  const value = Number(input.value)
-  const clamped = Math.min(1, Math.max(0.3, Number.isFinite(value) ? value : 1))
-  input.value = String(clamped)
-  void commit({ panel: { cardOpacity: clamped } })
-}
-
-function commitColor(token: string, event: Event): void {
-  const value = (event.target as HTMLInputElement).value.trim()
-  if (!isHex(value)) {
-    invalid[keyOf(token)] = true
+function onSeedText(value: string): void {
+  const seed = value.trim()
+  if (!isHex(seed)) {
+    invalid.seed = true
     return
   }
-  delete invalid[keyOf(token)]
-  if (value === colorOf(token)) return
-  void commit({
-    general: updateToken(general.value, editScheme.value, token, value, builtin),
-  })
+  delete invalid.seed
+  draft.seed = seed
 }
 
-function commitShape(token: string, event: Event): void {
-  const raw = (event.target as HTMLInputElement).value.trim()
-  const value = /^\d+(\.\d+)?$/.test(raw) ? `${raw}px` : raw
-  if (!LENGTH.test(value) || !value.endsWith('px')) {
-    invalid[keyOf(token)] = true
+function onSuccessText(value: string): void {
+  const seed = value.trim()
+  if (seed !== '' && !isHex(seed)) {
+    invalid.successSeed = true
     return
   }
-  delete invalid[keyOf(token)]
-  if (value === shapeOf(token)) return
-  void commit({
-    general: updateToken(general.value, editScheme.value, token, value, builtin),
-  })
+  delete invalid.successSeed
+  draft.successSeed = seed === '' ? undefined : seed
+}
+
+async function regenerate(): Promise<void> {
+  if (!isHex(draft.seed)) {
+    invalid.seed = true
+    notice.value = '种子色应为 #RRGGBB，未写入'
+    return
+  }
+  if (draft.successSeed !== undefined && !isHex(draft.successSeed)) {
+    invalid.successSeed = true
+    notice.value = '成功色应为 #RRGGBB，未写入'
+    return
+  }
+  if (general.value.themeDirty && !window.confirm('当前主题有未保存修改，重新生成会覆盖角色表。继续？')) {
+    return
+  }
+  const source: ThemeSource = { ...draft, seed: draft.seed.trim() }
+  if (source.successSeed === '') delete source.successSeed
+  const ok = await commit(
+    { general: regenerateTheme(general.value, source, builtin) },
+    '已按新种子重新生成'
+  )
+  if (ok) Object.assign(draft, source)
+}
+
+function commitShape(token: string, value: string): void {
+  const raw = value.trim()
+  const next = /^\d+(\.\d+)?$/.test(raw) ? `${raw}px` : raw
+  if (!LENGTH.test(next) || !next.endsWith('px')) {
+    invalid[token] = true
+    return
+  }
+  delete invalid[token]
+  if (next === shapeOf(token)) return
+  void commit({ general: updateShape(general.value, token, next, builtin) })
 }
 
 function resetOne(token: string): void {
-  delete invalid[keyOf(token)]
-  void commit({
-    general: resetToken(general.value, editScheme.value, token, builtin),
-  })
+  delete invalid[token]
+  void commit({ general: resetShape(general.value, token, builtin) })
 }
 
 function startSave(): void {
@@ -521,23 +510,6 @@ onUnmounted(() => {
   font-size: var(--dp-font-sm, 12px);
 }
 
-.dp-range {
-  width: 140px;
-}
-
-.wallpaper-preview {
-  width: 72px;
-  height: 44px;
-  object-fit: cover;
-  border: 1px solid var(--md-sys-color-outline-variant, #c9d2de);
-  border-radius: var(--dp-shape-radius-sm, 8px);
-}
-
-/* 块内容容器会把按钮拉伸到整行宽，收回到内容宽 */
-.save-action {
-  align-self: flex-start;
-}
-
 .wall {
   display: flex;
   flex-wrap: wrap;
@@ -560,20 +532,23 @@ onUnmounted(() => {
   cursor: pointer;
 }
 
-.save-row {
+.generate-row {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
+  gap: 10px;
 }
 
-.name-input {
-  width: 140px;
+.color-input {
+  width: 28px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--md-sys-color-outline-variant, #c9d2de);
+  border-radius: var(--dp-shape-radius-sm, 8px);
+  background: transparent;
 }
 
-.scheme-tabs {
-  display: flex;
-  gap: 6px;
+.hex-input {
+  width: 110px;
 }
 
 .token-list {
@@ -593,18 +568,24 @@ onUnmounted(() => {
   opacity: 0.7;
 }
 
-.color-input {
-  width: 28px;
-  height: 24px;
-  padding: 0;
-  border: 1px solid var(--md-sys-color-outline-variant, #c9d2de);
-  border-radius: var(--dp-shape-radius-sm, 8px);
-  background: transparent;
+.reset-btn {
+  margin-left: auto;
 }
 
-.hex-input {
-  width: 92px;
-  font-variant-numeric: tabular-nums;
+/* 块内容容器会把按钮拉伸到整行宽，收回到内容宽 */
+.save-action {
+  align-self: flex-start;
+}
+
+.save-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.name-input {
+  width: 140px;
 }
 
 .menu {

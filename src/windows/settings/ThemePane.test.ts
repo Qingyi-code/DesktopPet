@@ -1,0 +1,28 @@
+import { expect, it } from 'vitest'
+import { createSSRApp, h } from 'vue'
+import { renderToString } from 'vue/server-renderer'
+import ThemePane from './ThemePane.vue'
+import { DEFAULT_SETTINGS } from '../../services/settings'
+
+function render(): Promise<string> {
+  const app = createSSRApp({
+    render: () => h(ThemePane, { settings: DEFAULT_SETTINGS, apply: async () => {} }),
+  })
+  return renderToString(app)
+}
+
+it('只保留明暗与生成入口，不再逐角色编辑', async () => {
+  const html = await render()
+  expect(html).toContain('跟随系统')
+  expect(html).toContain('种子色')
+  expect(html).toContain('对比度')
+  expect(html).toContain('重新生成')
+  expect(html).not.toContain('配色编辑')
+  expect(html).not.toContain('主色上的文字')
+})
+
+it('背景/模糊/透明度已移出主题页', async () => {
+  const html = await render()
+  expect(html).not.toContain('模糊度')
+  expect(html).not.toContain('卡片背景透明度')
+})
