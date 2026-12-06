@@ -23,7 +23,7 @@ const initial = (name) => Array.from(String(name ?? ''))[0] ?? '?'
           <span class="chat-assistant-name">{{ chat.currentAssistant().name }}</span>
           <span>▾</span>
         </button>
-        <button type="button" class="chat-side-close" title="收起" @click="chat.sideOpen = false; chat.closeAssistantMenu()">×</button>
+        <md-icon-button class="chat-side-close" aria-label="收起" title="收起" @click="chat.sideOpen = false; chat.closeAssistantMenu()">×</md-icon-button>
         <div v-if="chat.assistantMenuOpen" class="chat-assistant-menu">
           <div
             v-for="a in chat.assistants"
@@ -41,17 +41,13 @@ const initial = (name) => Array.from(String(name ?? ''))[0] ?? '?'
               {{ chat.index.filter((c) => c.assistantId === a.id).length }} 条
             </span>
           </div>
-          <button
-            type="button"
-            class="chat-assistant-new"
-            @click="chat.closeAssistantMenu(); chat.openAssistantPanel()"
-          >
+          <md-text-button type="button" class="chat-assistant-new" @click="chat.closeAssistantMenu(); chat.openAssistantPanel()">
             + 新助理
-          </button>
+          </md-text-button>
         </div>
       </div>
       <div class="chat-side-head-row">
-        <button
+        <md-outlined-button
           type="button"
           class="chat-new"
           :disabled="chat.locked() || chat.index.length >= CONVERSATION_LIMIT"
@@ -59,7 +55,7 @@ const initial = (name) => Array.from(String(name ?? ''))[0] ?? '?'
           @click="chat.createConversation()"
         >
           + 新对话
-        </button>
+        </md-outlined-button>
       </div>
     </div>
     <div class="chat-side-list">

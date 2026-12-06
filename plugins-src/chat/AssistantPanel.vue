@@ -112,9 +112,9 @@ async function save() {
     <div class="chat-assistant-card">
       <div class="chat-assistant-card-head">
         <span>助理管理</span>
-        <button type="button" class="chat-assistant-card-close" title="关闭" @click="chat.closeAssistantPanel()">
+        <md-icon-button class="chat-assistant-card-close" aria-label="关闭" title="关闭" @click="chat.closeAssistantPanel()">
           ×
-        </button>
+        </md-icon-button>
       </div>
 
       <template v-if="editingId === ''">
@@ -125,7 +125,7 @@ async function save() {
               <template v-else>{{ initial(a.name) }}</template>
             </span>
             <span class="chat-assistant-name">{{ a.name }}</span>
-            <button type="button" class="chat-assistant-edit" @click="startEdit(a)">编辑</button>
+            <md-text-button type="button" class="chat-assistant-edit" @click="startEdit(a)">编辑</md-text-button>
             <button
               v-if="a.id !== 'default'"
               type="button"
@@ -137,7 +137,7 @@ async function save() {
             </button>
           </div>
         </div>
-        <button
+        <md-outlined-button
           type="button"
           class="chat-new"
           :disabled="chat.assistants.length >= ASSISTANT_LIMIT"
@@ -145,7 +145,7 @@ async function save() {
           @click="startCreate()"
         >
           + 新助理
-        </button>
+        </md-outlined-button>
       </template>
 
       <template v-else>
@@ -154,7 +154,7 @@ async function save() {
             <img v-if="editPreviewSrc" :src="editPreviewSrc" alt="" />
             <template v-else>{{ initial(nameDraft) }}</template>
           </div>
-          <button type="button" class="chat-assistant-upload" @click="fileInput.click()">上传头像</button>
+          <md-text-button type="button" class="chat-assistant-upload" @click="fileInput.click()">上传头像</md-text-button>
           <input ref="fileInput" type="file" accept="image/*" hidden @change="onAvatarChange" />
           <input v-model="nameDraft" class="chat-rename" placeholder="助理名称" />
           <textarea
@@ -164,8 +164,8 @@ async function save() {
             placeholder="系统提示词：告诉这个助理它是谁、怎么回答"
           ></textarea>
           <div class="chat-assistant-form-actions">
-            <button type="button" class="chat-btn is-wide" @click="save()">保存</button>
-            <button type="button" class="chat-side-close" @click="startList()">取消</button>
+            <md-filled-button type="button" @click="save()">保存</md-filled-button>
+            <md-text-button type="button" @click="startList()">取消</md-text-button>
             <span v-if="formError" class="chat-assistant-form-error">{{ formError }}</span>
           </div>
         </div>

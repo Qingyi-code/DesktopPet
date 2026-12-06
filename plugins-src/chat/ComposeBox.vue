@@ -45,42 +45,50 @@ const onKeydown = (event) => {
     <div class="chat-llm-bar">
       <label>
         模型
-        <select
+        <md-outlined-select
           class="chat-llm-select"
+          menu-positioning="fixed"
+          aria-label="模型"
           :value="chat.currentModel()?.id || ''"
           @change="chat.setModel($event.target.value)"
         >
-          <option v-if="chat.models.length === 0" value="">
-            {{ chat.modelsError || '未配置模型' }}
-          </option>
-          <option v-for="m in chat.models" :key="m.id" :value="m.id">{{ m.name }}</option>
-        </select>
+          <md-select-option v-if="chat.models.length === 0" value="">
+            <div slot="headline">{{ chat.modelsError || '未配置模型' }}</div>
+          </md-select-option>
+          <md-select-option v-for="m in chat.models" :key="m.id" :value="m.id">
+            <div slot="headline">{{ m.name }}</div>
+          </md-select-option>
+        </md-outlined-select>
       </label>
       <label>
         思考
-        <select
+        <md-outlined-select
           class="chat-llm-select"
+          menu-positioning="fixed"
+          aria-label="思考"
           :value="chat.currentThinking()"
           :disabled="chat.thinkingChoices().length <= 1"
           @change="chat.setThinking($event.target.value)"
         >
-          <option v-for="t in chat.thinkingChoices()" :key="t.value" :value="t.value">
-            {{ t.label }}
-          </option>
-        </select>
+          <md-select-option v-for="t in chat.thinkingChoices()" :key="t.value" :value="t.value">
+            <div slot="headline">{{ t.label }}</div>
+          </md-select-option>
+        </md-outlined-select>
       </label>
       <label>
         上下文
-        <select
+        <md-outlined-select
           class="chat-llm-select"
+          menu-positioning="fixed"
+          aria-label="上下文"
           :value="String(chat.currentContext())"
           :disabled="chat.contextDisabled()"
           @change="chat.setContext(Number($event.target.value))"
         >
-          <option v-for="c in chat.contextChoices()" :key="c.value" :value="String(c.value)">
-            {{ c.label }}
-          </option>
-        </select>
+          <md-select-option v-for="c in chat.contextChoices()" :key="c.value" :value="String(c.value)">
+            <div slot="headline">{{ c.label }}</div>
+          </md-select-option>
+        </md-outlined-select>
       </label>
     </div>
     <div class="chat-compose">
@@ -98,15 +106,15 @@ const onKeydown = (event) => {
         </div>
       </div>
       <div class="chat-compose-row">
-        <button
-          type="button"
+        <md-icon-button
           class="chat-plus"
+          aria-label="添加图片"
           title="添加图片"
           :disabled="chat.locked() || chat.attachments.length >= MAX_IMAGES"
           @click="fileInput.click()"
         >
           +
-        </button>
+        </md-icon-button>
         <input
           ref="fileInput"
           type="file"
@@ -124,16 +132,13 @@ const onKeydown = (event) => {
           @input="chat.draft = $event.target.value"
           @keydown="onKeydown"
         ></textarea>
-        <button
+        <md-filled-button
           type="button"
-          class="chat-btn"
-          :class="{ 'is-stop': chat.busy }"
-          :title="chat.busy ? '停止' : '发送'"
           :disabled="chat.busy ? false : chat.locked() || !canSend(chat.draft, chat.busy, chat.attachments.length)"
           @click="chat.onSendClick()"
         >
-          {{ chat.busy ? '■' : '↑' }}
-        </button>
+          {{ chat.busy ? '停止' : '发送' }}
+        </md-filled-button>
       </div>
     </div>
   </div>

@@ -39,22 +39,26 @@ function render(chat) {
 }
 
 function selectsOf(html) {
-  return [...html.matchAll(/<select[^>]*>/g)].map((match) => match[0])
+  return [...html.matchAll(/<md-outlined-select[^>]*>/g)].map((match) => match[0])
 }
 
 it('没有模型时第一个下拉显示宿主给的原因', async () => {
   const html = await render(chatStub({ modelsError: '模型不可用：用户关闭了插件调用模型' }))
   expect(html).toContain('用户关闭了插件调用模型')
   expect(selectsOf(html)).toHaveLength(3)
+  expect(html).toContain('menu-positioning="fixed"')
 })
 
-it('诗酱（不支持思考与上下文）时后两个下拉禁用', async () => {
+it('三个下拉带 aria-label，诗酱时后两个禁用', async () => {
   const html = await render(
     chatStub({
       currentModel: () => ({ id: 's', capabilities: { thinking: [], context: false } }),
     })
   )
   const [model, thinking, context] = selectsOf(html)
+  expect(model).toContain('aria-label="模型"')
+  expect(thinking).toContain('aria-label="思考"')
+  expect(context).toContain('aria-label="上下文"')
   expect(model).not.toContain('disabled')
   expect(thinking).toContain('disabled')
   expect(context).toContain('disabled')
