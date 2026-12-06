@@ -61,7 +61,9 @@ function onChipUpdate(option: { value: string; label: string }, next: boolean): 
         :disabled="disabled"
         :aria-label="`${ariaLabel ?? label}：${option.label}`"
         @update:model-value="onChipUpdate(option, $event)"
-      />
+      >
+        {{ option.label }}
+      </M3FilterChip>
     </div>
   </SettingRow>
 </template>

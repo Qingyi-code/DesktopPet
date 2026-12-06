@@ -1,7 +1,7 @@
 <template>
   <div class="pane">
-    <DpSection title="外观">
-      <DpRow label="缩放">
+    <SettingSection title="外观">
+      <SettingRow label="缩放" comment="0.5× – 2×">
         <M3TextField
           :model-value="settings.pet.scale"
           type="number"
@@ -12,29 +12,25 @@
           data-testid="pet-scale"
           @change="onScale"
         />
-        <template #hint>0.5× – 2×</template>
-      </DpRow>
-      <DpRow label="置顶">
-        <M3Switch
-          :model-value="settings.pet.alwaysOnTop"
-          ariaLabel="始终显示在最前"
-          @update:model-value="update({ pet: { alwaysOnTop: $event } })"
-        />
-        <span class="switch-label">始终显示在最前</span>
-      </DpRow>
-      <DpRow label="点击穿透">
-        <M3Switch
-          :model-value="settings.pet.clickThrough"
-          :disabled="!clickThroughSupported"
-          ariaLabel="实验功能：点击穿透"
-          @update:model-value="update({ pet: { clickThrough: $event } })"
-        />
-        <span class="switch-label">实验功能</span>
-        <template v-if="!clickThroughSupported" #hint>当前平台不支持</template>
-      </DpRow>
-    </DpSection>
-    <DpSection title="行为">
-      <DpRow label="待机间隔">
+      </SettingRow>
+      <SettingSwitchRow
+        label="置顶"
+        comment="始终显示在最前"
+        ariaLabel="始终显示在最前"
+        :model-value="settings.pet.alwaysOnTop"
+        @update:model-value="update({ pet: { alwaysOnTop: $event } })"
+      />
+      <SettingSwitchRow
+        label="点击穿透"
+        :comment="clickThroughComment"
+        ariaLabel="实验功能：点击穿透"
+        :model-value="settings.pet.clickThrough"
+        :disabled="!clickThroughSupported"
+        @update:model-value="update({ pet: { clickThrough: $event } })"
+      />
+    </SettingSection>
+    <SettingSection title="行为">
+      <SettingRow label="待机间隔" comment="毫秒">
         <M3TextField
           :model-value="settings.pet.idleRotateMs[0]"
           type="number"
@@ -56,9 +52,8 @@
           data-testid="idle-max"
           @change="onIdleMax"
         />
-        <template #hint>毫秒</template>
-      </DpRow>
-      <DpRow label="位置">
+      </SettingRow>
+      <SettingRow label="位置">
         <M3Select
           :model-value="settings.pet.positionMode"
           :options="POSITION_MODES"
@@ -67,18 +62,18 @@
             update({ pet: { positionMode: $event as Settings['pet']['positionMode'] } })
           "
         />
-      </DpRow>
-    </DpSection>
+      </SettingRow>
+    </SettingSection>
   </div>
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { emitTo, listen } from '@tauri-apps/api/event'
-import DpRow from '../../components/ui/DpRow.vue'
-import DpSection from '../../components/ui/DpSection.vue'
+import SettingRow from './layout/SettingRow.vue'
+import SettingSection from './layout/SettingSection.vue'
+import SettingSwitchRow from './components/SettingSwitchRow.vue'
 import M3Select from '../../components/ui/m3/M3Select.vue'
-import M3Switch from '../../components/ui/m3/M3Switch.vue'
 import M3TextField from '../../components/ui/m3/M3TextField.vue'
 import { clampIdleRange, clampScale } from '../../lib/pet-settings'
 import {
@@ -98,6 +93,9 @@ const POSITION_MODES: Array<{ value: Settings['pet']['positionMode']; label: str
 
 // 由宠物窗口实际调用 set_pet_click_through 的结果决定，这里不猜平台
 const clickThroughSupported = ref(true)
+const clickThroughComment = computed(() =>
+  clickThroughSupported.value ? '实验功能' : '实验功能 · 当前平台不支持'
+)
 let offSupport: (() => void) | null = null
 
 onMounted(() => {
@@ -149,9 +147,5 @@ defineExpose({ clickThroughSupported })
   flex-direction: column;
   gap: var(--dp-space-6, 32px);
   font-size: var(--md-sys-typescale-body-medium-size, 0.875rem);
-}
-
-.switch-label {
-  opacity: 0.7;
 }
 </style>
