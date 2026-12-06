@@ -2,9 +2,9 @@
   <div class="card-placeholder">
     <span class="card-placeholder-title">{{ title }}</span>
     <span class="card-placeholder-message">{{ message }}</span>
-    <button type="button" class="card-placeholder-action" @click="emitAction">
+    <md-text-button type="button" class="card-placeholder-action" @click="emitAction">
       {{ state === 'expanded' ? '点击聚焦' : '重试' }}
-    </button>
+    </md-text-button>
   </div>
 </template>
 
@@ -66,16 +66,6 @@ function emitAction(): void {
 
 .card-placeholder-action {
   margin-top: 2px;
-  padding: 3px 10px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--md-sys-color-surface-container-high);
-  color: var(--md-sys-color-on-surface);
   font-size: 10px;
-  cursor: pointer;
-}
-
-.card-placeholder-action:hover {
-  background: var(--md-sys-color-surface-container-highest);
 }
 </style>

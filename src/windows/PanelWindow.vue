@@ -4,31 +4,19 @@
     @close="hide"
   >
     <template #toolbar>
-      <button
-        class="dp-icon-btn"
-        aria-label="添加卡片"
-        data-testid="add-card"
-        @click="drawerOpen = true"
-      >
+      <md-icon-button aria-label="添加卡片" data-testid="add-card" @click="drawerOpen = true">
         ＋
-      </button>
-      <button
-        class="dp-icon-btn"
-        :class="{ 'is-text': editing }"
+      </md-icon-button>
+      <md-icon-button
         :aria-label="editing ? '完成编辑' : '编辑布局'"
         data-testid="edit-layout"
         @click="toggleEditing"
       >
-        {{ editing ? '完成' : '✎' }}
-      </button>
-      <button
-        class="dp-icon-btn"
-        aria-label="设置"
-        data-testid="open-settings"
-        @click="openSettings"
-      >
+        {{ editing ? '✓' : '✎' }}
+      </md-icon-button>
+      <md-icon-button aria-label="设置" data-testid="open-settings" @click="openSettings">
         ⚙
-      </button>
+      </md-icon-button>
     </template>
 
     <div v-if="notice" class="dp-notice">
@@ -84,14 +72,14 @@
               </CardFrame>
               <template v-if="editing">
                 <span class="dp-size-label">{{ item.w }}×{{ item.h }}</span>
-                <button
+                <md-icon-button
                   type="button"
                   class="dp-delete"
                   aria-label="删除卡片"
                   @click.stop="deleteInstance(item.i)"
                 >
                   ×
-                </button>
+                </md-icon-button>
               </template>
             </div>
           </GridItem>
@@ -99,7 +87,9 @@
 
         <div v-if="items.length === 0" class="empty-state">
           <p class="empty-title">还没有卡片</p>
-          <button type="button" class="empty-action" @click="drawerOpen = true">添加卡片</button>
+          <md-filled-button type="button" class="empty-action" @click="drawerOpen = true">
+            添加卡片
+          </md-filled-button>
         </div>
       </div>
     </main>
@@ -720,17 +710,10 @@ function openSettings(): void {
   position: absolute;
   top: 6px;
   right: 6px;
-  width: 22px;
-  height: 22px;
-  display: grid;
-  place-items: center;
-  border: 0;
-  border-radius: 11px;
-  background: var(--md-sys-color-error);
-  color: var(--md-sys-color-on-error);
-  font-size: 13px;
-  line-height: 1;
-  cursor: pointer;
+  --md-icon-button-icon-color: var(--md-sys-color-error);
+  --md-icon-button-state-layer-height: 22px;
+  --md-icon-button-state-layer-width: 22px;
+  --md-icon-button-icon-size: 14px;
 }
 
 .card-slot.is-new {
@@ -754,12 +737,6 @@ function openSettings(): void {
 }
 
 .empty-action {
-  padding: 7px 16px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--md-sys-color-primary);
-  color: var(--md-sys-color-on-primary);
-  font-size: 12px;
-  cursor: pointer;
+  align-self: center;
 }
 </style>

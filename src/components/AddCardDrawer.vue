@@ -1,10 +1,17 @@
 <template>
   <aside v-if="open" class="drawer">
     <div class="drawer-head">
-      <input v-model="query" class="drawer-search" type="search" placeholder="搜索卡片" />
-      <button type="button" class="drawer-close" aria-label="关闭抽屉" @click="$emit('close')">
+      <M3TextField
+        class="drawer-search"
+        :model-value="query"
+        type="search"
+        placeholder="搜索卡片"
+        ariaLabel="搜索卡片"
+        @update:model-value="query = $event"
+      />
+      <md-icon-button class="drawer-close" aria-label="关闭抽屉" @click="$emit('close')">
         ×
-      </button>
+      </md-icon-button>
     </div>
 
     <div class="drawer-body">
@@ -47,6 +54,7 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import M3TextField from './ui/m3/M3TextField.vue'
 import type { CardSpec, SizeSpec } from '../lib/grid'
 
 /** 抽屉的一项 = 一个组件的一个档位。尺寸在添加时定型，之后不可更改。 */
@@ -178,29 +186,12 @@ function add(option: DrawerOption): void {
 .drawer-search {
   flex: 1;
   min-width: 0;
-  height: 30px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: var(--dp-shape-radius-sm);
-  background: var(--md-sys-color-surface-container-lowest);
-  color: var(--md-sys-color-on-surface);
-  font-size: 12px;
-  outline: none;
 }
 
 .drawer-close {
-  width: 28px;
-  height: 28px;
-  border: 0;
-  border-radius: var(--dp-shape-radius-sm);
-  background: transparent;
-  color: var(--md-sys-color-on-surface-variant);
-  font-size: 16px;
-  cursor: pointer;
-}
-
-.drawer-close:hover {
-  background: var(--md-sys-color-surface-container-high);
+  --md-icon-button-state-layer-height: 28px;
+  --md-icon-button-state-layer-width: 28px;
+  --md-icon-button-icon-size: 16px;
 }
 
 .drawer-body {

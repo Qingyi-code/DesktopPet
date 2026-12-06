@@ -1,7 +1,7 @@
 <template>
   <div v-if="visible" class="undo-bar">
     <span class="undo-message">{{ message }}</span>
-    <button type="button" class="undo-action" @click="$emit('undo')">撤销</button>
+    <md-text-button type="button" class="undo-action" @click="$emit('undo')">撤销</md-text-button>
   </div>
 </template>
 
@@ -35,11 +35,6 @@ defineEmits<{
 }
 
 .undo-action {
-  border: 0;
-  background: transparent;
-  color: var(--md-sys-color-primary);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
+  --md-text-button-container-height: 24px;
 }
 </style>

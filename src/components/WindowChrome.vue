@@ -3,9 +3,9 @@
     <header class="window-bar" data-tauri-drag-region>
       <span class="window-title" data-tauri-drag-region>{{ title }}</span>
       <div class="window-toolbar"><slot name="toolbar" /></div>
-      <button type="button" class="dp-icon-btn window-close" aria-label="关闭" @click="emit('close')">
+      <md-icon-button type="button" class="window-close" aria-label="关闭" @click="emit('close')">
         ×
-      </button>
+      </md-icon-button>
     </header>
     <main class="window-body"><slot /></main>
   </div>
