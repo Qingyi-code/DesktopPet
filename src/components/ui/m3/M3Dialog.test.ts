@@ -16,7 +16,11 @@ it('三个 slot 都渲染在 md-dialog 内', async () => {
     )
   )
   expect(html).toContain('<md-dialog')
-  expect(html).toContain('slot="headline"')
+  // md-dialog 只渲染 icon/headline/content/actions 四个具名 slot：
+  // 正文不挂 slot="content" 会整块不显示（只剩标题与按钮）
+  expect(html).toMatch(/<div[^>]*slot="headline"/)
+  expect(html).toMatch(/<div[^>]*slot="content"/)
+  expect(html).toMatch(/<div[^>]*slot="actions"/)
   expect(html).toContain('添加模型')
   expect(html).toContain('内容')
   expect(html).toContain('按钮')
