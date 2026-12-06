@@ -3,32 +3,14 @@
     <template #headline>{{ model ? '编辑模型' : '添加模型' }}</template>
 
     <div class="editor-body">
-      <div class="dp-choices type-row">
-        <M3Radio
-          id="llm-type-openai"
-          name="llm-model-type"
-          value="openai"
-          :model-value="draft.type"
-          ariaLabel="OpenAI 兼容"
-          data-testid="llm-editor-type-openai"
-          @update:model-value="setType('openai')"
-        >
-          OpenAI 兼容
-        </M3Radio>
-        <M3Radio
-          id="llm-type-shijiang"
-          name="llm-model-type"
-          value="shijiang"
-          :model-value="draft.type"
-          ariaLabel="诗酱"
-          data-testid="llm-editor-type-shijiang"
-          @update:model-value="setType('shijiang')"
-        >
-          诗酱
-        </M3Radio>
-      </div>
+      <SettingChipRow
+        label="类型"
+        :options="MODEL_TYPES"
+        :model-value="draft.type"
+        @update:model-value="onTypeChange"
+      />
 
-      <DpRow label="名称">
+      <SettingRow label="名称">
         <M3TextField
           class="wide"
           :model-value="draft.name"
@@ -37,9 +19,12 @@
           data-testid="llm-editor-name"
           @change="draft.name = $event"
         />
-      </DpRow>
+      </SettingRow>
 
-      <DpRow :label="draft.type === 'shijiang' ? '服务地址' : '接口地址'">
+      <SettingRow
+        :label="draft.type === 'shijiang' ? '服务地址' : '接口地址'"
+        :comment="draft.type === 'shijiang' ? '到端口为止，后面自动拼 /chat 或 /chat_image' : '到 /v1 为止，后面自动拼 /chat/completions'"
+      >
         <M3TextField
           class="wide"
           :model-value="draft.baseUrl"
@@ -48,17 +33,10 @@
           data-testid="llm-editor-base-url"
           @change="draft.baseUrl = $event"
         />
-        <template #hint>
-          {{
-            draft.type === 'shijiang'
-              ? '到端口为止，后面自动拼 /chat 或 /chat_image'
-              : '到 /v1 为止，后面自动拼 /chat/completions'
-          }}
-        </template>
-      </DpRow>
+      </SettingRow>
 
       <template v-if="draft.type === 'openai'">
-        <DpRow label="模型名">
+        <SettingRow label="模型名">
           <M3TextField
             class="wide"
             :model-value="draft.model"
@@ -67,8 +45,8 @@
             data-testid="llm-editor-model"
             @change="draft.model = $event"
           />
-        </DpRow>
-        <DpRow label="温度">
+        </SettingRow>
+        <SettingRow label="温度" comment="0–2，越大越发散">
           <M3TextField
             :model-value="draft.temperature"
             type="number"
@@ -79,9 +57,8 @@
             data-testid="llm-editor-temperature"
             @change="draft.temperature = Number($event)"
           />
-          <template #hint>0–2，越大越发散</template>
-        </DpRow>
-        <DpRow label="最大回复">
+        </SettingRow>
+        <SettingRow label="最大回复" comment="token 数">
           <M3TextField
             :model-value="draft.maxTokens"
             type="number"
@@ -92,11 +69,10 @@
             data-testid="llm-editor-max-tokens"
             @change="draft.maxTokens = Number($event)"
           />
-          <template #hint>token 数</template>
-        </DpRow>
+        </SettingRow>
       </template>
 
-      <DpRow :label="draft.type === 'shijiang' ? '访问码' : 'API Key'">
+      <SettingRow :label="draft.type === 'shijiang' ? '访问码' : 'API Key'" comment="存在本机，插件读不到">
         <M3TextField
           class="wide"
           :model-value="keyInput"
@@ -114,8 +90,7 @@
         >
           {{ clearKey ? '取消清除' : '清除' }}
         </md-text-button>
-        <template #hint>存在本机，插件读不到</template>
-      </DpRow>
+      </SettingRow>
 
       <p v-if="errorText" class="dp-message error" data-testid="llm-editor-error">
         {{ errorText }}
@@ -133,9 +108,9 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
-import DpRow from '../../components/ui/DpRow.vue'
+import SettingRow from './layout/SettingRow.vue'
 import M3Dialog from '../../components/ui/m3/M3Dialog.vue'
-import M3Radio from '../../components/ui/m3/M3Radio.vue'
+import SettingChipRow from './layout/SettingChipRow.vue'
 import M3TextField from '../../components/ui/m3/M3TextField.vue'
 import type { LlmModelConfig } from '../../services/llm/models'
 import { createDraft, draftOf, draftToModel, validateDraft, withType } from './llm-model'
@@ -160,6 +135,16 @@ const saving = ref(false)
 function onKeyInput(value: string): void {
   keyInput.value = value
   clearKey.value = false
+}
+
+const MODEL_TYPES = [
+  { value: 'openai', label: 'OpenAI 兼容' },
+  { value: 'shijiang', label: '诗酱' },
+]
+
+function onTypeChange(type: string | string[]): void {
+  if (typeof type !== 'string' || (type !== 'openai' && type !== 'shijiang')) return
+  setType(type as LlmModelType)
 }
 
 function setType(type: LlmModelType): void {
