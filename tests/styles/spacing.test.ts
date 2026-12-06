@@ -8,14 +8,14 @@ import { fileURLToPath } from 'node:url'
 
 // vitest 对 CSS 导入（含 ?raw）一律返回空，守门只能走文件系统读取
 const tokensCss = readFileSync(
-  fileURLToPath(new URL('./tokens.css', import.meta.url)),
+  fileURLToPath(new URL('../../src/styles/tokens.css', import.meta.url)),
   'utf8'
 )
 
 /** 全部 .vue/.css 源码（`src/` 前缀的相对路径 → 内容），供域级守门扫描 */
 const SOURCES: Record<string, string> = {}
 {
-  const srcDir = fileURLToPath(new URL('..', import.meta.url))
+  const srcDir = fileURLToPath(new URL('../../src', import.meta.url))
   for (const rel of readdirSync(srcDir, { recursive: true }) as string[]) {
     if (!/\.(vue|css)$/.test(rel)) continue
     const path = `src/${rel}`
