@@ -289,7 +289,7 @@ body,
   max-width: 90vw;
   padding: 2px 8px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: var(--md-sys-typescale-label-medium-size, 0.75rem);
   line-height: 1.4;
   white-space: nowrap;
   overflow: hidden;
@@ -324,7 +324,7 @@ body,
   border: 2px solid var(--md-sys-color-primary, #0b57d0);
   border-radius: 28%;
   color: var(--md-sys-color-primary, #0b57d0);
-  font-size: 10px;
+  font-size: var(--md-sys-typescale-body-small-size, 0.75rem);
   line-height: 1.2;
   text-align: center;
   animation: dp-pet-breathe 2.2s ease-in-out infinite;

@@ -55,7 +55,7 @@ const emit = defineEmits<{ close: [] }>()
 }
 
 .window-title {
-  font-size: 13px;
+  font-size: var(--md-sys-typescale-title-medium-size, 1rem);
   font-weight: 600;
 }
 

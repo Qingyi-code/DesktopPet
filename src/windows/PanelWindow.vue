@@ -615,7 +615,7 @@ function openSettings(): void {
   padding: 6px 10px;
   border-radius: var(--dp-shape-radius-sm);
   background: var(--md-sys-color-surface-container-high);
-  font-size: 11px;
+  font-size: var(--md-sys-typescale-label-medium-size, 0.75rem);
   color: var(--md-sys-color-on-surface-variant);
 }
 
@@ -693,7 +693,7 @@ function openSettings(): void {
 
 .dp-card-title {
   display: block;
-  font-size: 12px;
+  font-size: var(--md-sys-typescale-body-medium-size, 0.875rem);
   color: var(--md-sys-color-on-surface-variant);
 }
 
@@ -701,7 +701,7 @@ function openSettings(): void {
   position: absolute;
   top: 6px;
   left: 12px;
-  font-size: 10px;
+  font-size: var(--md-sys-typescale-body-small-size, 0.75rem);
   color: var(--md-sys-color-on-surface-variant);
   pointer-events: none;
 }
@@ -733,7 +733,7 @@ function openSettings(): void {
 
 .empty-title {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--md-sys-typescale-title-medium-size, 1rem);
 }
 
 .empty-action {

@@ -62,3 +62,11 @@ it('设置域无 dp-font 引用与硬编码字号', () => {
     expect(source, path).not.toMatch(/font-size:\s*\d+px/)
   }
 })
+
+it('全 src 无 dp-font 引用与硬编码字号（tokens.css 别名定义除外）', () => {
+  for (const [path, source] of Object.entries(SOURCES)) {
+    if (path.endsWith('tokens.css')) continue
+    expect(source, path).not.toMatch(/--dp-font-/)
+    expect(source, path).not.toMatch(/font-size:\s*\d+px/)
+  }
+})

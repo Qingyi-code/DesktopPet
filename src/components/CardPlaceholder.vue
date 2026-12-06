@@ -50,12 +50,12 @@ function emitAction(): void {
 }
 
 .card-placeholder-title {
-  font-size: 12px;
+  font-size: var(--md-sys-typescale-body-medium-size, 0.875rem);
   color: var(--md-sys-color-on-surface-variant);
 }
 
 .card-placeholder-message {
-  font-size: 10px;
+  font-size: var(--md-sys-typescale-body-small-size, 0.75rem);
   color: var(--md-sys-color-on-surface-variant);
   /* 错误文案可能很长，卡片只有 100px 高，最多两行 */
   display: -webkit-box;
@@ -66,6 +66,6 @@ function emitAction(): void {
 
 .card-placeholder-action {
   margin-top: 2px;
-  font-size: 10px;
+  font-size: var(--md-sys-typescale-body-small-size, 0.75rem);
 }
 </style>

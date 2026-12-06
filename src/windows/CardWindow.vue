@@ -88,7 +88,7 @@ function closeSoon(): void {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
+  font-size: var(--md-sys-typescale-body-medium-size, 0.875rem);
   color: var(--md-sys-color-on-surface-variant);
 }
 </style>

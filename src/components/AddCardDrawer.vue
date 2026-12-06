@@ -214,7 +214,7 @@ function add(option: DrawerOption): void {
   border-radius: var(--dp-shape-radius-sm);
   background: transparent;
   color: var(--md-sys-color-on-surface-variant);
-  font-size: 11px;
+  font-size: var(--md-sys-typescale-label-medium-size, 0.75rem);
   font-weight: 600;
   text-align: left;
   cursor: pointer;
@@ -227,7 +227,7 @@ function add(option: DrawerOption): void {
 
 .section-arrow {
   flex: 0 0 auto;
-  font-size: 9px;
+  font-size: var(--md-sys-typescale-label-small-size, 0.6875rem);
   transition: transform 140ms ease;
 }
 
@@ -264,7 +264,7 @@ function add(option: DrawerOption): void {
   border-radius: var(--dp-shape-radius-sm);
   background: var(--md-sys-color-surface-container);
   color: var(--md-sys-color-on-surface);
-  font-size: 12px;
+  font-size: var(--md-sys-typescale-body-medium-size, 0.875rem);
   text-align: left;
   cursor: pointer;
 }
@@ -291,7 +291,7 @@ function add(option: DrawerOption): void {
   border-radius: 999px;
   background: var(--md-sys-color-primary);
   color: var(--md-sys-color-on-primary);
-  font-size: 10px;
+  font-size: var(--md-sys-typescale-label-medium-size, 0.75rem);
 }
 
 .item-badge {
@@ -300,12 +300,12 @@ function add(option: DrawerOption): void {
   border-radius: 999px;
   background: var(--md-sys-color-surface-container-highest);
   color: var(--md-sys-color-on-surface-variant);
-  font-size: 10px;
+  font-size: var(--md-sys-typescale-label-medium-size, 0.75rem);
 }
 
 .drawer-empty {
   margin: 16px 0;
-  font-size: 12px;
+  font-size: var(--md-sys-typescale-body-medium-size, 0.875rem);
   color: var(--md-sys-color-on-surface-variant);
 }
 
@@ -313,7 +313,7 @@ function add(option: DrawerOption): void {
   flex: 0 0 auto;
   padding: 10px 12px;
   border-top: 1px solid var(--md-sys-color-outline-variant);
-  font-size: 11px;
+  font-size: var(--md-sys-typescale-label-medium-size, 0.75rem);
   color: var(--md-sys-color-on-surface-variant);
 }
 </style>
