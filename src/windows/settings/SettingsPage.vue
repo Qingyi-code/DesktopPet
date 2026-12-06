@@ -1,19 +1,7 @@
 <template>
   <div class="settings-root">
     <div class="settings-body">
-      <nav class="settings-nav">
-        <button
-          v-for="tab in TABS"
-          :key="tab.id"
-          type="button"
-          class="nav-item"
-          :class="{ 'is-active': active === tab.id }"
-          :data-testid="`settings-tab-${tab.id}`"
-          @click="active = tab.id"
-        >
-          {{ tab.label }}
-        </button>
-      </nav>
+      <SettingsNav :active="active" @select="active = $event" />
 
       <section class="settings-pane" :data-testid="`settings-pane-${active}`">
         <GeneralPane v-if="active === 'general'" :settings="settings" @update="update" />
@@ -36,26 +24,11 @@ import LlmPane from './LlmPane.vue'
 import PanelPane from './PanelPane.vue'
 import PetPane from './PetPane.vue'
 import PluginsPane from './PluginsPane.vue'
+import SettingsNav from './layout/SettingsNav.vue'
 import ThemePane from './ThemePane.vue'
 import { useSettings } from './useSettings'
 
-type TabId = 'general' | 'theme' | 'pet' | 'panel' | 'llm' | 'plugins' | 'about'
-
-interface Tab {
-  id: TabId
-  label: string
-}
-
-/** 顺序固定：通用 → 主题 → 宠物 → 功能面板 → 模型 → 插件 → 关于（§8.6） */
-const TABS: Tab[] = [
-  { id: 'general', label: '通用' },
-  { id: 'theme', label: '主题' },
-  { id: 'pet', label: '宠物' },
-  { id: 'panel', label: '功能面板' },
-  { id: 'llm', label: '模型' },
-  { id: 'plugins', label: '插件' },
-  { id: 'about', label: '关于' },
-]
+type TabId = import('./layout/SettingsNav.vue').TabId
 
 const props = withDefaults(defineProps<{ initialTab?: TabId }>(), { initialTab: 'general' })
 
@@ -79,35 +52,6 @@ const { settings, update } = useSettings()
   gap: var(--dp-space-3, 12px);
   padding: 0 12px 12px;
   min-height: 0;
-}
-
-.settings-nav {
-  display: flex;
-  flex-direction: column;
-  gap: var(--dp-space-1, 4px);
-  width: 104px;
-  flex: 0 0 auto;
-}
-
-.nav-item {
-  border: 0;
-  border-radius: 8px;
-  padding: 7px 10px;
-  text-align: left;
-  font-size: var(--md-sys-typescale-body-medium-size, 0.875rem);
-  cursor: pointer;
-  background: transparent;
-  color: inherit;
-}
-
-.nav-item:hover {
-  background: var(--md-sys-color-surface-container, #f1f3f6);
-}
-
-.nav-item.is-active {
-  background: var(--md-sys-color-secondary-container, #e8def8);
-  color: var(--md-sys-color-on-secondary-container, #1d192b);
-  font-weight: 600;
 }
 
 .settings-pane {
