@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, onServerPrefetch, ref } from 'vue'
 import {
   buildForecastUrl,
   buildGeocodeUrl,
@@ -34,13 +34,13 @@ let inflight = null
 async function fetchJson(url) {
   const controller = new AbortController()
   inflight = controller
-  const timer = window.setTimeout(() => controller.abort(), TIMEOUT_MS)
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
   try {
     const res = await fetch(url, { signal: controller.signal })
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     return await res.json()
   } finally {
-    window.clearTimeout(timer)
+    clearTimeout(timer)
     if (inflight === controller) inflight = null
   }
 }
@@ -122,15 +122,17 @@ const start = async () => {
     editing.value = true
   }
 }
+// 客户端直接启动；SSR（测试渲染）走 serverPrefetch 等待异步启动完成再出 HTML
 void start()
+onServerPrefetch(() => start())
 
-const timer = window.setInterval(() => {
+const timer = setInterval(() => {
   if (city.value) void refresh()
 }, REFRESH_MS)
 
 onBeforeUnmount(() => {
   disposed = true
-  window.clearInterval(timer)
+  clearInterval(timer)
   if (inflight) inflight.abort()
 })
 </script>
