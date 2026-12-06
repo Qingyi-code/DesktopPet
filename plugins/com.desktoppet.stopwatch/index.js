@@ -1,4 +1,4 @@
-// node_modules/.pnpm/@vue+shared@3.5.46/node_modules/@vue/shared/dist/shared.esm-bundler.js
+// ../../node_modules/.pnpm/@vue+shared@3.5.46/node_modules/@vue/shared/dist/shared.esm-bundler.js
 // @__NO_SIDE_EFFECTS__
 function e(e) {
 	let t = /* @__PURE__ */ Object.create(null);
@@ -908,7 +908,7 @@ function rn(e, t = 1e400, n) {
 	}
 	return e;
 }
-// node_modules/.pnpm/@vue+runtime-core@3.5.46/node_modules/@vue/runtime-core/dist/runtime-core.esm-bundler.js
+// ../../node_modules/.pnpm/@vue+runtime-core@3.5.46/node_modules/@vue/runtime-core/dist/runtime-core.esm-bundler.js
 function an(e, t, n, r) {
 	try {
 		return r ? e(...r) : e();
@@ -2766,7 +2766,7 @@ function io(e) {
 function ao(e) {
 	return g(e) ? document.querySelector(e) : e;
 }
-// plugins-src/stopwatch/time.js
+// time.js
 function oo(e) {
 	let t = Math.max(0, Math.floor(e)), n = Math.floor(t / 6e4), r = Math.floor(t % 6e4 / 1e3), i = Math.floor(t % 1e3 / 10), a = (e) => String(e).padStart(2, "0");
 	return `${a(n)}:${a(r)}.${a(i)}`;
@@ -2778,7 +2778,7 @@ function so(e) {
 function co(e) {
 	return typeof e != "number" || !Number.isFinite(e) || !Number.isInteger(e) ? 5 : Math.min(99, Math.max(1, e));
 }
-// plugins-src/stopwatch/App.vue
+// App.vue
 var lo = { class: "tm" }, uo = { class: "tm-time" }, fo = { class: "tm-actions" }, po = ["disabled"], mo = {
 	__name: "App",
 	props: { ctx: {
@@ -2797,18 +2797,15 @@ var lo = { class: "tm" }, uo = { class: "tm-time" }, fo = { class: "tm-actions" 
 		};
 		return ar(() => {
 			a && clearInterval(a);
-		}), (e, r) => (ki(), Pi("div", lo, [X("div", uo, Ee(o.value), 1), X("div", fo, [n.value ? (ki(), Pi("button", {
+		}), (e, r) => (ki(), Pi("div", lo, [X("div", uo, Ee(o.value), 1), X("div", fo, [n.value ? (ki(), Pi("md-filled-button", {
 			key: 1,
-			class: "tm-btn",
 			type: "button",
 			onClick: c
-		}, "暂停")) : (ki(), Pi("button", {
+		}, "暂停")) : (ki(), Pi("md-filled-button", {
 			key: 0,
-			class: "tm-btn",
 			type: "button",
 			onClick: s
-		}, "开始")), X("button", {
-			class: "tm-btn secondary",
+		}, "开始")), X("md-outlined-button", {
 			type: "button",
 			disabled: t.value === 0,
 			onClick: l
@@ -2851,7 +2848,7 @@ function go({ storage: e, notify: t, now: n = Date.now, setTimer: r = (e, t) => 
 		getState: p
 	};
 }
-// plugins-src/stopwatch/Countdown.vue
+// Countdown.vue
 var _o = { class: "tm" }, vo = { class: "tm-duration" }, yo = ["value", "disabled"], bo = { class: "tm-time" }, xo = { class: "tm-actions" }, So = ["disabled"], Co = {
 	__name: "Countdown",
 	props: { ctx: {
@@ -2891,19 +2888,17 @@ var _o = { class: "tm" }, vo = { class: "tm-duration" }, yo = ["value", "disable
 				onChange: i
 			}, null, 40, yo), t[0] ||= X("span", null, "分钟", -1)]),
 			X("div", bo, Ee(n.display), 1),
-			X("div", xo, [X("button", {
-				class: "tm-btn",
+			X("div", xo, [X("md-filled-button", {
 				type: "button",
 				onClick: a
-			}, Ee(n.running ? "暂停" : n.remainingMs === 0 ? "重新开始" : "开始"), 1), X("button", {
-				class: "tm-btn secondary",
+			}, Ee(n.running ? "暂停" : n.remainingMs === 0 ? "重新开始" : "开始"), 1), X("md-outlined-button", {
 				type: "button",
 				disabled: n.remainingMs === n.durationMs,
 				onClick: o
 			}, " 重置 ", 8, So)])
 		]));
 	}
-}, wo = "\n.tm-host { height: 100%; }\n.tm {\n  display: flex; flex-direction: column; align-items: center; justify-content: center;\n  gap: 8px; height: 100%; box-sizing: border-box; cursor: default;\n  color: var(--dp-color-on-surface); font-family: inherit;\n}\n.tm-time {\n  font-size: 32px; font-weight: 600; letter-spacing: 0.5px;\n  font-variant-numeric: tabular-nums;\n}\n.tm-duration { display: flex; align-items: center; gap: 4px; font-size: var(--dp-font-sm); }\n.tm-field {\n  width: 52px; padding: 2px 4px; box-sizing: border-box;\n  border: 0; border-radius: 8px; text-align: center;\n  font: inherit; font-size: var(--dp-font-sm);\n  color: var(--dp-color-on-surface);\n  background: var(--dp-color-surface-container-high);\n}\n.tm-actions { display: flex; gap: 8px; }\n.tm-btn {\n  border: 0; border-radius: 10px; padding: 7px 14px; cursor: pointer;\n  font: inherit; font-size: var(--dp-font-sm);\n  background: var(--dp-color-primary); color: var(--dp-color-on-primary);\n}\n.tm-btn.secondary {\n  background: var(--dp-color-surface-container-high);\n  color: var(--dp-color-on-surface);\n}\n.tm-btn:disabled {\n  background: var(--dp-color-surface-container-high);\n  color: var(--dp-color-on-surface-variant); cursor: default;\n}\n";
+}, wo = "\n.tm-host { height: 100%; }\n.tm {\n  display: flex; flex-direction: column; align-items: center; justify-content: center;\n  gap: 8px; height: 100%; box-sizing: border-box; cursor: default;\n  color: var(--md-sys-color-on-surface); font-family: inherit;\n}\n.tm-time {\n  font-size: 32px; font-weight: 600; letter-spacing: 0.5px;\n  font-variant-numeric: tabular-nums;\n}\n.tm-duration { display: flex; align-items: center; gap: 4px; font-size: var(--dp-font-sm); }\n.tm-field {\n  width: 52px; padding: 2px 4px; box-sizing: border-box;\n  border: 0; border-radius: 8px; text-align: center;\n  font: inherit; font-size: var(--dp-font-sm);\n  color: var(--md-sys-color-on-surface);\n  background: var(--md-sys-color-surface-container-high);\n}\n.tm-actions { display: flex; gap: 8px; }\n/* 按钮用宿主 UI Kit 的 MWC 组件（清单与约定见 docs/plugin-api.md），不再手搓样式 */\n";
 function To(e) {
 	return { mount(t, n) {
 		let r = document.createElement("style");

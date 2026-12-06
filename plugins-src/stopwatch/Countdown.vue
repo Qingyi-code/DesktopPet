@@ -58,17 +58,16 @@ onBeforeUnmount(() => {
     </label>
     <div class="tm-time">{{ state.display }}</div>
     <div class="tm-actions">
-      <button class="tm-btn" type="button" @click="toggle">
+      <md-filled-button type="button" @click="toggle">
         {{ state.running ? '暂停' : state.remainingMs === 0 ? '重新开始' : '开始' }}
-      </button>
-      <button
-        class="tm-btn secondary"
+      </md-filled-button>
+      <md-outlined-button
         type="button"
         :disabled="state.remainingMs === state.durationMs"
         @click="reset"
       >
         重置
-      </button>
+      </md-outlined-button>
     </div>
   </div>
 </template>

@@ -23,19 +23,7 @@ const STYLE = `
   background: var(--md-sys-color-surface-container-high);
 }
 .tm-actions { display: flex; gap: 8px; }
-.tm-btn {
-  border: 0; border-radius: 10px; padding: 7px 14px; cursor: pointer;
-  font: inherit; font-size: var(--dp-font-sm);
-  background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary);
-}
-.tm-btn.secondary {
-  background: var(--md-sys-color-surface-container-high);
-  color: var(--md-sys-color-on-surface);
-}
-.tm-btn:disabled {
-  background: var(--md-sys-color-surface-container-high);
-  color: var(--md-sys-color-on-surface-variant); cursor: default;
-}
+/* 按钮用宿主 UI Kit 的 MWC 组件（清单与约定见 docs/plugin-api.md），不再手搓样式 */
 `
 
 function mountCard(Component) {

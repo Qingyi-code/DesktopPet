@@ -46,9 +46,9 @@ onBeforeUnmount(() => {
   <div class="tm">
     <div class="tm-time">{{ display }}</div>
     <div class="tm-actions">
-      <button v-if="!running" class="tm-btn" type="button" @click="start">开始</button>
-      <button v-else class="tm-btn" type="button" @click="stop">暂停</button>
-      <button class="tm-btn secondary" type="button" :disabled="elapsed === 0" @click="reset">重置</button>
+      <md-filled-button v-if="!running" type="button" @click="start">开始</md-filled-button>
+      <md-filled-button v-else type="button" @click="stop">暂停</md-filled-button>
+      <md-outlined-button type="button" :disabled="elapsed === 0" @click="reset">重置</md-outlined-button>
     </div>
   </div>
 </template>
