@@ -128,7 +128,7 @@
     </md-filled-button>
 
     <form v-if="saveOpen" class="save-row" @submit.prevent="confirmSave">
-      <input v-model="saveName" class="dp-input name-input" placeholder="主题名称" />
+      <input v-model="saveName" class="name-input" placeholder="主题名称" />
       <md-filled-button type="submit">确定</md-filled-button>
       <md-outlined-button type="button" @click="saveOpen = false">取消</md-outlined-button>
       <span v-if="saveError" class="dp-message error">{{ saveError }}</span>
@@ -586,6 +586,13 @@ onUnmounted(() => {
 
 .name-input {
   width: 140px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--md-sys-color-outline-variant, #c9d2de);
+  border-radius: var(--dp-shape-radius-sm, 8px);
+  background: var(--md-sys-color-surface-container-lowest, #fff);
+  color: var(--md-sys-color-on-surface, #10161e);
+  font-size: var(--dp-font-sm, 12px);
 }
 
 .menu {

@@ -77,7 +77,7 @@
       </DpRow>
     </DpSection>
     <DpSection title="布局">
-      <button type="button" class="dp-btn danger" @click="resetLayout">重置布局</button>
+      <md-outlined-button type="button" class="danger" @click="resetLayout">重置布局</md-outlined-button>
       <span class="dp-hint">卡片位置会全部清空，实例数据保留</span>
     </DpSection>
     <p v-if="message" class="dp-message ok">{{ message }}</p>
@@ -180,6 +180,13 @@ async function resetLayout(): Promise<void> {
 
 .cols-input {
   width: 72px;
+}
+
+.danger {
+  --md-outlined-button-label-text-color: var(--md-sys-color-error, #b3261e);
+  --md-outlined-button-hover-label-text-color: var(--md-sys-color-error, #b3261e);
+  --md-outlined-button-focus-label-text-color: var(--md-sys-color-error, #b3261e);
+  --md-outlined-button-outline-color: var(--md-sys-color-error, #b3261e);
 }
 
 .wallpaper-preview {

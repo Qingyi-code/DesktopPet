@@ -1,6 +1,6 @@
 /*
- * 设置页的原生控件统一走这份样式：浏览器自带的 select / number / radio / range
- * 在深色主题下还是浅色，只靠 token 改不了它们，得显式声明 color-scheme。
+ * 设置页残余的通用样式：MWC 控件本身自带外观，这里只留 color-scheme、
+ * MWC 紧凑尺寸 token 与少量非控件的排版/消息样式。
  */
 :root {
   color-scheme: light;
@@ -20,119 +20,11 @@
   color-scheme: dark;
 }
 
-.dp-select,
-.dp-input,
-.dp-number {
-  height: 32px;
-  padding: 0 8px;
-  border: 1px solid var(--md-sys-color-outline-variant, #c9d2de);
-  border-radius: var(--dp-shape-radius-sm, 8px);
-  background-color: var(--md-sys-color-surface-container-lowest, #fff);
-  color: var(--md-sys-color-on-surface, #10161e);
-  font-size: var(--dp-font-sm, 12px);
-}
-
-.dp-select {
-  appearance: none;
-  padding-right: 26px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2378838F' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 8px center;
-  background-size: 10px 6px;
-}
-
-/* 深色下箭头换个浅灰：同一张 data URI 里的颜色取不到 CSS 变量 */
-:root[data-scheme='dark'] .dp-select {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238C97A5' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-}
-
-.dp-number {
-  width: 72px;
-  appearance: textfield;
-  -moz-appearance: textfield;
-}
-
-.dp-number::-webkit-outer-spin-button,
-.dp-number::-webkit-inner-spin-button {
-  appearance: none;
-  margin: 0;
-}
-
-.dp-range {
-  accent-color: var(--md-sys-color-primary, #0b57d0);
-}
-
-.dp-btn {
-  height: 32px;
-  padding: 0 12px;
-  border: 1px solid var(--md-sys-color-outline-variant, #c9d2de);
-  border-radius: var(--dp-shape-radius-sm, 8px);
-  background: var(--md-sys-color-surface-container-high, #e9eef6);
-  color: var(--md-sys-color-on-surface, #10161e);
-  font-size: var(--dp-font-sm, 12px);
-  cursor: pointer;
-}
-
-.dp-btn:hover:not(:disabled) {
-  background: var(--md-sys-color-surface-container-highest, #e1e8f2);
-}
-
-.dp-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.dp-btn.danger {
-  color: var(--md-sys-color-error, #b3261e);
-}
-
-.dp-icon-btn {
-  width: 28px;
-  height: 28px;
-  display: grid;
-  place-items: center;
-  border: 0;
-  border-radius: var(--dp-shape-radius-sm, 8px);
-  background: transparent;
-  color: var(--md-sys-color-on-surface-variant, #5f6b7a);
-  font-size: var(--dp-font-lg, 15px);
-  cursor: pointer;
-  transition: background 140ms ease, color 140ms ease;
-}
-
-.dp-icon-btn:hover {
-  background: var(--md-sys-color-surface-container-high, #e9eef6);
-  color: var(--md-sys-color-on-surface, #10161e);
-}
-
-.dp-icon-btn.is-text {
-  width: auto;
-  padding: 0 10px;
-  font-size: var(--dp-font-sm, 12px);
-  font-weight: 600;
-}
-
 .dp-choices {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 10px;
-}
-
-.dp-chip {
-  border: 1px solid var(--md-sys-color-outline-variant, #c9d2de);
-  border-radius: 999px;
-  padding: 3px 12px;
-  background: transparent;
-  color: inherit;
-  font-size: var(--dp-font-sm, 12px);
-  cursor: pointer;
-}
-
-.dp-chip.is-active {
-  background: var(--md-sys-color-primary, #0b57d0);
-  border-color: var(--md-sys-color-primary, #0b57d0);
-  color: var(--md-sys-color-on-primary, #ffffff);
 }
 
 .dp-hint {
@@ -151,85 +43,4 @@
 
 .dp-message.error {
   color: var(--md-sys-color-error, #b3261e);
-}
-
-.dp-btn.primary {
-  background: var(--md-sys-color-primary, #0b57d0);
-  border-color: var(--md-sys-color-primary, #0b57d0);
-  color: var(--md-sys-color-on-primary, #ffffff);
-}
-
-/*
- * 通用 .dp-btn:hover 的权重 (0,3,0) 高于 .dp-btn.primary (0,2,0)，
- * 会把 primary 的主色底覆盖成容器灰，必须用更高权重的专属态压回来。
- */
-.dp-btn.primary:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--md-sys-color-primary, #0b57d0) 85%, #000000);
-  border-color: color-mix(in srgb, var(--md-sys-color-primary, #0b57d0) 85%, #000000);
-}
-
-.dp-btn.primary:active:not(:disabled) {
-  background: color-mix(in srgb, var(--md-sys-color-primary, #0b57d0) 72%, #000000);
-  border-color: color-mix(in srgb, var(--md-sys-color-primary, #0b57d0) 72%, #000000);
-}
-
-.dp-btn.sm {
-  height: 26px;
-  padding: 0 10px;
-  font-size: var(--dp-font-xs, 11px);
-}
-
-/*
- * 圆形打点控件（DpCheck/DpRadio 共用）：原生 input 透明但仍可聚焦，
- * 外观画在紧随其后的 .dp-dot 上——WebKit 不支持 input 的伪元素，
- * 大圆套小圆也画不准，选中态直接整圆实心填充。
- */
-.dp-choice {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: var(--dp-font-sm, 12px);
-  cursor: pointer;
-}
-
-.dp-dot-input {
-  position: absolute;
-  width: 14px;
-  height: 14px;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-
-.dp-dot {
-  flex: 0 0 auto;
-  width: 14px;
-  height: 14px;
-  border: 1.5px solid var(--md-sys-color-outline-variant, #c9d2de);
-  border-radius: 50%;
-  background: transparent;
-  transition: border-color 140ms ease, background 140ms ease;
-}
-
-.dp-dot-input:hover + .dp-dot {
-  background: var(--md-sys-color-surface-container-high, #e9eef6);
-}
-
-.dp-dot-input:checked + .dp-dot {
-  border-color: var(--md-sys-color-primary, #0b57d0);
-  background: var(--md-sys-color-primary, #0b57d0);
-}
-
-.dp-dot-input:focus-visible + .dp-dot {
-  outline: 2px solid var(--md-sys-color-primary, #0b57d0);
-  outline-offset: 2px;
-}
-
-.dp-dot-input:disabled + .dp-dot {
-  opacity: 0.45;
-}
-
-.dp-choice:has(.dp-dot-input:disabled) {
-  cursor: not-allowed;
 }
