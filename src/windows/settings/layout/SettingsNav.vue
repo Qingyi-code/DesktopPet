@@ -1,20 +1,15 @@
 <script lang="ts">
-export type TabId = 'general' | 'theme' | 'pet' | 'panel' | 'llm' | 'plugins' | 'about'
+import type { TabId } from '../SettingsPage.vue'
 
-/** 顺序固定：通用 → 主题 → 宠物 → 功能面板 → 模型 → 插件 → 关于（§8.6） */
-export const TABS: ReadonlyArray<{ id: TabId; label: string; icon: string }> = [
-  { id: 'general', label: '通用', icon: 'tune' },
-  { id: 'theme', label: '主题', icon: 'palette' },
-  { id: 'pet', label: '宠物', icon: 'pets' },
-  { id: 'panel', label: '功能面板', icon: 'dashboard' },
-  { id: 'llm', label: '模型', icon: 'psychology' },
-  { id: 'plugins', label: '插件', icon: 'extension' },
-  { id: 'about', label: '关于', icon: 'info' },
-]
+export type NavTab = {
+  id: TabId
+  label: string
+  icon: string
+}
 </script>
 
 <script setup lang="ts">
-defineProps<{ active: TabId }>()
+defineProps<{ active: TabId; tabs: ReadonlyArray<NavTab> }>()
 
 const emit = defineEmits<{ (e: 'select', id: TabId): void }>()
 </script>
@@ -23,7 +18,7 @@ const emit = defineEmits<{ (e: 'select', id: TabId): void }>()
 
   <nav class="settings-nav">
     <button
-      v-for="tab in TABS"
+      v-for="tab in tabs"
       :key="tab.id"
       type="button"
       class="nav-item"
@@ -40,10 +35,11 @@ const emit = defineEmits<{ (e: 'select', id: TabId): void }>()
 
 <style scoped>
 .settings-nav {
+  padding: var(--dp-space-2, 8px);
   display: flex;
   flex-direction: column;
-  gap: var(--dp-space-1, 4px);
-  width: 104px;
+  gap: var(--dp-space-4, 8px);
+  width: 160px;
   flex: 0 0 auto;
   /* md-icon 默认字体是 Outlined，显式指到 Rounded 才有 FILL 轴 */
   --md-icon-font: 'Material Symbols Rounded';
@@ -52,7 +48,7 @@ const emit = defineEmits<{ (e: 'select', id: TabId): void }>()
 .nav-item {
   border: 0;
   border-radius: 999px;
-  padding: var(--dp-space-1, 4px) var(--dp-space-2, 8px);
+  padding: var(--dp-space-3, 12px) var(--dp-space-4, 16px);
   display: flex;
   align-items: center;
   gap: var(--dp-space-2, 8px);
@@ -68,14 +64,6 @@ const emit = defineEmits<{ (e: 'select', id: TabId): void }>()
 .nav-item.is-active {
   background: var(--md-sys-color-secondary-container, #e8def8);
   color: var(--md-sys-color-on-secondary-container, #1d192b);
-}
-
-.nav-item md-icon {
-  overflow: hidden;
-}
-
-.nav-item.is-active md-icon {
-  font-variation-settings: 'FILL' 1;
 }
 
 .nav-item-label {
