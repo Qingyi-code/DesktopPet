@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { readBoolean, readNumberValue, readStringValue } from './events'
+import { readBoolean, readNumberValue, readStringValue } from '../../../../src/components/ui/m3/events'
 
 it('boolean 只在严格 true 时为真', () => {
   expect(readBoolean({ selected: true }, 'selected')).toBe(true)

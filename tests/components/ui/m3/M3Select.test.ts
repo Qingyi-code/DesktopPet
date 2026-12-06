@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import M3Select from './M3Select.vue'
+import M3Select from '../../../../src/components/ui/m3/M3Select.vue'
 
 it('渲染选项文本与 aria-label', async () => {
   const html = await renderToString(

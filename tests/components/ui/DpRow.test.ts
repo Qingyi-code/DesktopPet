@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import DpRow from './DpRow.vue'
+import DpRow from '../../../src/components/ui/DpRow.vue'
 
 describe('DpRow', () => {
   it('渲染标签与控件', async () => {

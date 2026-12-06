@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import DpSection from './DpSection.vue'
+import DpSection from '../../../src/components/ui/DpSection.vue'
 
 describe('DpSection', () => {
   it('把标题渲染进 h3', async () => {

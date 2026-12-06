@@ -2,7 +2,7 @@
 import { expect, it, describe } from 'vitest'
 import { createApp, h, nextTick, ref } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import M3Slider from './M3Slider.vue'
+import M3Slider from '../../../../src/components/ui/m3/M3Slider.vue'
 
 it('渲染 md-slider 的 min/max/step 与 aria-label', async () => {
   const html = await renderToString(

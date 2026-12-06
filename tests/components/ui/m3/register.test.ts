@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest'
-import mainSource from '../../../main.ts?raw'
+import mainSource from '../../../../src/main.ts?raw'
 import pluginApiDoc from '../../../../docs/plugin-api.md?raw'
 import pluginGuideDoc from '../../../../docs/plugin-guide.md?raw'
-import { M3_HOST_ONLY_TAGS, M3_UI_TAGS } from './tags'
+import { M3_HOST_ONLY_TAGS, M3_UI_TAGS } from '../../../../src/components/ui/m3/tags'
 
 const pluginSources = import.meta.glob('../../../../plugins-src/**/*.{js,vue}', {
   eager: true,

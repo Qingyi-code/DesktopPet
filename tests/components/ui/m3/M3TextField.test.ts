@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import M3TextField from './M3TextField.vue'
+import M3TextField from '../../../../src/components/ui/m3/M3TextField.vue'
 
 it('密码框带 type/value/aria-label', async () => {
   const html = await renderToString(

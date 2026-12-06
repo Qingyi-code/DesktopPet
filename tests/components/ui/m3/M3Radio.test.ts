@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import M3Radio from './M3Radio.vue'
+import M3Radio from '../../../../src/components/ui/m3/M3Radio.vue'
 
 it('radio 用 id + label[for]，并显式 aria-label', async () => {
   const html = await renderToString(

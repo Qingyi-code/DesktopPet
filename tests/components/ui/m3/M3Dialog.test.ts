@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import M3Dialog from './M3Dialog.vue'
+import M3Dialog from '../../../../src/components/ui/m3/M3Dialog.vue'
 
 it('三个 slot 都渲染在 md-dialog 内', async () => {
   const html = await renderToString(
