@@ -67,7 +67,7 @@ import { computed, onUnmounted, ref } from 'vue'
 import SettingSection from './layout/SettingSection.vue'
 import ThemeCard from './ThemeCard.vue'
 import ThemeGenerateDialog from './ThemeGenerateDialog.vue'
-import SettingChipRow from './layout/SettingChipRow.vue'
+import SettingChipRow from './components/SettingChipRow.vue'
 import defaultThemeJson from '../../theme/default.json'
 import {
   applyTheme,

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import SettingRow from './SettingRow.vue'
+import SettingRow from '../layout/SettingRow.vue'
 import M3TextField from '../../../components/ui/m3/M3TextField.vue'
 import { parseNumberSetting } from './number-value'
 

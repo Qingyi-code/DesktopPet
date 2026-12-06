@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import SettingTextFieldRow from '../../../../src/windows/settings/layout/SettingTextFieldRow.vue'
+import SettingTextFieldRow from '../../../../src/windows/settings/components/SettingTextFieldRow.vue'
 
 it('渲染文本框并透传 type/placeholder/disabled', async () => {
   const html = await renderToString(

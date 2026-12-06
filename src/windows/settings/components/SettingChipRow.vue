@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import SettingRow from './SettingRow.vue'
+import SettingRow from '../layout/SettingRow.vue'
 import M3FilterChip from '../../../components/ui/m3/M3FilterChip.vue'
 
 const props = withDefaults(

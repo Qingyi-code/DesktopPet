@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import SettingSelectRow from '../../../../src/windows/settings/layout/SettingSelectRow.vue'
+import SettingSelectRow from '../../../../src/windows/settings/components/SettingSelectRow.vue'
 
 const options = [
   { value: 'remember', label: '记住位置' },

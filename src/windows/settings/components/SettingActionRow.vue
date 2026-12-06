@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import SettingRow from './SettingRow.vue'
+import SettingRow from '../layout/SettingRow.vue'
 
 withDefaults(
   defineProps<{

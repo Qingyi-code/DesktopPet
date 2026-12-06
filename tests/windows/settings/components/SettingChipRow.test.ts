@@ -2,7 +2,7 @@
 import { expect, it } from 'vitest'
 import { createApp, h, nextTick } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import SettingChipRow from '../../../../src/windows/settings/layout/SettingChipRow.vue'
+import SettingChipRow from '../../../../src/windows/settings/components/SettingChipRow.vue'
 
 const options = [
   { value: 'system', label: '跟随系统' },

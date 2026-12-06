@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import SettingRow from './SettingRow.vue'
-import M3Select from '../../../components/ui/m3/M3Select.vue'
+import SettingRow from '../layout/SettingRow.vue'
+import M3TextField from '../../../components/ui/m3/M3TextField.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -12,9 +12,10 @@ const props = withDefaults(
     modelValue?: string | null
     defaultValue?: string
     ariaLabel?: string
-    options: ReadonlyArray<{ value: string; label: string }>
+    type?: 'text' | 'password' | 'number' | 'search'
+    placeholder?: string
   }>(),
-  { disabled: false, size: 'md', modelValue: null, defaultValue: '' }
+  { disabled: false, size: 'md', modelValue: null, defaultValue: '', type: 'text' }
 )
 
 const emit = defineEmits<{
@@ -22,19 +23,18 @@ const emit = defineEmits<{
   change: [value: string]
 }>()
 
-const selected = computed(() => (props.modelValue == null ? props.defaultValue : props.modelValue))
+const value = computed(() => (props.modelValue == null ? props.defaultValue : props.modelValue))
 const controlLabel = computed(() => props.ariaLabel ?? props.label)
-const selectSize = computed(() => (props.size === 'xs' ? 'sm' : props.size))
 </script>
 
 <template>
   <SettingRow :label="label" :comment="comment" :size="size">
-    <M3Select
-      :model-value="selected"
-      :options="options"
-      :ariaLabel="controlLabel"
+    <M3TextField
+      :model-value="value"
+      :type="type"
+      :placeholder="placeholder"
       :disabled="disabled"
-      :size="selectSize"
+      :ariaLabel="controlLabel"
       @update:model-value="emit('update:modelValue', $event)"
       @change="emit('change', $event)"
     />

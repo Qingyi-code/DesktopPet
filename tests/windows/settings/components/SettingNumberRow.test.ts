@@ -2,8 +2,8 @@
 import { expect, it } from 'vitest'
 import { createApp, h, nextTick, ref } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import { parseNumberSetting } from '../../../../src/windows/settings/layout/number-value'
-import SettingNumberRow from '../../../../src/windows/settings/layout/SettingNumberRow.vue'
+import { parseNumberSetting } from '../../../../src/windows/settings/components/number-value'
+import SettingNumberRow from '../../../../src/windows/settings/components/SettingNumberRow.vue'
 
 it('parseNumberSetting 把空串和非有限数字归一为 null', () => {
   expect(parseNumberSetting('')).toBeNull()

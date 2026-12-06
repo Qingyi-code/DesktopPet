@@ -110,7 +110,7 @@
 import { ref } from 'vue'
 import SettingRow from './layout/SettingRow.vue'
 import M3Dialog from '../../components/ui/m3/M3Dialog.vue'
-import SettingChipRow from './layout/SettingChipRow.vue'
+import SettingChipRow from './components/SettingChipRow.vue'
 import M3TextField from '../../components/ui/m3/M3TextField.vue'
 import type { LlmModelConfig } from '../../services/llm/models'
 import { createDraft, draftOf, draftToModel, validateDraft, withType } from './llm-model'

@@ -22,7 +22,7 @@
 <script setup lang="ts">
 import SettingRow from './layout/SettingRow.vue'
 import SettingSection from './layout/SettingSection.vue'
-import SettingChipRow from './layout/SettingChipRow.vue'
+import SettingChipRow from './components/SettingChipRow.vue'
 import M3Select from '../../components/ui/m3/M3Select.vue'
 import type { Settings, SettingsPatch } from '../../services/settings'
 

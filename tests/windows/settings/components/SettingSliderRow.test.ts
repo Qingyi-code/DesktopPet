@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import SettingSliderRow from '../../../../src/windows/settings/layout/SettingSliderRow.vue'
+import SettingSliderRow from '../../../../src/windows/settings/components/SettingSliderRow.vue'
 
 it('透传滑块范围与 aria-label，不暴露 defaultValue', async () => {
   const html = await renderToString(

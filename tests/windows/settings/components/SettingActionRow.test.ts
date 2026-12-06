@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import SettingActionRow from '../../../../src/windows/settings/layout/SettingActionRow.vue'
+import SettingActionRow from '../../../../src/windows/settings/components/SettingActionRow.vue'
 
 it('按 tone 渲染内置按钮并透传 disabled', async () => {
   const html = await renderToString(

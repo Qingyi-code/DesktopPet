@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import SettingSwitchRow from '../../../../src/windows/settings/layout/SettingSwitchRow.vue'
+import SettingSwitchRow from '../../../../src/windows/settings/components/SettingSwitchRow.vue'
 
 it('渲染 label/comment 并把 label 作为 ariaLabel', async () => {
   const html = await renderToString(
