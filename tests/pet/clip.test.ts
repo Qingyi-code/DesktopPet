@@ -1,5 +1,5 @@
 import { afterEach, describe, it, expect, vi } from 'vitest'
-import { createGifClip, resolveClipSource } from './clip'
+import { createGifClip, resolveClipSource } from '../../src/pet/clip'
 
 afterEach(() => {
   vi.useRealTimers()

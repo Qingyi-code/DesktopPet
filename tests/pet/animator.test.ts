@@ -1,7 +1,7 @@
 import { afterEach, describe, it, expect, vi } from 'vitest'
-import { PetAnimator } from './animator'
-import { createGifClip, createPlaceholderClip } from './clip'
-import { parseStateConfig } from './state-machine'
+import { PetAnimator } from '../../src/pet/animator'
+import { createGifClip, createPlaceholderClip } from '../../src/pet/clip'
+import { parseStateConfig } from '../../src/pet/state-machine'
 
 afterEach(() => {
   vi.useRealTimers()

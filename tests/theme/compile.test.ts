@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest'
-import { compileTheme, parseThemeFile, resolveScheme, toCssVars } from './compile'
-import { exportOf, serializeTheme } from './library'
-import { DEFAULT_SETTINGS } from '../services/settings'
-import type { ThemeFile } from './types'
-import defaultThemeJson from './default.json'
+import { compileTheme, parseThemeFile, resolveScheme, toCssVars } from '../../src/theme/compile'
+import { exportOf, serializeTheme } from '../../src/theme/library'
+import { DEFAULT_SETTINGS } from '../../src/services/settings'
+import type { ThemeFile } from '../../src/theme/types'
+import defaultThemeJson from '../../src/theme/default.json'
 
 const builtin: ThemeFile = {
   $version: 2,

@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { reactive } from 'vue'
-import { DEFAULT_SETTINGS } from '../services/settings'
-import { generateColors } from './generate'
-import * as library from './library'
+import { DEFAULT_SETTINGS } from '../../src/services/settings'
+import { generateColors } from '../../src/theme/generate'
+import * as library from '../../src/theme/library'
 import {
   addGeneratedTheme,
   applyTheme,
@@ -12,8 +12,8 @@ import {
   exportOf,
   swatchesOf,
   themeSlug,
-} from './library'
-import type { ThemeFile, ThemeSource } from './types'
+} from '../../src/theme/library'
+import type { ThemeFile, ThemeSource } from '../../src/theme/types'
 
 const builtin: ThemeFile = {
   $version: 2,

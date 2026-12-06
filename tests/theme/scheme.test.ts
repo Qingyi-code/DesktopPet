@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { notifyScheme, readScheme, subscribeScheme } from './scheme'
+import { notifyScheme, readScheme, subscribeScheme } from '../../src/theme/scheme'
 
 describe('scheme', () => {
   it('readScheme 优先读宿主生效的 data-scheme', () => {

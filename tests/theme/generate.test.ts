@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error type error without @types/node package
 import { readFile } from 'node:fs/promises'
-import { COLOR_TOKENS, DEFAULT_SEED, DEFAULT_SHAPE, DEFAULT_SUCCESS_SEED } from './tokens'
-import { buildThemeFile, generateColors, normalizeHex } from './generate'
+import { COLOR_TOKENS, DEFAULT_SEED, DEFAULT_SHAPE, DEFAULT_SUCCESS_SEED } from '../../src/theme/tokens'
+import { buildThemeFile, generateColors, normalizeHex } from '../../src/theme/generate'
 
 declare const process: { env: Record<string, string | undefined> }
 
@@ -43,7 +43,7 @@ describe('generateColors', () => {
 
   it('默认主题文件与生成结果一致（WRITE_DEFAULT_THEME=1 时重写）', async () => {
     const expected = buildThemeFile({ id: 'default', name: '默认', source, shape: DEFAULT_SHAPE })
-    const url = new URL('./default.json', import.meta.url)
+    const url = new URL('../../src/theme/default.json', import.meta.url)
     if (process.env.WRITE_DEFAULT_THEME === '1') {
       // @ts-expect-error type error without @types/node package
       const { writeFile } = await import('node:fs/promises')

@@ -4,7 +4,7 @@ import {
   canTransition,
   parseStateConfig,
   resolveTrigger,
-} from './state-machine'
+} from '../../src/pet/state-machine'
 
 const goodRaw = {
   initial: 'idle',

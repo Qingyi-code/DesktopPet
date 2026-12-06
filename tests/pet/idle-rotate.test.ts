@@ -1,5 +1,5 @@
 import { afterEach, describe, it, expect, vi } from 'vitest'
-import { createIdleRotate } from './idle-rotate'
+import { createIdleRotate } from '../../src/pet/idle-rotate'
 
 afterEach(() => {
   vi.useRealTimers()

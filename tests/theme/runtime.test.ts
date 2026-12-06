@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest'
-import { createThemeRuntime, initThemeBridge } from './runtime'
-import type { ThemeTarget } from './runtime'
-import { subscribeScheme } from './scheme'
-import type { ThemeFile } from './types'
-import { DEFAULT_SETTINGS } from '../services/settings'
-import type { ColorMode } from '../services/settings'
+import { createThemeRuntime, initThemeBridge } from '../../src/theme/runtime'
+import type { ThemeTarget } from '../../src/theme/runtime'
+import { subscribeScheme } from '../../src/theme/scheme'
+import type { ThemeFile } from '../../src/theme/types'
+import { DEFAULT_SETTINGS } from '../../src/services/settings'
+import type { ColorMode } from '../../src/services/settings'
 
 const builtin: ThemeFile = {
   $version: 2,
