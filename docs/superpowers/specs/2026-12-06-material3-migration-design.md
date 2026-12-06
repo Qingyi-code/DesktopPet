@@ -42,7 +42,7 @@
 - 不为第三方旧插件保留 `--dp-color-*`；不为旧插件做运行时兼容。
 - 不迁移宠物窗口的动画与绘制逻辑，只把其中颜色引用换成 M3。
 - 不改面板网格的拖拽、列数、布局算法，只换颜色来源与按钮组件。
-- 图标默认使用 Material Symbols Rounded 字体（npm 包 material-symbols，本地打包）；`md-icon-button` 内用 ligature span。（2026-12-06 修订：设置导航引入该字体）
+- 不引入 Material Symbols 字体；图标用自绘 SVG（如设置导航的雪碧图 symbol + use）/ 现有字形。（2026-12-06 修订：设置导航改自绘图标，字体已移除）
 - 不做逐 M3 角色的高级编辑；重新生成会覆盖旧角色表。
 - 不做主题商店、在线下载、按插件单独配主题。
 - 不保证 Safari 16.4 以下；Tauri 的 WebView 按现代 WebKit 处理。
@@ -237,7 +237,7 @@ interface ThemeFileV2 {
 - 插件只能通过 CSS 变量和 `::part()` 定制外观，不能穿透 MWC 内部 Shadow DOM。
 - `md-switch` / `md-radio` / `md-checkbox` 需要显式 `aria-label`；radio 用 `id` + `<label for>`，不要包进 `<label>`。
 - 卡片内容区较窄时，`md-outlined-select` 的菜单容易被子元素 `overflow` 裁切；插件应设置 `menu-positioning="fixed"`。
-- 图标默认 Material Symbols Rounded 字体（npm 包 material-symbols，本地打包）：`md-icon-button` 的 slot 内放 ligature span；`md-icon` 不列入 UI Kit 保证。（2026-12-06 修订：设置导航引入该字体）
+- 不依赖 Material Symbols：图标用自绘 SVG / 内联 SVG；`md-icon` 不列入 UI Kit 保证。（2026-12-06 修订：设置导航改自绘图标，字体已移除）
 - UI Kit 标签清单写进 `docs/plugin-api.md`；删除或重命名标签属于插件 API 破坏性变更。
 
 ### 6. 插件源
@@ -349,7 +349,7 @@ cd plugins-src/weather && npx vite build
 - **UI Kit 版本耦合**：插件使用 `md-*` 后，宿主升级 MWC 可能改变属性/事件/视觉；UI Kit 清单和版本号必须写进插件文档，删除标签按破坏性变更处理。
 - **全局 registry**：`customElements` 每个 WebView 一份；宿主注册与插件重复注册会冲突，插件必须只使用不定义。
 - **菜单裁切**：`md-select` 的菜单在插件卡片/抽屉的 `overflow: hidden` 内可能被裁切；UI Kit 文档要求窄容器设置 `menu-positioning="fixed"`。
-- **图标**：Material Symbols Rounded 字体（npm 包 material-symbols，本地打包），`md-icon-button` 内用 ligature span；需要确认 MWC 对非 `md-icon` 子节点的尺寸处理。（2026-12-06 修订：设置导航引入该字体）
+- **图标**：不引入 Material Symbols，图标用自绘 SVG（雪碧图 symbol + use）；需要确认 MWC 对非 `md-icon` 子节点的尺寸处理。（2026-12-06 修订：设置导航改自绘图标，字体已移除）
 
 ## 交给构建者
 
