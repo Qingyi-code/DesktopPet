@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { defineConfig } from "vite";
 import vue from "@vitejs/plugin-vue";
 // @ts-expect-error type error without @types/node package
@@ -16,6 +17,16 @@ export default defineConfig(() => ({
       },
     }),
   ],
+
+  // MCU 0.4.0 的 ESM 产物里有不带扩展名的相对导入，Node 原生加载不了：
+  // 测试里让 Vite 处理这个包，而不是外部化给 Node。
+  test: {
+    server: {
+      deps: {
+        inline: [/@material\/material-color-utilities/],
+      },
+    },
+  },
 
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //

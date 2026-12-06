@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core'
 import { normalizeCols } from '../lib/grid'
+import { normalizeThemeFile } from '../theme/compile'
 import type { ThemeFile } from '../theme/types'
 import {
   createModel,
@@ -144,9 +145,14 @@ export function mergeSettings(raw: unknown): Settings {
   if (!isRecord(merged.general)) merged.general = structuredClone(DEFAULT_SETTINGS.general)
   const general = merged.general as Record<string, unknown>
   general.themes = Array.isArray(general.themes)
-    ? general.themes.filter((theme) => isRecord(theme) && typeof theme.id === 'string')
+    ? general.themes
+        .filter((theme) => isRecord(theme) && typeof theme.id === 'string')
+        .map((theme) => normalizeThemeFile(theme))
+        .filter((theme): theme is ThemeFile => theme !== null)
     : []
-  if (!isRecord(general.currentTheme)) general.currentTheme = null
+  general.currentTheme = isRecord(general.currentTheme)
+    ? normalizeThemeFile(general.currentTheme)
+    : null
   // panel 被手改成非对象时整组回落：直接 cast 会让 cols 读到 undefined
   if (!isRecord(merged.panel)) merged.panel = structuredClone(DEFAULT_SETTINGS.panel)
   const panel = merged.panel as Record<string, unknown>

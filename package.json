@@ -12,9 +12,11 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
+    "theme:default": "WRITE_DEFAULT_THEME=1 vitest run src/theme/generate.test.ts",
     "tauri": "tauri"
   },
   "dependencies": {
+    "@material/material-color-utilities": "^0.4.0",
     "@material/web": "^2.5.0",
     "@tauri-apps/api": "^2",
     "@tauri-apps/plugin-opener": "^2",

@@ -34,6 +34,27 @@ describe('mergeSettings', () => {
     expect(merged.general.themeDirty).toBe(false)
   })
 
+  it('加载时把 v1 主题补成 v2', () => {
+    const s = mergeSettings({
+      general: {
+        themes: [
+          {
+            $version: 1,
+            id: 'old',
+            name: '旧',
+            schemes: { light: { colors: { primary: '#112233' } }, dark: { colors: {} } },
+          },
+        ],
+      },
+    })
+    expect(s.general.themes[0].$version).toBe(2)
+    expect(s.general.themes[0].source).toEqual({
+      seed: '#112233',
+      variant: 'tonalSpot',
+      contrast: 0,
+    })
+  })
+
   it('损坏的主题字段被纠正成空库与默认快照', () => {
     const merged = mergeSettings({ general: { themes: 'oops', currentTheme: 42 } })
     expect(merged.general.themes).toEqual([])

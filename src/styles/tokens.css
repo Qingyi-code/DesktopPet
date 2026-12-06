@@ -15,23 +15,58 @@ body,
 }
 
 :root {
-  --dp-color-primary: #0B57D0;
-  --dp-color-on-primary: #FFFFFF;
-  --dp-color-surface: #FBFCFF;
-  --dp-color-on-surface: #10161E;
-  --dp-color-on-surface-variant: #5F6B7A;
-  --dp-color-surface-container-lowest: #FFFFFF;
-  --dp-color-surface-container-low: #F7F9FC;
-  --dp-color-surface-container: #F1F4F9;
-  --dp-color-surface-container-high: #E9EEF6;
-  --dp-color-surface-container-highest: #E1E8F2;
-  --dp-color-outline: #78838F;
-  --dp-color-outline-variant: #C9D2DE;
-  --dp-color-error: #B3261E;
-  --dp-color-success: #2E6B45;
+  --md-sys-color-primary: #495d92;
+  --md-sys-color-on-primary: #ffffff;
+  --md-sys-color-surface: #faf8ff;
+  --md-sys-color-on-surface: #1a1b21;
+  --md-sys-color-on-surface-variant: #45464f;
+  --md-sys-color-surface-container-lowest: #ffffff;
+  --md-sys-color-surface-container-low: #f4f3fa;
+  --md-sys-color-surface-container: #eeedf4;
+  --md-sys-color-surface-container-high: #e8e7ef;
+  --md-sys-color-surface-container-highest: #e2e2e9;
+  --md-sys-color-outline: #757780;
+  --md-sys-color-outline-variant: #c5c6d0;
+  --md-sys-color-error: #ba1a1a;
+  --md-sys-color-success: #2d6a44;
+  /* 运行时主题失败时的 M3 baseline 兜底角色 */
+  --md-sys-color-primary-container: #EADDFF;
+  --md-sys-color-on-primary-container: #21005D;
+  --md-sys-color-secondary: #625B71;
+  --md-sys-color-on-secondary: #FFFFFF;
+  --md-sys-color-secondary-container: #E8DEF8;
+  --md-sys-color-on-secondary-container: #1D192B;
+  --md-sys-color-tertiary: #7D5260;
+  --md-sys-color-on-tertiary: #FFFFFF;
+  --md-sys-color-tertiary-container: #FFD8E4;
+  --md-sys-color-on-tertiary-container: #31111D;
+  --md-sys-color-error-container: #F9DEDC;
+  --md-sys-color-on-error-container: #410E0B;
+  --md-sys-color-inverse-surface: #313033;
+  --md-sys-color-inverse-on-surface: #F4EFF4;
   --dp-shape-radius-sm: 8px;
   --dp-shape-radius-md: 14px;
   --dp-shape-radius-lg: 20px;
+  --md-sys-shape-corner-small: var(--dp-shape-radius-sm);
+  --md-sys-shape-corner-medium: var(--dp-shape-radius-md);
+  --md-sys-shape-corner-large: var(--dp-shape-radius-lg);
+  --md-sys-shape-corner-extra-large: var(--dp-shape-radius-lg);
+  --md-sys-shape-corner-full: 9999px;
+  /* bridge: remove in token sweep */
+  --dp-color-primary: var(--md-sys-color-primary);
+  --dp-color-on-primary: var(--md-sys-color-on-primary);
+  --dp-color-surface: var(--md-sys-color-surface);
+  --dp-color-on-surface: var(--md-sys-color-on-surface);
+  --dp-color-on-surface-variant: var(--md-sys-color-on-surface-variant);
+  --dp-color-surface-container-lowest: var(--md-sys-color-surface-container-lowest);
+  --dp-color-surface-container-low: var(--md-sys-color-surface-container-low);
+  --dp-color-surface-container: var(--md-sys-color-surface-container);
+  --dp-color-surface-container-high: var(--md-sys-color-surface-container-high);
+  --dp-color-surface-container-highest: var(--md-sys-color-surface-container-highest);
+  --dp-color-outline: var(--md-sys-color-outline);
+  --dp-color-outline-variant: var(--md-sys-color-outline-variant);
+  --dp-color-error: var(--md-sys-color-error);
+  --dp-color-success: var(--md-sys-color-success);
   /* 与 macOS 标准窗口一致的 10pt 圆角（1 CSS px = 1pt） */
   --dp-window-radius: 10px;
   /* 字号：设置面板的四级文字层级 */

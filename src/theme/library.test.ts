@@ -16,9 +16,10 @@ import {
 import type { ThemeFile } from './types'
 
 const builtin: ThemeFile = {
-  $version: 1,
+  $version: 2,
   id: 'default',
   name: '默认',
+  source: { seed: '#0B57D0', variant: 'tonalSpot', contrast: 0 },
   shape: { 'radius-md': '14px' },
   schemes: {
     light: { colors: { primary: '#0B57D0', surface: '#FBFCFF' } },
@@ -34,9 +35,10 @@ describe('主题库', () => {
   it('应用部分主题后，未写的 token 回默认', () => {
     const general = withThemes([
       {
-        $version: 1,
+        $version: 2,
         id: 'x',
         name: 'X',
+        source: { seed: '#111111', variant: 'tonalSpot', contrast: 0 },
         schemes: { light: { colors: { primary: '#111' } }, dark: { colors: {} } },
       },
     ])
@@ -141,11 +143,17 @@ describe('主题库', () => {
   })
 
   it('条目缺 scheme 或缺 schemes 时用内置主题补全', () => {
-    const half = { $version: 1, id: 'half', name: '半', schemes: {} } as ThemeFile
+    const half = {
+      $version: 2,
+      id: 'half',
+      name: '半',
+      source: { seed: '#000000', variant: 'tonalSpot', contrast: 0 },
+      schemes: {},
+    } as ThemeFile
     expect(effectiveOf(half, builtin).schemes.light.colors).toEqual(builtin.schemes.light.colors)
     expect(effectiveOf(half, builtin).schemes.dark.colors).toEqual(builtin.schemes.dark.colors)
 
-    const broken = { $version: 1, id: 'broken', name: 'B' } as unknown as ThemeFile
+    const broken = { $version: 2, id: 'broken', name: 'B' } as unknown as ThemeFile
     expect(effectiveOf(broken, builtin).schemes.light.colors).toEqual(builtin.schemes.light.colors)
   })
 

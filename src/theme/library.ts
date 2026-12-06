@@ -1,6 +1,6 @@
 import type { Settings } from '../services/settings'
-import { isShapeToken } from './tokens'
-import type { SchemeName, ThemeFile } from './types'
+import { DEFAULT_SEED, isShapeToken } from './tokens'
+import type { SchemeName, ThemeFile, ThemeSource } from './types'
 
 export type General = Settings['general']
 
@@ -41,6 +41,17 @@ export function currentOf(general: General, builtin: ThemeFile): ThemeFile {
   return clone(candidate)
 }
 
+/** 旧条目没有 source：按 v1 规则从 light.primary 反推，颜色值保持不变。 */
+function sourceOf(entry: ThemeFile): ThemeSource {
+  if (entry.source) return entry.source
+  const primary = entry.schemes?.light?.colors?.primary
+  return {
+    seed: typeof primary === 'string' && primary !== '' ? primary : DEFAULT_SEED,
+    variant: 'tonalSpot',
+    contrast: 0,
+  }
+}
+
 /** 默认主题整份打底，再用条目覆盖——只写几个色的主题也不会露出半边透明界面。 */
 export function effectiveOf(entry: ThemeFile, builtin: ThemeFile): ThemeFile {
   const schemes = {} as ThemeFile['schemes']
@@ -55,9 +66,10 @@ export function effectiveOf(entry: ThemeFile, builtin: ThemeFile): ThemeFile {
     }
   }
   return {
-    $version: 1,
+    $version: 2,
     id: entry.id,
     name: entry.name,
+    source: sourceOf(entry),
     shape: { ...(builtin.shape ?? {}), ...(entry.shape ?? {}) },
     schemes,
   }

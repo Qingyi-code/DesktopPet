@@ -1,11 +1,31 @@
 import type { ColorMode } from '../services/settings'
-import { isColorToken, isShapeToken } from './tokens'
-import type { SchemeName, ThemeFile } from './types'
+import { COLOR_TOKENS, DEFAULT_SEED, isColorToken, isShapeToken } from './tokens'
+import type {
+  ContrastLevel,
+  SchemeName,
+  ThemeFile,
+  ThemeSource,
+  ThemeVariant,
+} from './types'
 
 const SCHEMES: SchemeName[] = ['light', 'dark']
+const VARIANTS: ThemeVariant[] = ['tonalSpot', 'vibrant', 'expressive', 'neutral', 'monochrome']
+const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function isHex(value: unknown): value is string {
+  return typeof value === 'string' && HEX.test(value.trim())
+}
+
+function isVariant(value: unknown): value is ThemeVariant {
+  return typeof value === 'string' && (VARIANTS as string[]).includes(value)
+}
+
+function isContrast(value: unknown): value is ContrastLevel {
+  return value === 0 || value === 0.5 || value === 1
 }
 
 /**
@@ -27,6 +47,74 @@ function tokenRecord(
     if (typeof value === 'string' && value !== '') out[key] = value
   }
   return out
+}
+
+/** v1 没有 source：从 light.primary 反推一颗种子，颜色值本身不重算。 */
+function lightPrimary(raw: Record<string, unknown>): string | null {
+  const schemes = raw.schemes
+  if (!isRecord(schemes)) return null
+  const light = schemes.light
+  if (!isRecord(light)) return null
+  const colors = light.colors
+  if (!isRecord(colors)) return null
+  return isHex(colors.primary) ? colors.primary.trim() : null
+}
+
+/**
+ * source 完整合法就原样保留；否则按 v1 规则推导。
+ * 推导只补 source，不重算颜色——导入的旧主题必须看起来一模一样。
+ */
+function sourceOf(raw: Record<string, unknown>): ThemeSource {
+  const candidate = isRecord(raw.source) ? raw.source : null
+  if (candidate && isHex(candidate.seed) && isVariant(candidate.variant) && isContrast(candidate.contrast)) {
+    const source: ThemeSource = {
+      seed: candidate.seed.trim(),
+      variant: candidate.variant,
+      contrast: candidate.contrast,
+    }
+    if (isHex(candidate.successSeed)) source.successSeed = candidate.successSeed.trim()
+    return source
+  }
+
+  const source: ThemeSource = {
+    seed: lightPrimary(raw) ?? DEFAULT_SEED,
+    variant: 'tonalSpot',
+    contrast: 0,
+  }
+  if (candidate && isHex(candidate.successSeed)) source.successSeed = candidate.successSeed.trim()
+  return source
+}
+
+/**
+ * 设置里读到的主题统一升到 v2：缺 source 的旧文件只补来源，
+ * 颜色保持原值，避免"打开设置页主题就变样"。
+ */
+export function normalizeThemeFile(raw: unknown): ThemeFile | null {
+  if (!isRecord(raw)) return null
+  const id = typeof raw.id === 'string' ? raw.id.trim() : ''
+  if (!id || !isRecord(raw.schemes)) return null
+
+  const unknown = new Set<string>()
+  const schemes = {} as ThemeFile['schemes']
+  for (const scheme of SCHEMES) {
+    const candidate = raw.schemes[scheme]
+    schemes[scheme] = {
+      colors: isRecord(candidate)
+        ? tokenRecord(candidate.colors, isColorToken, unknown)
+        : {},
+    }
+  }
+
+  const name = typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim() : id
+  const shape = tokenRecord(raw.shape, isShapeToken, new Set<string>())
+  return {
+    $version: 2,
+    id,
+    name,
+    source: sourceOf(raw),
+    ...(Object.keys(shape).length ? { shape } : {}),
+    schemes,
+  }
 }
 
 function fallback(builtin: ThemeFile, reason: string): { theme: ThemeFile; warnings: string[] } {
@@ -76,7 +164,7 @@ export function compileTheme(
   if (unknown.size) warnings.push(`未知 token 已忽略：${[...unknown].join('、')}`)
 
   return {
-    theme: { $version: 1, id, name, shape, schemes },
+    theme: { $version: 2, id, name, source: sourceOf(raw), shape, schemes },
     warnings,
   }
 }
@@ -115,9 +203,10 @@ export function parseThemeFile(
   return {
     ok: true,
     theme: {
-      $version: 1,
+      $version: 2,
       id,
       name,
+      source: sourceOf(raw),
       shape: tokenRecord(raw.shape, isShapeToken, unknown),
       schemes,
     },
@@ -131,13 +220,15 @@ export function resolveScheme(mode: ColorMode, systemIsDark: boolean): SchemeNam
 }
 
 /**
- * 变量名必须与 `styles/tokens.css` 一致：颜色 `--dp-color-*`、
+ * 变量名必须与 `styles/tokens.css` 一致：颜色 `--md-sys-color-*`、
  * 圆角 `--dp-shape-*`。名字对不上就等于没换主题。
  */
 export function toCssVars(theme: ThemeFile, scheme: SchemeName): Record<string, string> {
   const vars: Record<string, string> = {}
-  for (const [key, value] of Object.entries(theme.schemes[scheme].colors)) {
-    vars[`--dp-color-${key}`] = value
+  const colors = theme.schemes[scheme].colors
+  for (const token of COLOR_TOKENS) {
+    const value = colors[token]
+    if (typeof value === 'string' && value !== '') vars[`--md-sys-color-${token}`] = value
   }
   for (const [key, value] of Object.entries(theme.shape ?? {})) {
     vars[`--dp-shape-${key}`] = value

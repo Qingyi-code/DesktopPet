@@ -7,9 +7,10 @@ import { DEFAULT_SETTINGS } from '../services/settings'
 import type { ColorMode } from '../services/settings'
 
 const builtin: ThemeFile = {
-  $version: 1,
+  $version: 2,
   id: 'default',
   name: '默认',
+  source: { seed: '#0B57D0', variant: 'tonalSpot', contrast: 0 },
   shape: { 'radius-md': '14px' },
   schemes: {
     light: { colors: { primary: '#0B57D0', surface: '#FBFCFF' } },
@@ -19,9 +20,10 @@ const builtin: ThemeFile = {
 
 /** 同一组 scheme、不同色值：用来验证"换主题也要通知" */
 const other: ThemeFile = {
-  $version: 1,
+  $version: 2,
   id: 'other',
   name: '另一个',
+  source: { seed: '#111111', variant: 'tonalSpot', contrast: 0 },
   schemes: {
     light: { colors: { primary: '#111111' } },
     dark: { colors: { primary: '#EEEEEE' } },
@@ -56,7 +58,8 @@ describe('createThemeRuntime', () => {
       onSchemeResolved: (scheme) => seen.push(scheme),
     })
     expect(rt.apply(builtin, 'light')).toBe('light')
-    expect(vars.get('--dp-color-primary')).toBe('#0B57D0')
+    expect(vars.get('--md-sys-color-primary')).toBe('#0B57D0')
+    expect(vars.has('--dp-color-primary')).toBe(false)
     expect(seen).toEqual(['light'])
     expect(root.dataset.scheme).toBe('light')
   })
@@ -65,7 +68,7 @@ describe('createThemeRuntime', () => {
     const { root, vars } = fakeRoot()
     const rt = createThemeRuntime({ systemDark: () => false, root })
     rt.apply(other, 'dark')
-    expect(vars.get('--dp-color-primary')).toBe('#EEEEEE')
+    expect(vars.get('--md-sys-color-primary')).toBe('#EEEEEE')
     expect(root.dataset.scheme).toBe('dark')
   })
 
@@ -118,7 +121,7 @@ describe('initThemeBridge', () => {
       root,
     })
 
-    expect(vars.get('--dp-color-primary')).toBe('#0B57D0')
+    expect(vars.get('--md-sys-color-primary')).toBe('#495d92')
     mode = 'dark'
     fire()
     await new Promise((resolve) => setTimeout(resolve, 0))

@@ -6,9 +6,10 @@ import type { ThemeFile } from './types'
 import defaultThemeJson from './default.json'
 
 const builtin: ThemeFile = {
-  $version: 1,
+  $version: 2,
   id: 'default',
   name: '默认',
+  source: { seed: '#0B57D0', variant: 'tonalSpot', contrast: 0 },
   shape: { 'radius-md': '14px' },
   schemes: {
     light: { colors: { primary: '#0B57D0', surface: '#FBFCFF' } },
@@ -73,6 +74,22 @@ describe('compileTheme', () => {
     expect(warnings.join()).toContain('not-a-token')
   })
 
+  it('v1 主题编译成 v2，source 由 primary 推导', () => {
+    const { theme } = compileTheme(
+      {
+        $version: 1,
+        id: 'x',
+        name: 'X',
+        schemes: { light: { colors: { primary: '#112233', 'not-a-token': '#fff' } } },
+      },
+      builtin
+    )
+    expect(theme.$version).toBe(2)
+    expect(theme.source).toEqual({ seed: '#112233', variant: 'tonalSpot', contrast: 0 })
+    expect(theme.schemes.light.colors.primary).toBe('#112233')
+    expect(theme.schemes.light.colors['not-a-token']).toBeUndefined()
+  })
+
   it('内置主题两套都带 success', () => {
     const theme = defaultThemeJson as unknown as ThemeFile
     expect(theme.schemes.light.colors.success).toBeTypeOf('string')
@@ -128,7 +145,22 @@ describe('resolveScheme', () => {
 describe('toCssVars', () => {
   it('输出完整变量名并带 shape', () => {
     const vars = toCssVars(builtin, 'light')
-    expect(vars['--dp-color-primary']).toBe('#0B57D0')
+    expect(vars['--md-sys-color-primary']).toBe('#0B57D0')
+    expect(vars['--dp-shape-radius-md']).toBe('14px')
+  })
+
+  it('toCssVars 只写 md 颜色与 dp 圆角，未知 key 不写', () => {
+    const theme = {
+      ...builtin,
+      schemes: {
+        ...builtin.schemes,
+        light: { colors: { primary: '#123456', 'not-a-token': '#fff' } },
+      },
+    }
+    const vars = toCssVars(theme, 'light')
+    expect(vars['--md-sys-color-primary']).toBe('#123456')
+    expect(vars['--dp-color-primary']).toBeUndefined()
+    expect(vars['--md-sys-color-not-a-token']).toBeUndefined()
     expect(vars['--dp-shape-radius-md']).toBe('14px')
   })
 })
