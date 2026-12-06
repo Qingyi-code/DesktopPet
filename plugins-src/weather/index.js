@@ -19,8 +19,7 @@ const STYLE = `
 }
 .wx-arrow { width: 11px; height: 11px; flex: none; fill: currentColor; }
 .wx-refresh {
-  margin-left: auto; border: 0; padding: 2px; background: none; cursor: pointer;
-  color: var(--md-sys-color-on-surface-variant); display: flex;
+  margin-left: auto; color: var(--md-sys-color-on-surface-variant); display: flex;
 }
 .wx-refresh:hover { color: var(--md-sys-color-primary); }
 .wx-refresh:disabled { cursor: default; }
@@ -44,20 +43,8 @@ const STYLE = `
   font-size: 9px; line-height: 1.05; color: var(--md-sys-color-on-surface-variant); text-align: center;
 }
 .wx-note { margin: 0; font-size: 10px; color: var(--md-sys-color-on-surface-variant); }
-.wx-form { display: flex; gap: 6px; }
-.wx-input {
-  flex: 1; min-width: 0; border: 1px solid var(--md-sys-color-outline-variant);
-  border-radius: 8px; padding: 6px 8px;
-  font: inherit; font-size: 12px;
-  background: var(--md-sys-color-surface-container-lowest); color: var(--md-sys-color-on-surface);
-}
-.wx-input::placeholder { color: var(--md-sys-color-on-surface-variant); }
-.wx-btn {
-  border: 0; border-radius: 8px; padding: 6px 10px; cursor: pointer;
-  font: inherit; font-size: 12px;
-  background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary);
-}
-.wx-btn:disabled { opacity: 0.5; cursor: default; }
+.wx-form { display: flex; gap: 6px; align-items: center; }
+/* 控件用宿主 UI Kit 的 MWC 组件（清单与约定见 docs/plugin-api.md） */
 `
 
 const weatherCard = {

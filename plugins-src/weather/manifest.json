@@ -1,0 +1,21 @@
+{
+  "id": "com.desktoppet.weather",
+  "name": "天气 Vue",
+  "version": "0.1.0",
+  "main": "index.js",
+  "engines": { "pet": "^1.0.0" },
+  "contributes": {
+    "cards": [
+      {
+        "id": "weather",
+        "title": "天气 Vue",
+        "defaultSize": "small",
+        "sizes": [
+          { "id": "small", "w": 2, "h": 2, "label": "方" },
+          { "id": "tall", "w": 2, "h": 3, "label": "高" }
+        ],
+        "window": { "defaultWidth": 520, "defaultHeight": 420, "minWidth": 320, "minHeight": 260 }
+      }
+    ]
+  }
+}
