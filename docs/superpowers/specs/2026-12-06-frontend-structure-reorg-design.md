@@ -94,7 +94,7 @@ tests/
 
 ## 验证
 
-- 迁移前基线：`npm test` = 82 个测试文件 / 497 个测试通过；`npx vue-tsc --noEmit` 通过。
+- 迁移前基线：`npm test` = 82 个测试文件 / 496 个测试通过；`npx vue-tsc --noEmit` 通过。
 - 迁移后 `src/**/*.test.ts` 为 0；`tests/` 承载 68 个原 `src` 测试。
-- 新增结构守门测试后：`npm test` = 83 个测试文件 / 499 个测试通过。
+- 新增结构守门测试后：`npm test` = 83 个测试文件 / 498 个测试通过。
 - 最终 `npm run build` 通过。

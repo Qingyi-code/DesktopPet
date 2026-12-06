@@ -19,7 +19,7 @@
 - 每个任务结束必须运行 `npm test` 和 `npx vue-tsc --noEmit`，两者通过才允许提交。
 - 提交只写显式路径，禁止 `git add -A`；开始前工作区必须干净。
 - 不追改 `docs/superpowers/plans/` 与 `docs/superpowers/specs/` 里的历史路径。
-- 迁移前基线：82 个测试文件 / 497 个测试；新增结构守门测试后期望 83 个文件 / 499 个测试。
+- 迁移前基线：82 个测试文件 / 496 个测试；新增结构守门测试后期望 83 个文件 / 498 个测试。
 
 ## Review Focus
 
@@ -51,7 +51,7 @@ Expected: 无输出。若有输出，停止并让用户先提交或 stash；尤�
 
 Run: `npm test`
 
-Expected: `Test Files 82 passed (82)`、`Tests 497 passed (497)`。
+Expected: `Test Files 82 passed (82)`、`Tests 496 passed (496)`。
 
 Run: `npx vue-tsc --noEmit`
 
@@ -124,7 +124,7 @@ Expected: 10 个测试文件全部通过。
 
 Run: `npm test`
 
-Expected: 82 个测试文件 / 497 个测试全部通过。
+Expected: 82 个测试文件 / 496 个测试全部通过。
 
 Run: `npx vue-tsc --noEmit`
 
@@ -194,7 +194,7 @@ Expected: 26 个测试文件全部通过。
 
 Run: `npm test`
 
-Expected: 82 个测试文件 / 497 个测试全部通过。
+Expected: 82 个测试文件 / 496 个测试全部通过。
 
 Run: `npx vue-tsc --noEmit`
 
@@ -259,7 +259,7 @@ Expected: 9 个测试文件全部通过。
 
 Run: `npm test`
 
-Expected: 82 个测试文件 / 497 个测试全部通过。
+Expected: 82 个测试文件 / 496 个测试全部通过。
 
 Run: `npx vue-tsc --noEmit`
 
@@ -321,7 +321,7 @@ Expected: 9 个测试通过（spacing 5 + typography 4）。
 
 Run: `npm test`
 
-Expected: 82 个测试文件 / 497 个测试全部通过。
+Expected: 82 个测试文件 / 496 个测试全部通过。
 
 Run: `npx vue-tsc --noEmit`
 
@@ -387,7 +387,7 @@ Expected: 11 个测试文件全部通过。
 
 Run: `npm test`
 
-Expected: 82 个测试文件 / 497 个测试全部通过。
+Expected: 82 个测试文件 / 496 个测试全部通过。
 
 Run: `npx vue-tsc --noEmit`
 
@@ -455,7 +455,7 @@ Expected: 9 个测试文件全部通过。
 
 Run: `npm test`
 
-Expected: 82 个测试文件 / 497 个测试全部通过。
+Expected: 82 个测试文件 / 496 个测试全部通过。
 
 Run: `npx vue-tsc --noEmit`
 
@@ -515,7 +515,7 @@ import PetWindow from './windows/pet/PetWindow.vue'
 
 Run: `npm test`
 
-Expected: 82 个测试文件 / 497 个测试全部通过。
+Expected: 82 个测试文件 / 496 个测试全部通过。
 
 Run: `npx vue-tsc --noEmit`
 
@@ -598,7 +598,7 @@ import CardHost from './card/CardHost.vue'
 
 Run: `npm test`
 
-Expected: 82 个测试文件 / 497 个测试全部通过。
+Expected: 82 个测试文件 / 496 个测试全部通过。
 
 Run: `npx vue-tsc --noEmit`
 
@@ -673,7 +673,7 @@ import PanelWindow from './windows/panel/PanelWindow.vue'
 
 Run: `npm test`
 
-Expected: 82 个测试文件 / 497 个测试全部通过。
+Expected: 82 个测试文件 / 496 个测试全部通过。
 
 Run: `npx vue-tsc --noEmit`
 
@@ -765,7 +765,7 @@ import ThemeCard from '../../../src/windows/settings/ThemeCard.vue'
 
 Run: `npm test`
 
-Expected: 82 个测试文件 / 497 个测试全部通过。
+Expected: 82 个测试文件 / 496 个测试全部通过。
 
 Run: `npx vue-tsc --noEmit`
 
@@ -831,7 +831,7 @@ import WindowChrome from '../shared/WindowChrome.vue'
 
 Run: `npm test`
 
-Expected: 82 个测试文件 / 497 个测试全部通过。
+Expected: 82 个测试文件 / 496 个测试全部通过。
 
 Run: `npx vue-tsc --noEmit`
 
@@ -900,7 +900,7 @@ Expected: 2 个测试通过。
 
 Run: `npm test`
 
-Expected: `Test Files 83 passed (83)`、`Tests 499 passed (499)`。
+Expected: `Test Files 83 passed (83)`、`Tests 498 passed (498)`。
 
 - [ ] **Step 4: 运行类型检查和生产构建**
 
@@ -938,6 +938,6 @@ git commit -m "test: guard window entry paths and test placement"
 - [ ] `src/components/` 下只剩 `ui/`。
 - [ ] `src` 下没有 `.test.ts`；原 68 个测试位于 `tests/`。
 - [ ] `plugins-src/**/*.test.js` 未被移动。
-- [ ] `npm test` = 83 个测试文件 / 499 个测试通过。
+- [ ] `npm test` = 83 个测试文件 / 498 个测试通过。
 - [ ] `npx vue-tsc --noEmit` 通过。
 - [ ] `npm run build` 通过。
