@@ -54,9 +54,44 @@ body,
   --md-sys-shape-corner-full: 9999px;
   /* 与 macOS 标准窗口一致的 10pt 圆角（1 CSS px = 1pt） */
   --dp-window-radius: 10px;
-  /* 字号：设置面板的四级文字层级 */
-  --dp-font-xs: 11px;  /* 辅助文字：hint、徽标、紧凑按钮文字 */
-  --dp-font-sm: 12px;  /* 正文与控件默认字号（缺省层级） */
-  --dp-font-md: 13px;  /* 块标题（DpSection / 分组标题） */
-  --dp-font-lg: 15px;  /* 图标按钮字形（面板内最大字号） */
+  /* M3 type scale 角色（数值 = M3 默认）。MWC 组件直接消费这些变量，
+     字体族必须显式声明：组件自身兜底是 Roboto，不声明会与宿主 system-ui 不一致 */
+  --md-sys-typescale-body-large-font: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --md-sys-typescale-body-large-size: 1rem;
+  --md-sys-typescale-body-large-weight: 400;
+  --md-sys-typescale-body-large-line-height: 1.5rem;
+  --md-sys-typescale-body-medium-font: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --md-sys-typescale-body-medium-size: 0.875rem;
+  --md-sys-typescale-body-medium-weight: 400;
+  --md-sys-typescale-body-medium-line-height: 1.25rem;
+  --md-sys-typescale-body-small-font: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --md-sys-typescale-body-small-size: 0.75rem;
+  --md-sys-typescale-body-small-weight: 400;
+  --md-sys-typescale-body-small-line-height: 1rem;
+  --md-sys-typescale-label-large-font: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --md-sys-typescale-label-large-size: 0.875rem;
+  --md-sys-typescale-label-large-weight: 500;
+  --md-sys-typescale-label-large-line-height: 1.25rem;
+  --md-sys-typescale-label-medium-font: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --md-sys-typescale-label-medium-size: 0.75rem;
+  --md-sys-typescale-label-medium-weight: 500;
+  --md-sys-typescale-label-medium-line-height: 1rem;
+  --md-sys-typescale-label-small-font: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --md-sys-typescale-label-small-size: 0.6875rem;
+  --md-sys-typescale-label-small-weight: 500;
+  --md-sys-typescale-label-small-line-height: 1rem;
+  --md-sys-typescale-title-medium-font: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --md-sys-typescale-title-medium-size: 1rem;
+  --md-sys-typescale-title-medium-weight: 500;
+  --md-sys-typescale-title-medium-line-height: 1.5rem;
+  --md-sys-typescale-headline-small-font: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --md-sys-typescale-headline-small-size: 1.5rem;
+  --md-sys-typescale-headline-small-weight: 400;
+  --md-sys-typescale-headline-small-line-height: 2rem;
+  /* 字号：插件兼容别名（deprecated: 宿主请用 md-sys-typescale 角色）
+     值随排版体系升级调整（2026-12），详见 docs/plugin-api.md */
+  --dp-font-xs: var(--md-sys-typescale-body-small-size);
+  --dp-font-sm: var(--md-sys-typescale-body-medium-size);
+  --dp-font-md: var(--md-sys-typescale-title-medium-size);
+  --dp-font-lg: var(--md-sys-typescale-label-large-size);
 }
