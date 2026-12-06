@@ -6,7 +6,7 @@ defineProps<{
   active: boolean
   /** 当前主题有未保存修改时显示红点 */
   dirty: boolean
-  /** 4×2 网格：上排浅色 scheme、下排深色 scheme，各 4 个关键色 */
+  /** 5×2 网格：上排浅色 scheme、下排深色 scheme，各 5 个关键角色 */
   swatches: { light: string[]; dark: string[] }
 }>()
 
@@ -108,7 +108,7 @@ const emit = defineEmits<{
   flex: 1;
   width: 100%;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 0;
 }
 

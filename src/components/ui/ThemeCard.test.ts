@@ -4,8 +4,8 @@ import { renderToString } from 'vue/server-renderer'
 import ThemeCard from './ThemeCard.vue'
 
 const SWATCHES = {
-  light: ['#0B57D0', '#FBFCFF', '#F1F4F9', '#10161E'],
-  dark: ['#8AB4F8', '#10161E', '#1A222C', '#FFFFFF'],
+  light: ['#495d92', '#faf8ff', '#e8e7ef', '#1a1b21', '#ba1a1a'],
+  dark: ['#b2c5ff', '#2f3036', '#47454f', '#e3e2e9', '#ffb4ab'],
 }
 
 function render(props: { active: boolean; dirty: boolean }): Promise<string> {
@@ -21,10 +21,10 @@ describe('ThemeCard', () => {
     expect(html).toContain('title="default"')
   })
 
-  it('色块是 4×2 网格共 8 格', async () => {
+  it('色块是 5×2 网格共 10 格', async () => {
     const html = await render({ active: false, dirty: false })
     expect(html).toContain('swatch-grid')
-    expect(html.match(/class="swatch"/g)).toHaveLength(8)
+    expect(html.match(/class="swatch"/g)).toHaveLength(10)
   })
 
   it('激活时带 is-active 与 ✓', async () => {

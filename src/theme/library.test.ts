@@ -1,17 +1,19 @@
 import { describe, it, expect } from 'vitest'
 import { reactive } from 'vue'
 import { DEFAULT_SETTINGS } from '../services/settings'
+import { generateColors } from './generate'
 import {
   applyTheme,
   currentOf,
   deleteTheme,
   effectiveOf,
   exportOf,
-  resetToken,
+  regenerateTheme,
+  resetShape,
   saveCurrent,
   swatchesOf,
   themeSlug,
-  updateToken,
+  updateShape,
 } from './library'
 import type { ThemeFile } from './types'
 
@@ -50,25 +52,43 @@ describe('主题库', () => {
     expect(next.themeDirty).toBe(false)
   })
 
-  it('编辑只改指定 scheme，并置脏', () => {
-    const next = updateToken(withThemes([]), 'dark', 'surface', '#000', builtin)
-    expect(next.currentTheme?.schemes.dark.colors.surface).toBe('#000')
-    expect(next.currentTheme?.schemes.light.colors.surface).toBe(
-      builtin.schemes.light.colors.surface
+  it('形状编辑只改 shape 并置脏', () => {
+    const next = updateShape(withThemes([]), 'radius-md', '12px', builtin)
+    expect(next.currentTheme?.shape?.['radius-md']).toBe('12px')
+    expect(next.themeDirty).toBe(true)
+  })
+
+  it('形状恢复默认', () => {
+    const edited = updateShape(withThemes([]), 'radius-md', '12px', builtin)
+    expect(resetShape(edited, 'radius-md', builtin).currentTheme?.shape?.['radius-md']).toBe('14px')
+  })
+
+  it('非法形状 token 直接返回原对象', () => {
+    const general = withThemes([])
+    expect(updateShape(general, 'not-a-shape', '1px', builtin)).toBe(general)
+    expect(resetShape(general, 'not-a-shape', builtin)).toBe(general)
+  })
+
+  it('重新生成覆盖两套角色表并更新 source', () => {
+    const source = { seed: '#FF0000', variant: 'vibrant' as const, contrast: 0.5 as const }
+    const next = regenerateTheme(withThemes([]), source, builtin)
+    expect(next.currentTheme?.source).toEqual(source)
+    expect(next.currentTheme?.schemes.light.colors.primary).toBe(
+      generateColors(source, 'light').primary
+    )
+    expect(next.currentTheme?.schemes.dark.colors.primary).toBe(
+      generateColors(source, 'dark').primary
     )
     expect(next.themeDirty).toBe(true)
   })
 
-  it('单 token 恢复默认', () => {
-    const edited = updateToken(withThemes([]), 'light', 'surface', '#000', builtin)
-    const next = resetToken(edited, 'light', 'surface', builtin)
-    expect(next.currentTheme?.schemes.light.colors.surface).toBe(
-      builtin.schemes.light.colors.surface
-    )
+  it('色卡取 5 个关键角色', () => {
+    expect(swatchesOf(builtin).light).toHaveLength(5)
+    expect(swatchesOf(builtin).dark).toHaveLength(5)
   })
 
   it('来源是默认时保存新建 custom-1，并拒绝重名', () => {
-    const edited = updateToken(withThemes([]), 'light', 'surface', '#000', builtin)
+    const edited = updateShape(withThemes([]), 'radius-md', '12px', builtin)
     const saved = saveCurrent(edited, '我的主题', builtin)
     expect(saved.error).toBeUndefined()
     expect(saved.general.themes.map((t) => t.id)).toEqual(['custom-1'])
@@ -80,11 +100,11 @@ describe('主题库', () => {
 
   it('来源是库条目时保存覆盖它而不是新增', () => {
     const first = saveCurrent(
-      updateToken(withThemes([]), 'light', 'surface', '#000', builtin),
+      updateShape(withThemes([]), 'radius-md', '12px', builtin),
       'A',
       builtin
     ).general
-    const second = saveCurrent(updateToken(first, 'light', 'surface', '#222', builtin), 'B', builtin)
+    const second = saveCurrent(updateShape(first, 'radius-md', '16px', builtin), 'B', builtin)
       .general
     expect(second.themes).toHaveLength(1)
     expect(second.themes[0].id).toBe('custom-1')
@@ -93,14 +113,14 @@ describe('主题库', () => {
 
   it('删除当前来源：保留配色、来源回默认、置脏', () => {
     const saved = saveCurrent(
-      updateToken(withThemes([]), 'light', 'surface', '#000', builtin),
+      updateShape(withThemes([]), 'radius-md', '12px', builtin),
       'A',
       builtin
     ).general
     const next = deleteTheme(saved, 'custom-1')
     expect(next.themes).toEqual([])
     expect(next.themeId).toBe('default')
-    expect(currentOf(next, builtin).schemes.light.colors.surface).toBe('#000')
+    expect(currentOf(next, builtin).shape?.['radius-md']).toBe('12px')
     expect(next.themeDirty).toBe(true)
   })
 
@@ -111,12 +131,6 @@ describe('主题库', () => {
     expect(exported.schemes.light.colors).toEqual(builtin.schemes.light.colors)
   })
 
-  it('色卡取四个关键色，明暗各一排', () => {
-    const swatches = swatchesOf(currentOf(withThemes([]), builtin))
-    expect(swatches.light).toHaveLength(4)
-    expect(swatches.dark).toHaveLength(4)
-  })
-
   it('文件名规范化', () => {
     expect(themeSlug('午夜.json')).toBe('')
     expect(themeSlug('my.theme.json')).toBe('my.theme')
@@ -124,14 +138,14 @@ describe('主题库', () => {
 
   it('设置被 Vue 包成响应式后仍能读写当前主题（代理不能交给 structuredClone）', () => {
     const edited = reactive(
-      updateToken(withThemes([]), 'light', 'surface', '#000', builtin)
+      updateShape(withThemes([]), 'radius-md', '12px', builtin)
     )
     expect(() => currentOf(edited, builtin)).not.toThrow()
-    expect(currentOf(edited, builtin).schemes.light.colors.surface).toBe('#000')
+    expect(currentOf(edited, builtin).shape?.['radius-md']).toBe('12px')
 
     const saved = saveCurrent(edited, 'A', builtin)
     expect(saved.error).toBeUndefined()
-    expect(saved.general.themes[0].schemes.light.colors.surface).toBe('#000')
+    expect(saved.general.themes[0].shape?.['radius-md']).toBe('12px')
   })
 
   it('损坏的当前快照回落默认主题', () => {
@@ -159,7 +173,7 @@ describe('主题库', () => {
 
   it('来源指向库条目但快照丢失时保存新建而不是覆盖', () => {
     const saved = saveCurrent(
-      updateToken(withThemes([]), 'light', 'surface', '#000', builtin),
+      updateShape(withThemes([]), 'radius-md', '12px', builtin),
       'A',
       builtin
     ).general

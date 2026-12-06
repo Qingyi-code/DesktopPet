@@ -1,4 +1,5 @@
 import type { Settings } from '../services/settings'
+import { generateColors } from './generate'
 import { DEFAULT_SEED, isShapeToken } from './tokens'
 import type { SchemeName, ThemeFile, ThemeSource } from './types'
 
@@ -7,7 +8,7 @@ export type General = Settings['general']
 const BUILTIN_ID = 'default'
 const CUSTOM_ID = /^custom-(\d+)$/
 const SCHEMES: SchemeName[] = ['light', 'dark']
-const SWATCH_TOKENS = ['primary', 'surface', 'surface-container-high', 'on-surface']
+const SWATCH_TOKENS = ['primary', 'surface', 'surface-container-high', 'on-surface', 'error']
 
 function clone<T>(value: T): T {
   // 不能用 structuredClone：设置里的对象一旦进了 Vue 就是 Proxy，
@@ -88,46 +89,45 @@ export function applyTheme(general: General, id: string, builtin: ThemeFile): Ge
   }
 }
 
-function writeToken(theme: ThemeFile, scheme: SchemeName, token: string, value: string): void {
-  if (isShapeToken(token)) {
-    theme.shape = { ...(theme.shape ?? {}), [token]: value }
-    return
-  }
-  theme.schemes[scheme].colors[token] = value
-}
-
-export function updateToken(
+/** 主题编辑只动 shape：颜色整表由种子色生成（v2），不再逐角色手改。 */
+export function updateShape(
   general: General,
-  scheme: SchemeName,
   token: string,
   value: string,
   builtin: ThemeFile
 ): General {
+  if (!isShapeToken(token)) return general
   const theme = currentOf(general, builtin)
-  writeToken(theme, scheme, token, value)
+  theme.shape = { ...(theme.shape ?? {}), [token]: value }
   return { ...general, currentTheme: theme, themeDirty: true }
 }
 
-export function resetToken(
+export function resetShape(general: General, token: string, builtin: ThemeFile): General {
+  if (!isShapeToken(token)) return general
+  const theme = currentOf(general, builtin)
+  const fallback = builtin.shape?.[token]
+  if (fallback === undefined) delete theme.shape?.[token]
+  else theme.shape = { ...(theme.shape ?? {}), [token]: fallback }
+  // 恢复也是一次编辑：不置脏会让"保存"按钮点不了，改动就丢了。
+  return { ...general, currentTheme: theme, themeDirty: true }
+}
+
+/** 换种子/风格/对比度：整表重算，明暗两套一起换。 */
+export function regenerateTheme(
   general: General,
-  scheme: SchemeName,
-  token: string,
+  source: ThemeSource,
   builtin: ThemeFile
 ): General {
   const theme = currentOf(general, builtin)
-  const fallback = isShapeToken(token)
-    ? builtin.shape?.[token]
-    : builtin.schemes[scheme].colors[token]
-  if (isShapeToken(token)) {
-    if (fallback === undefined) delete theme.shape?.[token]
-    else theme.shape = { ...(theme.shape ?? {}), [token]: fallback }
-  } else if (fallback === undefined) {
-    delete theme.schemes[scheme].colors[token]
-  } else {
-    theme.schemes[scheme].colors[token] = fallback
+  const next: ThemeFile = {
+    ...theme,
+    source,
+    schemes: {
+      light: { colors: generateColors(source, 'light') },
+      dark: { colors: generateColors(source, 'dark') },
+    },
   }
-  // 恢复也是一次编辑：不置脏会让"保存"按钮点不了，改动就丢了。
-  return { ...general, currentTheme: theme, themeDirty: true }
+  return { ...general, currentTheme: next, themeDirty: true }
 }
 
 export function resetAll(general: General): General {
