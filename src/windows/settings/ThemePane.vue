@@ -43,22 +43,6 @@
       </DpRow>
     </DpSection>
 
-    <md-filled-button
-      type="button"
-      class="save-action"
-      :disabled="!general.themeDirty"
-      @click="startSave"
-    >
-      将当前配色保存到主题库
-    </md-filled-button>
-
-    <form v-if="saveOpen" class="save-row" @submit.prevent="confirmSave">
-      <input v-model="saveName" class="name-input" placeholder="主题名称" />
-      <md-filled-button type="submit">确定</md-filled-button>
-      <md-outlined-button type="button" @click="saveOpen = false">取消</md-outlined-button>
-      <span v-if="saveError" class="dp-message error">{{ saveError }}</span>
-    </form>
-
     <ul v-if="menu" class="menu" :style="{ left: `${menu.x}px`, top: `${menu.y}px` }">
       <li>
         <button
@@ -103,8 +87,7 @@ import {
   exportOf,
   findEntry,
   importTheme,
-  regenerateTheme,
-  saveCurrent,
+  addGeneratedTheme,
   serializeTheme,
   swatchesOf,
   themeSlug,
@@ -136,9 +119,6 @@ const REASONS = {
 } as const
 
 const notice = ref('')
-const saveOpen = ref(false)
-const saveName = ref('')
-const saveError = ref('')
 const menu = ref<{ x: number; y: number; theme: ThemeFile } | null>(null)
 const generateOpen = ref(false)
 
@@ -179,11 +159,10 @@ async function commit(patch: SettingsPatch, success?: string): Promise<boolean> 
 async function pick(theme: ThemeFile): Promise<void> {
   if (theme.id === general.value.themeId) return
   if (general.value.themeDirty && !window.confirm('当前修改未保存，继续会覆盖')) return
-  const ok = await commit(
+  await commit(
     { general: applyTheme(general.value, theme.id, builtin) },
     `已切换到「${theme.name}」`
   )
-  if (ok) saveOpen.value = false
 }
 
 function setMode(mode: ColorMode): void {
@@ -194,26 +173,9 @@ function setMode(mode: ColorMode): void {
 /** 校验与"未保存修改"确认都在对话框内做，这里只负责落盘 */
 async function submitGenerate(source: ThemeSource): Promise<boolean> {
   return commit(
-    { general: regenerateTheme(general.value, source, builtin) },
+    { general: addGeneratedTheme(general.value, source, '未命名主题', builtin).general },
     '已按新种子重新生成'
   )
-}
-
-function startSave(): void {
-  const entry = findEntry(general.value, general.value.themeId)
-  saveName.value = entry?.name ?? '我的主题'
-  saveError.value = ''
-  saveOpen.value = true
-}
-
-async function confirmSave(): Promise<void> {
-  const saved = saveCurrent(general.value, saveName.value, builtin)
-  if (saved.error) {
-    saveError.value = saved.error
-    return
-  }
-  const ok = await commit({ general: saved.general }, '已保存到主题库')
-  if (ok) saveOpen.value = false
 }
 
 async function importFile(): Promise<void> {
@@ -243,12 +205,11 @@ async function importFile(): Promise<void> {
       }
     }
 
-    const ok = await commit(
+    await commit(
       { general: importTheme(general.value, parsed.theme, builtin) },
       `已导入「${parsed.theme.name}」`
     )
-    if (ok) saveOpen.value = false
-  } catch (err) {
+    } catch (err) {
     notice.value = err instanceof Error ? err.message : String(err)
   }
 }
@@ -285,11 +246,10 @@ async function removeTheme(theme: ThemeFile): Promise<void> {
   closeMenu()
   if (theme.id === 'default') return
   if (!window.confirm(`删除主题「${theme.name}」？当前配色会保留。`)) return
-  const ok = await commit(
-    { general: deleteTheme(general.value, theme.id) },
+  await commit(
+    { general: deleteTheme(general.value, theme.id, builtin) },
     `已删除「${theme.name}」，配色已保留`
   )
-  if (ok) saveOpen.value = false
 }
 
 onUnmounted(() => {

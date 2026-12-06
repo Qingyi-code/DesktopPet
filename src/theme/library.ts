@@ -1,6 +1,6 @@
 import type { Settings } from '../services/settings'
 import { generateColors } from './generate'
-import { DEFAULT_SEED, isShapeToken } from './tokens'
+import { DEFAULT_SEED } from './tokens'
 import type { SchemeName, ThemeFile, ThemeSource } from './types'
 
 export type General = Settings['general']
@@ -89,29 +89,6 @@ export function applyTheme(general: General, id: string, builtin: ThemeFile): Ge
   }
 }
 
-/** 主题编辑只动 shape：颜色整表由种子色生成（v2），不再逐角色手改。 */
-export function updateShape(
-  general: General,
-  token: string,
-  value: string,
-  builtin: ThemeFile
-): General {
-  if (!isShapeToken(token)) return general
-  const theme = currentOf(general, builtin)
-  theme.shape = { ...(theme.shape ?? {}), [token]: value }
-  return { ...general, currentTheme: theme, themeDirty: true }
-}
-
-export function resetShape(general: General, token: string, builtin: ThemeFile): General {
-  if (!isShapeToken(token)) return general
-  const theme = currentOf(general, builtin)
-  const fallback = builtin.shape?.[token]
-  if (fallback === undefined) delete theme.shape?.[token]
-  else theme.shape = { ...(theme.shape ?? {}), [token]: fallback }
-  // 恢复也是一次编辑：不置脏会让"保存"按钮点不了，改动就丢了。
-  return { ...general, currentTheme: theme, themeDirty: true }
-}
-
 /** 换种子/风格/对比度：整表重算，明暗两套一起换。 */
 export function regenerateTheme(
   general: General,
@@ -143,44 +120,36 @@ function nextCustomId(themes: ThemeFile[]): string {
   return `custom-${max + 1}`
 }
 
-export function saveCurrent(
+/** 命名生成主题：按 source 生成明暗两套配色，入库并立即应用。 */
+export function addGeneratedTheme(
   general: General,
+  source: ThemeSource,
   name: string,
   builtin: ThemeFile
 ): { general: General; error?: string } {
   const trimmed = name.trim()
   if (!trimmed) return { general, error: '名称不能为空' }
-
-  const taken = general.themes.some(
-    (theme) => theme.id !== general.themeId && theme.name === trimmed
-  )
+  const taken = general.themes.some((theme) => theme.name === trimmed)
   if (taken || trimmed === builtin.name) return { general, error: `已有同名主题：${trimmed}` }
-
-  // 来源是默认、或快照丢了（损坏设置），都只能新建：拿内置快照去覆盖库条目会丢数据
-  const fromDefault = general.themeId === BUILTIN_ID || general.currentTheme === null
-  const replacing = fromDefault ? undefined : findEntry(general, general.themeId)
-  const id = replacing ? replacing.id : nextCustomId(general.themes)
-  const snapshot: ThemeFile = { ...currentOf(general, builtin), id, name: trimmed }
-  const themes = replacing
-    ? general.themes.map((theme) => (theme.id === id ? snapshot : theme))
-    : [...general.themes, snapshot]
-
-  return {
-    general: {
-      ...general,
-      themes,
-      themeId: id,
-      currentTheme: snapshot,
-      themeDirty: false,
+  const entry: ThemeFile = {
+    $version: 2,
+    id: nextCustomId(general.themes),
+    name: trimmed,
+    source,
+    ...(builtin.shape ? { shape: clone(builtin.shape) } : {}),
+    schemes: {
+      light: { colors: generateColors(source, 'light') },
+      dark: { colors: generateColors(source, 'dark') },
     },
   }
+  return { general: importTheme(general, entry, builtin) }
 }
 
-export function deleteTheme(general: General, id: string): General {
+export function deleteTheme(general: General, id: string, builtin: ThemeFile): General {
   const themes = general.themes.filter((theme) => theme.id !== id)
   if (general.themeId !== id) return { ...general, themes }
-  // 配色留着，只是来源没了：用户可以马上另存回去，而不是白丢一次调色。
-  return { ...general, themes, themeId: BUILTIN_ID, themeDirty: true }
+  // 没有另存路径了：删掉使用中的主题直接回默认配色，而不是留着旧色让人困惑
+  return applyTheme({ ...general, themes }, BUILTIN_ID, builtin)
 }
 
 export function importTheme(general: General, entry: ThemeFile, builtin: ThemeFile): General {

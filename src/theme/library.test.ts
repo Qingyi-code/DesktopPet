@@ -3,19 +3,16 @@ import { reactive } from 'vue'
 import { DEFAULT_SETTINGS } from '../services/settings'
 import { generateColors } from './generate'
 import {
+  addGeneratedTheme,
   applyTheme,
   currentOf,
   deleteTheme,
   effectiveOf,
   exportOf,
-  regenerateTheme,
-  resetShape,
-  saveCurrent,
   swatchesOf,
   themeSlug,
-  updateShape,
 } from './library'
-import type { ThemeFile } from './types'
+import type { ThemeFile, ThemeSource } from './types'
 
 const builtin: ThemeFile = {
   $version: 2,
@@ -52,76 +49,9 @@ describe('主题库', () => {
     expect(next.themeDirty).toBe(false)
   })
 
-  it('形状编辑只改 shape 并置脏', () => {
-    const next = updateShape(withThemes([]), 'radius-md', '12px', builtin)
-    expect(next.currentTheme?.shape?.['radius-md']).toBe('12px')
-    expect(next.themeDirty).toBe(true)
-  })
-
-  it('形状恢复默认', () => {
-    const edited = updateShape(withThemes([]), 'radius-md', '12px', builtin)
-    expect(resetShape(edited, 'radius-md', builtin).currentTheme?.shape?.['radius-md']).toBe('14px')
-  })
-
-  it('非法形状 token 直接返回原对象', () => {
-    const general = withThemes([])
-    expect(updateShape(general, 'not-a-shape', '1px', builtin)).toBe(general)
-    expect(resetShape(general, 'not-a-shape', builtin)).toBe(general)
-  })
-
-  it('重新生成覆盖两套角色表并更新 source', () => {
-    const source = { seed: '#FF0000', variant: 'vibrant' as const, contrast: 0.5 as const }
-    const next = regenerateTheme(withThemes([]), source, builtin)
-    expect(next.currentTheme?.source).toEqual(source)
-    expect(next.currentTheme?.schemes.light.colors.primary).toBe(
-      generateColors(source, 'light').primary
-    )
-    expect(next.currentTheme?.schemes.dark.colors.primary).toBe(
-      generateColors(source, 'dark').primary
-    )
-    expect(next.themeDirty).toBe(true)
-  })
-
   it('色卡取 5 个关键角色', () => {
     expect(swatchesOf(builtin).light).toHaveLength(5)
     expect(swatchesOf(builtin).dark).toHaveLength(5)
-  })
-
-  it('来源是默认时保存新建 custom-1，并拒绝重名', () => {
-    const edited = updateShape(withThemes([]), 'radius-md', '12px', builtin)
-    const saved = saveCurrent(edited, '我的主题', builtin)
-    expect(saved.error).toBeUndefined()
-    expect(saved.general.themes.map((t) => t.id)).toEqual(['custom-1'])
-    expect(saved.general.themeId).toBe('custom-1')
-    expect(saved.general.themeDirty).toBe(false)
-    const dup = saveCurrent(applyTheme(saved.general, 'default', builtin), '我的主题', builtin)
-    expect(dup.error).toContain('同名')
-  })
-
-  it('来源是库条目时保存覆盖它而不是新增', () => {
-    const first = saveCurrent(
-      updateShape(withThemes([]), 'radius-md', '12px', builtin),
-      'A',
-      builtin
-    ).general
-    const second = saveCurrent(updateShape(first, 'radius-md', '16px', builtin), 'B', builtin)
-      .general
-    expect(second.themes).toHaveLength(1)
-    expect(second.themes[0].id).toBe('custom-1')
-    expect(second.themes[0].name).toBe('B')
-  })
-
-  it('删除当前来源：保留配色、来源回默认、置脏', () => {
-    const saved = saveCurrent(
-      updateShape(withThemes([]), 'radius-md', '12px', builtin),
-      'A',
-      builtin
-    ).general
-    const next = deleteTheme(saved, 'custom-1')
-    expect(next.themes).toEqual([])
-    expect(next.themeId).toBe('default')
-    expect(currentOf(next, builtin).shape?.['radius-md']).toBe('12px')
-    expect(next.themeDirty).toBe(true)
   })
 
   it('导出默认主题时改写 id 与名字', () => {
@@ -137,15 +67,11 @@ describe('主题库', () => {
   })
 
   it('设置被 Vue 包成响应式后仍能读写当前主题（代理不能交给 structuredClone）', () => {
-    const edited = reactive(
-      updateShape(withThemes([]), 'radius-md', '12px', builtin)
+    const generated = reactive(
+      addGeneratedTheme(withThemes([]), builtin.source, 'A', builtin).general
     )
-    expect(() => currentOf(edited, builtin)).not.toThrow()
-    expect(currentOf(edited, builtin).shape?.['radius-md']).toBe('12px')
-
-    const saved = saveCurrent(edited, 'A', builtin)
-    expect(saved.error).toBeUndefined()
-    expect(saved.general.themes[0].shape?.['radius-md']).toBe('12px')
+    expect(() => currentOf(generated, builtin)).not.toThrow()
+    expect(currentOf(generated, builtin).shape?.['radius-md']).toBe('14px')
   })
 
   it('损坏的当前快照回落默认主题', () => {
@@ -170,16 +96,61 @@ describe('主题库', () => {
     const broken = { $version: 2, id: 'broken', name: 'B' } as unknown as ThemeFile
     expect(effectiveOf(broken, builtin).schemes.light.colors).toEqual(builtin.schemes.light.colors)
   })
+})
 
-  it('来源指向库条目但快照丢失时保存新建而不是覆盖', () => {
-    const saved = saveCurrent(
-      updateShape(withThemes([]), 'radius-md', '12px', builtin),
-      'A',
-      builtin
-    ).general
-    const lost = { ...saved, currentTheme: null }
-    const next = saveCurrent(lost, 'B', builtin)
-    expect(next.general.themes.map((theme) => theme.id)).toEqual(['custom-1', 'custom-2'])
-    expect(next.general.themeId).toBe('custom-2')
+describe('addGeneratedTheme', () => {
+  const source: ThemeSource = { seed: '#FF0000', variant: 'vibrant', contrast: 0.5 }
+
+  it('生成明暗两套配色入库并应用', () => {
+    const next = addGeneratedTheme(withThemes([]), source, '我的主题', builtin)
+    expect(next.error).toBeUndefined()
+    expect(next.general.themes.map((t) => t.id)).toEqual(['custom-1'])
+    expect(next.general.themes[0].name).toBe('我的主题')
+    expect(next.general.themes[0].source).toEqual(source)
+    expect(next.general.themeId).toBe('custom-1')
+    expect(next.general.currentTheme?.schemes.light.colors.primary).toBe(
+      generateColors(source, 'light').primary
+    )
+    expect(next.general.currentTheme?.schemes.dark.colors.primary).toBe(
+      generateColors(source, 'dark').primary
+    )
+    expect(next.general.themeDirty).toBe(false)
+  })
+
+  it('空名与纯空格拒绝', () => {
+    expect(addGeneratedTheme(withThemes([]), source, '', builtin).error).toBe('名称不能为空')
+    expect(addGeneratedTheme(withThemes([]), source, '   ', builtin).error).toBe('名称不能为空')
+  })
+
+  it('拒绝与现有条目及内置主题重名', () => {
+    const general = addGeneratedTheme(withThemes([]), source, 'A', builtin).general
+    expect(addGeneratedTheme(general, source, 'A', builtin).error).toContain('同名')
+    expect(addGeneratedTheme(withThemes([]), source, builtin.name, builtin).error).toContain('同名')
+  })
+
+  it('连续添加 id 递增', () => {
+    const first = addGeneratedTheme(withThemes([]), source, 'A', builtin).general
+    const second = addGeneratedTheme(first, source, 'B', builtin)
+    expect(second.general.themes.map((t) => t.id)).toEqual(['custom-1', 'custom-2'])
+    expect(second.general.themeId).toBe('custom-2')
+  })
+})
+
+describe('deleteTheme', () => {
+  it('删除使用中的主题：回默认主题配色，不残留被删主题的色', () => {
+    const generated = addGeneratedTheme(withThemes([]), builtin.source, 'A', builtin).general
+    const next = deleteTheme(generated, 'custom-1', builtin)
+    expect(next.themes).toEqual([])
+    expect(next.themeId).toBe('default')
+    expect(next.currentTheme).toBeNull()
+  })
+
+  it('删除非使用中的主题：只删条目，应用中的不动', () => {
+    const first = addGeneratedTheme(withThemes([]), builtin.source, 'A', builtin).general
+    const second = addGeneratedTheme(first, builtin.source, 'B', builtin).general
+    const next = deleteTheme(second, 'custom-1', builtin)
+    expect(next.themes.map((t) => t.id)).toEqual(['custom-2'])
+    expect(next.themeId).toBe('custom-2')
+    expect(currentOf(next, builtin).name).toBe('B')
   })
 })
