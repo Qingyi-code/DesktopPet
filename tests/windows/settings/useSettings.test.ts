@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { applyPatch, useSettings } from './useSettings'
-import { DEFAULT_SETTINGS } from '../../services/settings'
+import { applyPatch, useSettings } from '../../../src/windows/settings/useSettings'
+import { DEFAULT_SETTINGS } from '../../../src/services/settings'
 
 describe('applyPatch', () => {
   it('只改指定分组，其余保持', () => {

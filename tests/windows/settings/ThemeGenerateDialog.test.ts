@@ -2,8 +2,8 @@
 import { expect, it } from 'vitest'
 import { createApp, h, nextTick } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import ThemeGenerateDialog from './ThemeGenerateDialog.vue'
-import type { ThemeSource } from '../../theme/types'
+import ThemeGenerateDialog from '../../../src/windows/settings/ThemeGenerateDialog.vue'
+import type { ThemeSource } from '../../../src/theme/types'
 
 const source: ThemeSource = { seed: '#0B57D0', variant: 'tonalSpot', contrast: 0 }
 

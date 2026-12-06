@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest'
 import { createSSRApp, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import PetPane from './PetPane.vue'
-import { DEFAULT_SETTINGS } from '../../services/settings'
+import PetPane from '../../../src/windows/settings/PetPane.vue'
+import { DEFAULT_SETTINGS } from '../../../src/services/settings'
 
 it('宠物页用 M3 控件渲染缩放、间隔与位置', async () => {
   const html = await renderToString(

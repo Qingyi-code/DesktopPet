@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest'
 import { createSSRApp, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import GeneralPane from './GeneralPane.vue'
-import { DEFAULT_SETTINGS } from '../../services/settings'
+import GeneralPane from '../../../src/windows/settings/GeneralPane.vue'
+import { DEFAULT_SETTINGS } from '../../../src/services/settings'
 
 it('通用页用 M3 控件渲染关闭行为与语言', async () => {
   const html = await renderToString(

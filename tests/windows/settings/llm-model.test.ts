@@ -9,8 +9,8 @@ import {
   upsertModel,
   validateDraft,
   withType,
-} from './llm-model'
-import { createModel } from '../../services/llm/models'
+} from '../../../src/windows/settings/llm-model'
+import { createModel } from '../../../src/services/llm/models'
 
 it('新建草稿带默认值', () => {
   expect(createDraft('openai', 'id-1')).toMatchObject({

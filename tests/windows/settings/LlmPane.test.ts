@@ -1,10 +1,10 @@
 import { expect, it } from 'vitest'
 import { createSSRApp, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import LlmPane from './LlmPane.vue'
-import { createModel } from '../../services/llm/models'
-import { DEFAULT_SETTINGS } from '../../services/settings'
-import type { Settings } from '../../services/settings'
+import LlmPane from '../../../src/windows/settings/LlmPane.vue'
+import { createModel } from '../../../src/services/llm/models'
+import { DEFAULT_SETTINGS } from '../../../src/services/settings'
+import type { Settings } from '../../../src/services/settings'
 
 // 只渲染结构：层级与点击关闭要真窗口才看得出，这里锁住「列表 + 添加在最后」
 function settingsWith(models: Settings['llm']['models'], activeId: string | null): Settings {

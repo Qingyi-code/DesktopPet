@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest'
 import { createSSRApp, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import PanelPane from './PanelPane.vue'
-import { DEFAULT_SETTINGS } from '../../services/settings'
+import PanelPane from '../../../src/windows/settings/PanelPane.vue'
+import { DEFAULT_SETTINGS } from '../../../src/services/settings'
 
 function render(): Promise<string> {
   return renderToString(

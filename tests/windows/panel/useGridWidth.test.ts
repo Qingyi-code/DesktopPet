@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { nextTick, ref } from 'vue'
 import type { Ref } from 'vue'
-import { trackElementWidth } from './useGridWidth'
-import { columnWidth } from '../../lib/grid'
+import { trackElementWidth } from '../../../src/windows/panel/useGridWidth'
+import { columnWidth } from '../../../src/lib/grid'
 
 interface FakeEl {
   clientWidth: number

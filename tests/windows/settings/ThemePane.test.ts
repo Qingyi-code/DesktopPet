@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest'
 import { createSSRApp, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import ThemePane from './ThemePane.vue'
-import { DEFAULT_SETTINGS } from '../../services/settings'
+import ThemePane from '../../../src/windows/settings/ThemePane.vue'
+import { DEFAULT_SETTINGS } from '../../../src/services/settings'
 
 function render(): Promise<string> {
   const app = createSSRApp({
