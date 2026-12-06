@@ -6,7 +6,7 @@
 
 <script setup lang="ts">
 import { getCurrentWindow } from '@tauri-apps/api/window'
-import WindowChrome from '../../components/WindowChrome.vue'
+import WindowChrome from '../shared/WindowChrome.vue'
 import SettingsPage from './SettingsPage.vue'
 
 function close(): void {

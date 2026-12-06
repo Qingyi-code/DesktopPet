@@ -113,7 +113,7 @@ import AddCardDrawer from './AddCardDrawer.vue'
 import CardFrame from './CardFrame.vue'
 import CardHost from '../card/CardHost.vue'
 import UndoBar from './UndoBar.vue'
-import WindowChrome from '../../components/WindowChrome.vue'
+import WindowChrome from '../shared/WindowChrome.vue'
 import { SETTINGS_CHANGED_EVENT } from '../settings/useSettings'
 import {
   DEFAULT_GRID_COLS,
