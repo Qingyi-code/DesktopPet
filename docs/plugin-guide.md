@@ -230,11 +230,11 @@ mount(el, card)            每个实例一次
   width: 100%;
   height: 100%;
   padding: 0;                            /* 宿主已经给了 10px */
-  color: var(--dp-color-on-surface);
+  color: var(--md-sys-color-on-surface);
   border-radius: var(--dp-shape-radius-md);
 }
-.hint { color: var(--dp-color-on-surface-variant); }
-.block { background: var(--dp-color-surface-container-high); }
+.hint { color: var(--md-sys-color-on-surface-variant); }
+.block { background: var(--md-sys-color-surface-container-high); }
 ```
 
 - 不要给根节点设 `background`、`border`、`box-shadow`：宿主用它们表达 hover / 拖动 / 加载态，盖上去会打架。
@@ -249,9 +249,30 @@ mount(el, card)            每个实例一次
 ```
 
   层级从大到小是 `md(13px) > sm(12px) > xs(11px)`；同一层级内要强调就用 `font-weight: 600`，**不要加大字号**——插件的标题不允许比宿主的分组标题更大。
-- canvas 场景用 `card.theme.getColor('primary')` 取实际色值，并订阅 `card.theme.onChange(cb)` 重绘。
+- canvas 场景用 `card.theme.getColor('primary')` 取实际色值（它读的是 M3 的 primary 角色），并订阅 `card.theme.onChange(cb)` 重绘。
 
-完整的 21 个 token 清单（含字号）见 [`docs/plugin-api.md#theme`](plugin-api.md#theme)。
+完整的 48 个 token 清单（含字号）见 [`docs/plugin-api.md#theme`](plugin-api.md#theme)。
+
+### 使用宿主 UI Kit
+
+按钮、开关、输入框这些控件**直接写 `md-*` 标签**，宿主已经注册好（清单见 [`plugin-api.md#ui-kit`](plugin-api.md#ui-kit)）：
+
+```html
+<md-switch aria-label="置顶"></md-switch>
+<md-outlined-text-field aria-label="备注" value=""></md-outlined-text-field>
+<md-filled-button>保存</md-filled-button>
+```
+
+- **不要打包或 import MWC**：宿主只注册一份，插件再 `import '@material/web/...'` 会因重复 define 直接报错。
+- MWC 组件是 shadow DOM，`<label>` 包不住；`md-switch` / `md-radio` / 输入类必须给 `aria-label`。
+- 自己用 Vite 构建插件时，把 `md-*` 声明成自定义元素，避免 Vue 把它们当组件解析：
+
+```js
+// vite.config.js
+export default {
+  plugins: [vue({ template: { compilerOptions: { isCustomElement: (tag) => tag.startsWith('md-') } } })],
+}
+```
 
 ---
 
@@ -436,7 +457,7 @@ export default {
 实例状态写进 `activate` 闭包了，或者挂在 `CardModule` 上（`this.timer`）。挪到 `mount` 的局部变量里。
 
 **主题变了颜色没变？**
-用了硬编码颜色。换成 `var(--dp-color-*)`；canvas 场景用 `card.theme.getColor()` 并订阅 `onChange`。
+用了硬编码颜色。换成 `var(--md-sys-color-*)`；canvas 场景用 `card.theme.getColor()` 并订阅 `onChange`。
 
 **在 `activate` 里存不了数据？**
 `ctx.services` 上没有 `storage`——它必须绑实例，只在 `CardContext` 上有。插件级持久化用 `sharedStorage`。

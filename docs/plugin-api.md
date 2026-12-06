@@ -274,17 +274,17 @@ for await (const piece of card.services.llm.chat({
 
 | 方法 | 签名 | 语义 |
 | --- | --- | --- |
-| `getColor` | `(token: string) => string` | 读宿主 token 的实际值。颜色 token 传 `'--dp-color-primary'` 或简写 `'primary'` 都行；其余 token 必须传 `--` 开头的全名；拿不到返回空串 |
+| `getColor` | `(token: string) => string` | 读宿主 token 的实际值。颜色 token 传简写 `'primary'` 会解析到 `--md-sys-color-primary`；`'--dp-color-primary'` 这类旧前缀不再特殊处理，按普通全名查、读不到返回空串；其余 token 必须传 `--` 开头的全名 |
 | `scheme` | `() => 'light' \| 'dark'` | 当前生效的明暗（用户强制浅/深色时与系统无关） |
 | `onChange` | `(cb: () => void) => () => void` | 明暗或主题变化时触发，供 canvas 重绘；返回取消订阅 |
 
 `onChange` 在换主题、换明暗、以及"跟随系统"时系统切换这三个场景都会触发；同一套主题重复应用不会重复触发。回调里调 `getColor` 拿到的已经是新主题的色值。
 
-宿主当前提供的 token（`src/styles/tokens.css`，共 21 个）：
+宿主当前提供的 token（`src/styles/tokens.css`，共 48 个）：
 
-颜色（14 个）：
+颜色（41 个 = 37 个 M3 标准角色 + 4 个成功色扩展；值随主题/明暗变化）：
 
-`--dp-color-primary`、`--dp-color-on-primary`、`--dp-color-surface`、`--dp-color-on-surface`、`--dp-color-on-surface-variant`、`--dp-color-surface-container`、`--dp-color-surface-container-low`、`--dp-color-surface-container-lowest`、`--dp-color-surface-container-high`、`--dp-color-surface-container-highest`、`--dp-color-outline`、`--dp-color-outline-variant`、`--dp-color-error`、`--dp-color-success`
+`--md-sys-color-primary`、`--md-sys-color-on-primary`、`--md-sys-color-primary-container`、`--md-sys-color-on-primary-container`、`--md-sys-color-secondary`、`--md-sys-color-on-secondary`、`--md-sys-color-secondary-container`、`--md-sys-color-on-secondary-container`、`--md-sys-color-tertiary`、`--md-sys-color-on-tertiary`、`--md-sys-color-tertiary-container`、`--md-sys-color-on-tertiary-container`、`--md-sys-color-error`、`--md-sys-color-on-error`、`--md-sys-color-error-container`、`--md-sys-color-on-error-container`、`--md-sys-color-background`、`--md-sys-color-on-background`、`--md-sys-color-surface`、`--md-sys-color-on-surface`、`--md-sys-color-surface-variant`、`--md-sys-color-on-surface-variant`、`--md-sys-color-surface-dim`、`--md-sys-color-surface-bright`、`--md-sys-color-surface-container-lowest`、`--md-sys-color-surface-container-low`、`--md-sys-color-surface-container`、`--md-sys-color-surface-container-high`、`--md-sys-color-surface-container-highest`、`--md-sys-color-outline`、`--md-sys-color-outline-variant`、`--md-sys-color-inverse-surface`、`--md-sys-color-inverse-on-surface`、`--md-sys-color-inverse-primary`、`--md-sys-color-shadow`、`--md-sys-color-scrim`、`--md-sys-color-surface-tint`、`--md-sys-color-success`、`--md-sys-color-on-success`、`--md-sys-color-success-container`、`--md-sys-color-on-success-container`
 
 形状（3 个）：
 
@@ -299,9 +299,33 @@ for await (const piece of card.services.llm.chat({
 | `--dp-font-xs` | 11px | 辅助文字（hint、徽标） |
 | `--dp-font-lg` | 15px | 图标按钮字形 |
 
-CSS 里直接 `var(--dp-color-surface)` 即可；`getColor` 的简写只对颜色 token 生效，形状与字号 token 要传全名（如 `getColor('--dp-font-sm')`）。
+CSS 里直接 `var(--md-sys-color-surface)` 即可；`getColor` 的简写只对颜色 token 生效（`getColor('primary')` 等价于 `getColor('--md-sys-color-primary')`），形状与字号 token 要传全名（如 `getColor('--dp-font-sm')`）。
 
 字号 token 是**静态值**：不随主题、明暗变化，也不会触发 `onChange`——字体层级是宿主的固定规范，插件照着用即可，不要自己缓存或监听。
+
+<a id="ui-kit"></a>
+## Host UI Kit v1
+
+宿主注册了一组 Material Web Components 标签（UI Kit v1），插件**直接写标签即可**，不需要也不能自己引入 MWC。可用标签共 15 个：
+
+`md-checkbox`、`md-divider`、`md-filled-button`、`md-filter-chip`、`md-icon-button`、`md-list`、`md-list-item`、`md-outlined-button`、`md-outlined-select`、`md-outlined-text-field`、`md-radio`、`md-select-option`、`md-slider`、`md-switch`、`md-text-button`
+
+另有 `md-dialog`，**只给宿主内部使用**，插件不要写。
+
+固定要求（宿主界面按这些约定工作）：
+
+- **禁止** `import '@material/web/...'` 或自行 `customElements.define`：MWC 只由宿主注册一份，插件重复注册会抛 `NotSupportedError` 并让卡片挂载失败。
+- `change` 事件不带 `detail`，读值从元素属性上取：`md-switch` 读 `selected`、`md-radio` 读 `checked`、其余读 `value`。
+- **`aria-label` 必填**（switch / radio / text-field / select）：MWC 组件是 shadow DOM，`<label>` 包不住它们，没有 `aria-label` 就没有可访问名。
+- `md-radio` 用 `id` + `<label for="...">` 提供可见文案，`aria-label` 提供可访问名。
+- `md-outlined-select` 在窄容器里弹层可能被裁掉，需要时设 `menu-positioning="fixed"`。
+- 从 UI Kit 删除或重命名标签属于**破坏性变更**，按契约变更流程处理。
+
+```html
+<md-switch aria-label="置顶"></md-switch>
+<md-outlined-text-field aria-label="备注" value=""></md-outlined-text-field>
+<md-filled-button>保存</md-filled-button>
+```
 
 <a id="日志"></a>
 ## Logger
