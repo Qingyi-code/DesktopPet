@@ -20,8 +20,8 @@ defineProps<{
   border-radius: var(--dp-shape-radius-md);
   /* 透明度只作用于背景：内容（文字/插件 UI）始终全清晰。
      实色在前作兜底——不支持 color-mix 的 WebView 保持实色 */
-  background: var(--dp-color-surface-container);
-  background: color-mix(in srgb, var(--dp-color-surface-container)
+  background: var(--md-sys-color-surface-container);
+  background: color-mix(in srgb, var(--md-sys-color-surface-container)
               calc(var(--dp-card-opacity, 1) * 100%), transparent);
   /* 毛玻璃：对背后的面板壁纸图层做高斯模糊；WKWebView 需要 -webkit- 前缀 */
   -webkit-backdrop-filter: blur(var(--dp-card-blur, 0px));
@@ -36,8 +36,8 @@ defineProps<{
 }
 
 .dp-card:hover {
-  background: var(--dp-color-surface-container-high);
-  background: color-mix(in srgb, var(--dp-color-surface-container-high)
+  background: var(--md-sys-color-surface-container-high);
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-high)
               calc(var(--dp-card-opacity, 1) * 100%), transparent);
 }
 

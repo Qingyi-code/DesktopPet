@@ -35,6 +35,14 @@ export interface CardContextHandle {
 
 const DARK_QUERY = '(prefers-color-scheme: dark)'
 
+/**
+ * 颜色简写解析成 M3 角色变量；传全名（`--` 开头）原样使用，
+ * 插件也可以显式写旧前缀或任意自定义变量。
+ */
+export function colorVarName(token: string): string {
+  return token.startsWith('--') ? token : `--md-sys-color-${token}`
+}
+
 function createThemeAccess(onDispose: (fn: () => void) => void): ThemeAccess {
   const subscribers = new Set<() => void>()
   // 懒创建：无 DOM 的环境里构造卡片上下文不该因为 matchMedia 抛错
@@ -63,7 +71,7 @@ function createThemeAccess(onDispose: (fn: () => void) => void): ThemeAccess {
   return {
     // 从宿主 :root 读实际色值：插件不需要自己维护色表，也不需要知道当前明暗
     getColor(token) {
-      const name = token.startsWith('--') ? token : `--dp-color-${token}`
+      const name = colorVarName(token)
       const value = getComputedStyle(document.documentElement).getPropertyValue(name)
       return value.trim()
     },

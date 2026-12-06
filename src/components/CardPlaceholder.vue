@@ -51,12 +51,12 @@ function emitAction(): void {
 
 .card-placeholder-title {
   font-size: 12px;
-  color: var(--dp-color-on-surface-variant);
+  color: var(--md-sys-color-on-surface-variant);
 }
 
 .card-placeholder-message {
   font-size: 10px;
-  color: var(--dp-color-on-surface-variant);
+  color: var(--md-sys-color-on-surface-variant);
   /* 错误文案可能很长，卡片只有 100px 高，最多两行 */
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -69,13 +69,13 @@ function emitAction(): void {
   padding: 3px 10px;
   border: 0;
   border-radius: 999px;
-  background: var(--dp-color-surface-container-high);
-  color: var(--dp-color-on-surface);
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface);
   font-size: 10px;
   cursor: pointer;
 }
 
 .card-placeholder-action:hover {
-  background: var(--dp-color-surface-container-highest);
+  background: var(--md-sys-color-surface-container-highest);
 }
 </style>

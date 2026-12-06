@@ -624,9 +624,9 @@ function openSettings(): void {
   margin: 0 8px 8px;
   padding: 6px 10px;
   border-radius: var(--dp-shape-radius-sm);
-  background: var(--dp-color-surface-container-high);
+  background: var(--md-sys-color-surface-container-high);
   font-size: 11px;
-  color: var(--dp-color-on-surface-variant);
+  color: var(--md-sys-color-on-surface-variant);
 }
 
 .notice-text {
@@ -662,12 +662,12 @@ function openSettings(): void {
 }
 
 .panel-content::-webkit-scrollbar-thumb {
-  background: var(--dp-color-outline);
+  background: var(--md-sys-color-outline);
   border-radius: 3px;
 }
 
 .panel-content::-webkit-scrollbar-thumb:hover {
-  background: var(--dp-color-on-surface-variant);
+  background: var(--md-sys-color-on-surface-variant);
 }
 
 .panel-content::-webkit-scrollbar-track {
@@ -692,19 +692,19 @@ function openSettings(): void {
 .grid-guide {
   position: absolute;
   inset: 0;
-  border: 1px dashed var(--dp-color-outline-variant);
+  border: 1px dashed var(--md-sys-color-outline-variant);
   border-radius: var(--dp-shape-radius-md);
   pointer-events: none;
 }
 
 .card-slot.is-selected .grid-guide {
-  border: 2px solid var(--dp-color-primary);
+  border: 2px solid var(--md-sys-color-primary);
 }
 
 .dp-card-title {
   display: block;
   font-size: 12px;
-  color: var(--dp-color-on-surface-variant);
+  color: var(--md-sys-color-on-surface-variant);
 }
 
 .dp-size-label {
@@ -712,7 +712,7 @@ function openSettings(): void {
   top: 6px;
   left: 12px;
   font-size: 10px;
-  color: var(--dp-color-on-surface-variant);
+  color: var(--md-sys-color-on-surface-variant);
   pointer-events: none;
 }
 
@@ -726,15 +726,15 @@ function openSettings(): void {
   place-items: center;
   border: 0;
   border-radius: 11px;
-  background: var(--dp-color-error);
-  color: #fff;
+  background: var(--md-sys-color-error);
+  color: var(--md-sys-color-on-error);
   font-size: 13px;
   line-height: 1;
   cursor: pointer;
 }
 
 .card-slot.is-new {
-  outline: 2px solid var(--dp-color-primary);
+  outline: 2px solid var(--md-sys-color-primary);
   outline-offset: -2px;
   border-radius: var(--dp-shape-radius-md);
 }
@@ -745,7 +745,7 @@ function openSettings(): void {
   align-items: center;
   gap: 12px;
   padding: 80px 0;
-  color: var(--dp-color-on-surface-variant);
+  color: var(--md-sys-color-on-surface-variant);
 }
 
 .empty-title {
@@ -757,8 +757,8 @@ function openSettings(): void {
   padding: 7px 16px;
   border: 0;
   border-radius: 999px;
-  background: var(--dp-color-primary);
-  color: var(--dp-color-on-primary);
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
   font-size: 12px;
   cursor: pointer;
 }

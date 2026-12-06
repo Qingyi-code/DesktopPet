@@ -27,17 +27,17 @@ defineEmits<{
   gap: 16px;
   padding: 8px 16px;
   border-radius: 999px;
-  background: var(--dp-color-surface-container-highest);
+  background: var(--md-sys-color-surface-container-highest);
   box-shadow: 0 8px 24px -8px rgba(16, 22, 30, 0.35);
   font-size: 12px;
-  color: var(--dp-color-on-surface);
+  color: var(--md-sys-color-on-surface);
   white-space: nowrap;
 }
 
 .undo-action {
   border: 0;
   background: transparent;
-  color: var(--dp-color-primary);
+  color: var(--md-sys-color-primary);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;

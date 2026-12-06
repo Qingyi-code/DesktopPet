@@ -30,7 +30,7 @@ export type ExpandResult =
   | { ok: false; reason: 'not-supported' | 'too-many-windows' | 'failed' }
 
 export interface ThemeAccess {
-  /** 读宿主 token 的实际色值，如 `--dp-color-primary` → `#8AB4F8`。拿不到返回空串 */
+  /** 读宿主 token 的实际色值，如 `--md-sys-color-primary` → `#495d92`。拿不到返回空串 */
   getColor(token: string): string
   scheme(): 'light' | 'dark'
   /** 明暗或主题变化时触发，供 canvas 重绘。返回取消订阅 */

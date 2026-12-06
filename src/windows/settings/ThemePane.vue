@@ -529,7 +529,7 @@ onUnmounted(() => {
   width: 72px;
   height: 44px;
   object-fit: cover;
-  border: 1px solid var(--dp-color-outline-variant, #c9d2de);
+  border: 1px solid var(--md-sys-color-outline-variant, #c9d2de);
   border-radius: var(--dp-shape-radius-sm, 8px);
 }
 
@@ -552,11 +552,11 @@ onUnmounted(() => {
   justify-content: center;
   gap: 4px;
   padding: 6px;
-  border: 2px dashed var(--dp-color-outline-variant, #c9d2de);
+  border: 2px dashed var(--md-sys-color-outline-variant, #c9d2de);
   border-radius: var(--dp-shape-radius-md, 14px);
   min-height: 66px;
   background: transparent;
-  color: var(--dp-color-on-surface-variant, #5f6b7a);
+  color: var(--md-sys-color-on-surface-variant, #5f6b7a);
   cursor: pointer;
 }
 
@@ -597,7 +597,7 @@ onUnmounted(() => {
   width: 28px;
   height: 24px;
   padding: 0;
-  border: 1px solid var(--dp-color-outline-variant, #c9d2de);
+  border: 1px solid var(--md-sys-color-outline-variant, #c9d2de);
   border-radius: var(--dp-shape-radius-sm, 8px);
   background: transparent;
 }
@@ -614,8 +614,8 @@ onUnmounted(() => {
   padding: 4px;
   list-style: none;
   border-radius: var(--dp-shape-radius-sm, 8px);
-  border: 1px solid var(--dp-color-outline-variant, #c9d2de);
-  background: var(--dp-color-surface-container-lowest, #fff);
+  border: 1px solid var(--md-sys-color-outline-variant, #c9d2de);
+  background: var(--md-sys-color-surface-container-lowest, #fff);
   box-shadow: 0 6px 18px rgb(0 0 0 / 18%);
 }
 
@@ -632,7 +632,7 @@ onUnmounted(() => {
 }
 
 .menu-item:hover:not(:disabled) {
-  background: var(--dp-color-surface-container-high, #e9eef6);
+  background: var(--md-sys-color-surface-container-high, #e9eef6);
 }
 
 .menu-item:disabled {

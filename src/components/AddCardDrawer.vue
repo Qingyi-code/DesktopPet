@@ -163,7 +163,7 @@ function add(option: DrawerOption): void {
   width: 320px;
   display: flex;
   flex-direction: column;
-  background: var(--dp-color-surface-container-highest);
+  background: var(--md-sys-color-surface-container-highest);
   box-shadow: -12px 0 32px -16px rgba(16, 22, 30, 0.4);
   z-index: 10;
 }
@@ -182,8 +182,8 @@ function add(option: DrawerOption): void {
   padding: 0 10px;
   border: 0;
   border-radius: var(--dp-shape-radius-sm);
-  background: var(--dp-color-surface-container-lowest);
-  color: var(--dp-color-on-surface);
+  background: var(--md-sys-color-surface-container-lowest);
+  color: var(--md-sys-color-on-surface);
   font-size: 12px;
   outline: none;
 }
@@ -194,13 +194,13 @@ function add(option: DrawerOption): void {
   border: 0;
   border-radius: var(--dp-shape-radius-sm);
   background: transparent;
-  color: var(--dp-color-on-surface-variant);
+  color: var(--md-sys-color-on-surface-variant);
   font-size: 16px;
   cursor: pointer;
 }
 
 .drawer-close:hover {
-  background: var(--dp-color-surface-container-high);
+  background: var(--md-sys-color-surface-container-high);
 }
 
 .drawer-body {
@@ -222,7 +222,7 @@ function add(option: DrawerOption): void {
   border: 0;
   border-radius: var(--dp-shape-radius-sm);
   background: transparent;
-  color: var(--dp-color-on-surface-variant);
+  color: var(--md-sys-color-on-surface-variant);
   font-size: 11px;
   font-weight: 600;
   text-align: left;
@@ -230,8 +230,8 @@ function add(option: DrawerOption): void {
 }
 
 .section-head:hover {
-  background: var(--dp-color-surface-container-high);
-  color: var(--dp-color-on-surface);
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface);
 }
 
 .section-arrow {
@@ -271,21 +271,21 @@ function add(option: DrawerOption): void {
   margin-bottom: 6px;
   border: 0;
   border-radius: var(--dp-shape-radius-sm);
-  background: var(--dp-color-surface-container);
-  color: var(--dp-color-on-surface);
+  background: var(--md-sys-color-surface-container);
+  color: var(--md-sys-color-on-surface);
   font-size: 12px;
   text-align: left;
   cursor: pointer;
 }
 
 .drawer-item:hover {
-  background: var(--dp-color-surface-container-high);
+  background: var(--md-sys-color-surface-container-high);
 }
 
 /* 直角：这个小方格表达的是"占几个格子"，圆角会把它读成一个图标 */
 .item-thumb {
   flex: 0 0 auto;
-  border: 1px solid var(--dp-color-outline-variant);
+  border: 1px solid var(--md-sys-color-outline-variant);
   border-radius: 0;
 }
 
@@ -298,8 +298,8 @@ function add(option: DrawerOption): void {
   flex: 0 0 auto;
   padding: 1px 6px;
   border-radius: 999px;
-  background: var(--dp-color-primary);
-  color: var(--dp-color-on-primary);
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
   font-size: 10px;
 }
 
@@ -307,22 +307,22 @@ function add(option: DrawerOption): void {
   flex: 0 0 auto;
   padding: 1px 6px;
   border-radius: 999px;
-  background: var(--dp-color-surface-container-highest);
-  color: var(--dp-color-on-surface-variant);
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-on-surface-variant);
   font-size: 10px;
 }
 
 .drawer-empty {
   margin: 16px 0;
   font-size: 12px;
-  color: var(--dp-color-on-surface-variant);
+  color: var(--md-sys-color-on-surface-variant);
 }
 
 .drawer-foot {
   flex: 0 0 auto;
   padding: 10px 12px;
-  border-top: 1px solid var(--dp-color-outline-variant);
+  border-top: 1px solid var(--md-sys-color-outline-variant);
   font-size: 11px;
-  color: var(--dp-color-on-surface-variant);
+  color: var(--md-sys-color-on-surface-variant);
 }
 </style>

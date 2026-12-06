@@ -68,21 +68,17 @@ function closeSoon(): void {
 </script>
 
 <style>
-html,
-body,
-#app {
-  margin: 0;
-  height: 100%;
-  overflow: hidden;
-  background: var(--dp-color-surface-container);
-}
-
+/*
+ * 根元素背景只能写在这里，不能挂在 html/body/#app 上：
+ * 所有窗口共用同一份 bundle，全局选择器会盖掉其他窗口的透明底。
+ */
 .card-window {
   box-sizing: border-box;
   width: 100vw;
   height: 100vh;
   padding: 12px;
-  color: var(--dp-color-on-surface);
+  background: var(--md-sys-color-surface-container);
+  color: var(--md-sys-color-on-surface);
   font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 
@@ -93,6 +89,6 @@ body,
   align-items: center;
   justify-content: center;
   font-size: 12px;
-  color: var(--dp-color-on-surface-variant);
+  color: var(--md-sys-color-on-surface-variant);
 }
 </style>

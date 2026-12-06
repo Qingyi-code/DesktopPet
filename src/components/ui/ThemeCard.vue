@@ -58,18 +58,18 @@ const emit = defineEmits<{
   padding: 6px;
   border: 2px solid transparent;
   border-radius: var(--dp-shape-radius-md, 14px);
-  background: var(--dp-color-surface-container-lowest, #fff);
+  background: var(--md-sys-color-surface-container-lowest, #fff);
   color: inherit;
   cursor: pointer;
   text-align: left;
 }
 
 .card:hover {
-  background: var(--dp-color-surface-container-low, #f7f9fc);
+  background: var(--md-sys-color-surface-container-low, #f7f9fc);
 }
 
 .card.is-active {
-  border-color: var(--dp-color-primary, #0b57d0);
+  border-color: var(--md-sys-color-primary, #0b57d0);
 }
 
 .card-name {
@@ -87,7 +87,7 @@ const emit = defineEmits<{
 }
 
 .check {
-  color: var(--dp-color-primary, #0b57d0);
+  color: var(--md-sys-color-primary, #0b57d0);
   font-weight: 700;
 }
 
@@ -97,7 +97,7 @@ const emit = defineEmits<{
   height: 6px;
   margin-left: 4px;
   border-radius: 50%;
-  background: var(--dp-color-error, #b3261e);
+  background: var(--md-sys-color-error, #b3261e);
   vertical-align: middle;
 }
 

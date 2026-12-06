@@ -202,8 +202,8 @@ async function save(): Promise<void> {
   overflow: auto;
   padding: 16px;
   border-radius: 12px;
-  background: var(--dp-color-surface-container-lowest, #fff);
-  color: var(--dp-color-on-surface, #10161e);
+  background: var(--md-sys-color-surface-container-lowest, #fff);
+  color: var(--md-sys-color-on-surface, #10161e);
   box-shadow: var(--dp-shadow-2, 0 8px 24px rgba(16, 22, 30, 0.18));
   font-size: var(--dp-font-sm, 12px);
 }

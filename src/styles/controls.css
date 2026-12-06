@@ -15,10 +15,10 @@
 .dp-number {
   height: 32px;
   padding: 0 8px;
-  border: 1px solid var(--dp-color-outline-variant, #c9d2de);
+  border: 1px solid var(--md-sys-color-outline-variant, #c9d2de);
   border-radius: var(--dp-shape-radius-sm, 8px);
-  background-color: var(--dp-color-surface-container-lowest, #fff);
-  color: var(--dp-color-on-surface, #10161e);
+  background-color: var(--md-sys-color-surface-container-lowest, #fff);
+  color: var(--md-sys-color-on-surface, #10161e);
   font-size: var(--dp-font-sm, 12px);
 }
 
@@ -49,22 +49,22 @@
 }
 
 .dp-range {
-  accent-color: var(--dp-color-primary, #0b57d0);
+  accent-color: var(--md-sys-color-primary, #0b57d0);
 }
 
 .dp-btn {
   height: 32px;
   padding: 0 12px;
-  border: 1px solid var(--dp-color-outline-variant, #c9d2de);
+  border: 1px solid var(--md-sys-color-outline-variant, #c9d2de);
   border-radius: var(--dp-shape-radius-sm, 8px);
-  background: var(--dp-color-surface-container-high, #e9eef6);
-  color: var(--dp-color-on-surface, #10161e);
+  background: var(--md-sys-color-surface-container-high, #e9eef6);
+  color: var(--md-sys-color-on-surface, #10161e);
   font-size: var(--dp-font-sm, 12px);
   cursor: pointer;
 }
 
 .dp-btn:hover:not(:disabled) {
-  background: var(--dp-color-surface-container-highest, #e1e8f2);
+  background: var(--md-sys-color-surface-container-highest, #e1e8f2);
 }
 
 .dp-btn:disabled {
@@ -73,7 +73,7 @@
 }
 
 .dp-btn.danger {
-  color: var(--dp-color-error, #b3261e);
+  color: var(--md-sys-color-error, #b3261e);
 }
 
 .dp-icon-btn {
@@ -84,15 +84,15 @@
   border: 0;
   border-radius: var(--dp-shape-radius-sm, 8px);
   background: transparent;
-  color: var(--dp-color-on-surface-variant, #5f6b7a);
+  color: var(--md-sys-color-on-surface-variant, #5f6b7a);
   font-size: var(--dp-font-lg, 15px);
   cursor: pointer;
   transition: background 140ms ease, color 140ms ease;
 }
 
 .dp-icon-btn:hover {
-  background: var(--dp-color-surface-container-high, #e9eef6);
-  color: var(--dp-color-on-surface, #10161e);
+  background: var(--md-sys-color-surface-container-high, #e9eef6);
+  color: var(--md-sys-color-on-surface, #10161e);
 }
 
 .dp-icon-btn.is-text {
@@ -110,7 +110,7 @@
 }
 
 .dp-chip {
-  border: 1px solid var(--dp-color-outline-variant, #c9d2de);
+  border: 1px solid var(--md-sys-color-outline-variant, #c9d2de);
   border-radius: 999px;
   padding: 3px 12px;
   background: transparent;
@@ -120,9 +120,9 @@
 }
 
 .dp-chip.is-active {
-  background: var(--dp-color-primary, #0b57d0);
-  border-color: var(--dp-color-primary, #0b57d0);
-  color: var(--dp-color-on-primary, #ffffff);
+  background: var(--md-sys-color-primary, #0b57d0);
+  border-color: var(--md-sys-color-primary, #0b57d0);
+  color: var(--md-sys-color-on-primary, #ffffff);
 }
 
 .dp-hint {
@@ -136,17 +136,17 @@
 }
 
 .dp-message.ok {
-  color: var(--dp-color-success, #2e6b45);
+  color: var(--md-sys-color-success, #2e6b45);
 }
 
 .dp-message.error {
-  color: var(--dp-color-error, #b3261e);
+  color: var(--md-sys-color-error, #b3261e);
 }
 
 .dp-btn.primary {
-  background: var(--dp-color-primary, #0b57d0);
-  border-color: var(--dp-color-primary, #0b57d0);
-  color: var(--dp-color-on-primary, #ffffff);
+  background: var(--md-sys-color-primary, #0b57d0);
+  border-color: var(--md-sys-color-primary, #0b57d0);
+  color: var(--md-sys-color-on-primary, #ffffff);
 }
 
 /*
@@ -154,13 +154,13 @@
  * 会把 primary 的主色底覆盖成容器灰，必须用更高权重的专属态压回来。
  */
 .dp-btn.primary:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--dp-color-primary, #0b57d0) 85%, #000000);
-  border-color: color-mix(in srgb, var(--dp-color-primary, #0b57d0) 85%, #000000);
+  background: color-mix(in srgb, var(--md-sys-color-primary, #0b57d0) 85%, #000000);
+  border-color: color-mix(in srgb, var(--md-sys-color-primary, #0b57d0) 85%, #000000);
 }
 
 .dp-btn.primary:active:not(:disabled) {
-  background: color-mix(in srgb, var(--dp-color-primary, #0b57d0) 72%, #000000);
-  border-color: color-mix(in srgb, var(--dp-color-primary, #0b57d0) 72%, #000000);
+  background: color-mix(in srgb, var(--md-sys-color-primary, #0b57d0) 72%, #000000);
+  border-color: color-mix(in srgb, var(--md-sys-color-primary, #0b57d0) 72%, #000000);
 }
 
 .dp-btn.sm {
@@ -196,23 +196,23 @@
   flex: 0 0 auto;
   width: 14px;
   height: 14px;
-  border: 1.5px solid var(--dp-color-outline-variant, #c9d2de);
+  border: 1.5px solid var(--md-sys-color-outline-variant, #c9d2de);
   border-radius: 50%;
   background: transparent;
   transition: border-color 140ms ease, background 140ms ease;
 }
 
 .dp-dot-input:hover + .dp-dot {
-  background: var(--dp-color-surface-container-high, #e9eef6);
+  background: var(--md-sys-color-surface-container-high, #e9eef6);
 }
 
 .dp-dot-input:checked + .dp-dot {
-  border-color: var(--dp-color-primary, #0b57d0);
-  background: var(--dp-color-primary, #0b57d0);
+  border-color: var(--md-sys-color-primary, #0b57d0);
+  background: var(--md-sys-color-primary, #0b57d0);
 }
 
 .dp-dot-input:focus-visible + .dp-dot {
-  outline: 2px solid var(--dp-color-primary, #0b57d0);
+  outline: 2px solid var(--md-sys-color-primary, #0b57d0);
   outline-offset: 2px;
 }
 

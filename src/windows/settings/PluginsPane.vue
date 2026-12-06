@@ -123,7 +123,7 @@ async function install(): Promise<void> {
   justify-content: space-between;
   padding: 8px 10px;
   border-radius: var(--dp-shape-radius-sm, 8px);
-  background: var(--dp-color-surface-container-lowest, #fff);
+  background: var(--md-sys-color-surface-container-lowest, #fff);
 }
 
 .info {
@@ -145,11 +145,11 @@ async function install(): Promise<void> {
 }
 
 .bad {
-  color: var(--dp-color-error, #b3261e);
+  color: var(--md-sys-color-error, #b3261e);
 }
 
 .ok {
-  color: var(--dp-color-success, #2e6b45);
+  color: var(--md-sys-color-success, #2e6b45);
 }
 
 .off {

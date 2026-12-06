@@ -69,8 +69,8 @@ const { settings, update } = useSettings()
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: var(--dp-color-surface, #fbfcff);
-  color: var(--dp-color-on-surface, #1a1c1e);
+  background: var(--md-sys-color-surface, #fbfcff);
+  color: var(--md-sys-color-on-surface, #1a1c1e);
 }
 
 .settings-body {
@@ -104,11 +104,11 @@ const { settings, update } = useSettings()
 }
 
 .nav-item:hover {
-  background: var(--dp-color-surface-container, #f1f3f6);
+  background: var(--md-sys-color-surface-container, #f1f3f6);
 }
 
 .nav-item.is-active {
-  background: var(--dp-color-surface-container-high, #e8eaed);
+  background: var(--md-sys-color-surface-container-high, #e8eaed);
   font-weight: 600;
 }
 
@@ -118,7 +118,7 @@ const { settings, update } = useSettings()
   overflow: auto;
   border-radius: 12px;
   padding: 12px 14px;
-  background: var(--dp-color-surface-container-low, #f7f8fa);
+  background: var(--md-sys-color-surface-container-low, #f7f8fa);
 }
 
 .pane-placeholder {

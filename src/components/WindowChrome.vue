@@ -25,12 +25,12 @@ const emit = defineEmits<{ close: [] }>()
   /* 颜色兜底与壁纸图层分开写：壁纸图加载失败时仍显示主题背景色，不透出桌面。
      位置/尺寸/重复写死在这里——它们是 background 简写专属语法，
      混进 background-image 长写法的变量值会让整条声明失效（IACVT） */
-  background-color: var(--dp-color-surface);
+  background-color: var(--md-sys-color-surface);
   background-image: var(--dp-panel-bg-image, none);
   background-position: center;
   background-size: cover;
   background-repeat: no-repeat;
-  color: var(--dp-color-on-surface);
+  color: var(--md-sys-color-on-surface);
   /* decorations: false 的窗口在 macOS 上是直角，只能靠透明窗口 + 圆角裁出原生轮廓 */
   border-radius: var(--dp-window-radius, 10px);
   /*
@@ -38,7 +38,7 @@ const emit = defineEmits<{ close: [] }>()
    * 带背景的窗格（如设置页 .settings-root）会把左右下三边盖住；
    * border 在 content box 之外，配合 overflow: hidden 谁也盖不住它。
    */
-  border: 1px solid var(--dp-color-outline-variant);
+  border: 1px solid var(--md-sys-color-outline-variant);
   overflow: hidden;
   font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
 }

@@ -294,8 +294,8 @@ body,
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  background: var(--dp-color-surface-container-high, #2b2b2b);
-  color: var(--dp-color-on-surface, #fff);
+  background: var(--md-sys-color-surface-container-high, #2b2b2b);
+  color: var(--md-sys-color-on-surface, #fff);
   pointer-events: none;
 }
 
@@ -321,9 +321,9 @@ body,
   display: grid;
   place-items: center;
   padding: 6px;
-  border: 2px solid var(--dp-color-primary, #0b57d0);
+  border: 2px solid var(--md-sys-color-primary, #0b57d0);
   border-radius: 28%;
-  color: var(--dp-color-primary, #0b57d0);
+  color: var(--md-sys-color-primary, #0b57d0);
   font-size: 10px;
   line-height: 1.2;
   text-align: center;

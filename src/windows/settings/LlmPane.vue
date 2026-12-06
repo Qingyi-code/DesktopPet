@@ -258,18 +258,18 @@ async function testConnection(): Promise<void> {
   align-items: center;
   gap: 8px;
   padding: 8px 10px;
-  border: 1px solid var(--dp-color-outline-variant, #c9d2de);
+  border: 1px solid var(--md-sys-color-outline-variant, #c9d2de);
   border-radius: var(--dp-shape-radius-sm, 8px);
-  background: var(--dp-color-surface-container-lowest, #fff);
+  background: var(--md-sys-color-surface-container-lowest, #fff);
   cursor: pointer;
 }
 
 .model-row:hover {
-  background: var(--dp-color-surface-container, #f1f3f6);
+  background: var(--md-sys-color-surface-container, #f1f3f6);
 }
 
 .model-row.is-active {
-  border-color: var(--dp-color-primary, #0b57d0);
+  border-color: var(--md-sys-color-primary, #0b57d0);
 }
 
 .model-name {
@@ -279,19 +279,19 @@ async function testConnection(): Promise<void> {
 .tag {
   padding: 1px 8px;
   border-radius: 999px;
-  background: var(--dp-color-surface-container-high, #e9eef6);
+  background: var(--md-sys-color-surface-container-high, #e9eef6);
   font-size: var(--dp-font-xs, 11px);
   opacity: 0.75;
 }
 
 .tag.is-active {
-  background: var(--dp-color-primary, #0b57d0);
-  color: var(--dp-color-on-primary, #ffffff);
+  background: var(--md-sys-color-primary, #0b57d0);
+  color: var(--md-sys-color-on-primary, #ffffff);
   opacity: 1;
 }
 
 .tag.is-warn {
-  color: var(--dp-color-error, #b3261e);
+  color: var(--md-sys-color-error, #b3261e);
   opacity: 1;
 }
 
@@ -304,7 +304,7 @@ async function testConnection(): Promise<void> {
 .model-add {
   align-self: flex-start;
   padding: 7px 12px;
-  border: 1px dashed var(--dp-color-outline-variant, #c9d2de);
+  border: 1px dashed var(--md-sys-color-outline-variant, #c9d2de);
   border-radius: var(--dp-shape-radius-sm, 8px);
   background: transparent;
   color: inherit;
@@ -313,6 +313,6 @@ async function testConnection(): Promise<void> {
 }
 
 .model-add:hover {
-  background: var(--dp-color-surface-container, #f1f3f6);
+  background: var(--md-sys-color-surface-container, #f1f3f6);
 }
 </style>

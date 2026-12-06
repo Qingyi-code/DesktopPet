@@ -52,21 +52,6 @@ body,
   --md-sys-shape-corner-large: var(--dp-shape-radius-lg);
   --md-sys-shape-corner-extra-large: var(--dp-shape-radius-lg);
   --md-sys-shape-corner-full: 9999px;
-  /* bridge: remove in token sweep */
-  --dp-color-primary: var(--md-sys-color-primary);
-  --dp-color-on-primary: var(--md-sys-color-on-primary);
-  --dp-color-surface: var(--md-sys-color-surface);
-  --dp-color-on-surface: var(--md-sys-color-on-surface);
-  --dp-color-on-surface-variant: var(--md-sys-color-on-surface-variant);
-  --dp-color-surface-container-lowest: var(--md-sys-color-surface-container-lowest);
-  --dp-color-surface-container-low: var(--md-sys-color-surface-container-low);
-  --dp-color-surface-container: var(--md-sys-color-surface-container);
-  --dp-color-surface-container-high: var(--md-sys-color-surface-container-high);
-  --dp-color-surface-container-highest: var(--md-sys-color-surface-container-highest);
-  --dp-color-outline: var(--md-sys-color-outline);
-  --dp-color-outline-variant: var(--md-sys-color-outline-variant);
-  --dp-color-error: var(--md-sys-color-error);
-  --dp-color-success: var(--md-sys-color-success);
   /* 与 macOS 标准窗口一致的 10pt 圆角（1 CSS px = 1pt） */
   --dp-window-radius: 10px;
   /* 字号：设置面板的四级文字层级 */
