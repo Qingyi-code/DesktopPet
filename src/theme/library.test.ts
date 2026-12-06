@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { reactive } from 'vue'
 import { DEFAULT_SETTINGS } from '../services/settings'
 import { generateColors } from './generate'
+import * as library from './library'
 import {
   addGeneratedTheme,
   applyTheme,
@@ -96,6 +97,12 @@ describe('主题库', () => {
     const broken = { $version: 2, id: 'broken', name: 'B' } as unknown as ThemeFile
     expect(effectiveOf(broken, builtin).schemes.light.colors).toEqual(builtin.schemes.light.colors)
   })
+})
+
+it('覆盖式生成与另存函数已按规范移除', () => {
+  for (const gone of ['regenerateTheme', 'saveCurrent', 'updateShape', 'resetShape']) {
+    expect(gone in library).toBe(false)
+  }
 })
 
 describe('addGeneratedTheme', () => {

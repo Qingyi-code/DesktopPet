@@ -89,24 +89,6 @@ export function applyTheme(general: General, id: string, builtin: ThemeFile): Ge
   }
 }
 
-/** 换种子/风格/对比度：整表重算，明暗两套一起换。 */
-export function regenerateTheme(
-  general: General,
-  source: ThemeSource,
-  builtin: ThemeFile
-): General {
-  const theme = currentOf(general, builtin)
-  const next: ThemeFile = {
-    ...theme,
-    source,
-    schemes: {
-      light: { colors: generateColors(source, 'light') },
-      dark: { colors: generateColors(source, 'dark') },
-    },
-  }
-  return { ...general, currentTheme: next, themeDirty: true }
-}
-
 export function resetAll(general: General): General {
   return { ...general, themeId: BUILTIN_ID, currentTheme: null, themeDirty: false }
 }
