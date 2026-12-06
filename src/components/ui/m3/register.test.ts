@@ -4,6 +4,46 @@ import pluginApiDoc from '../../../../docs/plugin-api.md?raw'
 import pluginGuideDoc from '../../../../docs/plugin-guide.md?raw'
 import { M3_HOST_ONLY_TAGS, M3_UI_TAGS } from './tags'
 
+const pluginSources = import.meta.glob('../../plugins-src/**/*.{js,vue}', {
+  eager: true,
+  query: '?raw',
+  import: 'default',
+}) as Record<string, string>
+
+it('契约文档声明间距刻度、密度 token 与 Shadow DOM 环境', () => {
+  for (const name of [
+    '--dp-space-1',
+    '--dp-space-2',
+    '--dp-space-3',
+    '--dp-space-4',
+    '--dp-space-5',
+    '--dp-space-6',
+  ]) {
+    expect(pluginApiDoc).toContain(name)
+  }
+  for (const token of [
+    '--md-filled-button-container-height',
+    '--md-outlined-button-container-height',
+    '--md-text-button-container-height',
+    '--md-outlined-text-field-top-space',
+    '--md-outlined-text-field-bottom-space',
+    '--md-icon-button-state-layer-height',
+    '--md-icon-button-state-layer-width',
+    '--md-icon-button-icon-size',
+    '--md-filter-chip-container-height',
+  ]) {
+    expect(pluginApiDoc, token).toContain(token)
+  }
+  expect(pluginApiDoc).toContain('32px')
+  expect(pluginApiDoc).toContain('Shadow DOM')
+})
+
+it('插件源码禁止自行引入 MWC', () => {
+  for (const [path, source] of Object.entries(pluginSources)) {
+    expect(source, path).not.toContain('@material/web')
+  }
+})
+
 it('UI Kit v1 的 15 个标签齐全', () => {
   expect([...M3_UI_TAGS].sort()).toEqual([
     'md-checkbox',

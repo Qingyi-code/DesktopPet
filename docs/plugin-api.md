@@ -299,7 +299,9 @@ for await (const piece of card.services.llm.chat({
 | `--dp-font-xs` | 12px | 辅助文字（hint、徽标） |
 | `--dp-font-lg` | 14px | 通用强调字号（原"图标按钮字形"已由 `--md-icon-button-icon-size` 接管） |
 
-`--dp-font-*` 是 M3 排版角色的兼容别名，建议新代码直接用 `--md-sys-typescale-*`（见下）。
+`--dp-font-*` 是 M3 排版角色的**稳定别名**，新代码请用 `--dp-font-*`；`--md-sys-typescale-*` 可读但数值随宿主排版调整，不是稳定契约（见下）。
+
+间距刻度（6 个；4dp 基线网格，2026-12 新增）：`--dp-space-1: 4px`、`--dp-space-2: 8px`、`--dp-space-3: 12px`、`--dp-space-4: 16px`、`--dp-space-5: 24px`、`--dp-space-6: 32px`。
 
 M3 排版角色（32 个；`body-large/medium/small`、`label-large/medium/small`、`title-medium`、`headline-small` 各带 `-font/-size/-weight/-line-height`，如 `--md-sys-typescale-body-medium-size: 14px`）：**这些变量随宿主排版调整，不是稳定契约**——插件可以读（CSS 里直接 `var(--md-sys-typescale-body-small-size)`），但数值可能变化，需要稳定字号承诺时用上面的 `--dp-font-*` 别名。
 
@@ -330,6 +332,10 @@ CSS 里直接 `var(--md-sys-color-surface)` 即可；`getColor` 的简写只对�
 <md-outlined-text-field aria-label="备注" value=""></md-outlined-text-field>
 <md-filled-button>保存</md-filled-button>
 ```
+
+**运行环境**：插件卡片挂在宿主创建的 **Shadow DOM** 里——CSS 变量（含上列 token）可穿透 shadow 边界继承，插件样式只作用于自己的卡片（选择器不穿透）；MWC 标签在卡片内直接书写即可。
+
+**密度与版本**：宿主对 `--md-filled-button-container-height`、`--md-outlined-button-container-height`、`--md-text-button-container-height`（均 32px）、`--md-outlined-text-field-top-space`、`--md-outlined-text-field-bottom-space`（均 4px）、`--md-icon-button-state-layer-height`、`--md-icon-button-state-layer-width`（均 28px）、`--md-icon-button-icon-size`（16px）、`--md-filter-chip-container-height`（28px）提供紧凑密度，这些值是稳定契约；switch/slider/select/list 等未覆盖的组件按 M3 默认尺寸渲染。组件与 token 清单变更必须升 `engines.pet` 的 minor；宿主按发布纪律执行，不做运行时机器校验。
 
 <a id="日志"></a>
 ## Logger
