@@ -76,7 +76,7 @@ const { settings, update } = useSettings()
 .settings-body {
   flex: 1;
   display: flex;
-  gap: 12px;
+  gap: var(--dp-space-3, 12px);
   padding: 0 12px 12px;
   min-height: 0;
 }
@@ -84,7 +84,7 @@ const { settings, update } = useSettings()
 .settings-nav {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--dp-space-1, 4px);
   width: 104px;
   flex: 0 0 auto;
 }
@@ -115,8 +115,21 @@ const { settings, update } = useSettings()
   min-width: 0;
   overflow: auto;
   border-radius: 12px;
-  padding: 12px 14px;
+  padding: var(--dp-space-3, 12px) var(--dp-space-4, 16px);
   background: var(--md-sys-color-surface-container-low, #f7f8fa);
+  /* 设置域恢复 M3 默认密度：紧凑覆盖只作用于设置窗口之外。
+     field top/bottom space 8px 让 text-field 与 select（MWC 2.5 的 select
+     无独立 container-height token，高度由 field 决定）与按钮统一 40px 行高，
+     修复风格选择器偏大。 */
+  --md-filled-button-container-height: 40px;
+  --md-outlined-button-container-height: 40px;
+  --md-text-button-container-height: 40px;
+  --md-outlined-field-top-space: 8px;
+  --md-outlined-field-bottom-space: 8px;
+  --md-filter-chip-container-height: 32px;
+  --md-icon-button-state-layer-height: 40px;
+  --md-icon-button-state-layer-width: 40px;
+  --md-icon-button-icon-size: 24px;
 }
 
 .pane-placeholder {

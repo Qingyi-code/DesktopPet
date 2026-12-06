@@ -1,6 +1,8 @@
 import { expect, it } from 'vitest'
 // @ts-expect-error type error without @types/node package
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
+// @ts-expect-error type error without @types/node package
+import { join } from 'node:path'
 // @ts-expect-error type error without @types/node package
 import { fileURLToPath } from 'node:url'
 
@@ -9,6 +11,17 @@ const tokensCss = readFileSync(
   fileURLToPath(new URL('./tokens.css', import.meta.url)),
   'utf8'
 )
+
+/** 全部 .vue/.css 源码（`src/` 前缀的相对路径 → 内容），供域级守门扫描 */
+const SOURCES: Record<string, string> = {}
+{
+  const srcDir = fileURLToPath(new URL('..', import.meta.url))
+  for (const rel of readdirSync(srcDir, { recursive: true }) as string[]) {
+    if (!/\.(vue|css)$/.test(rel)) continue
+    const path = `src/${rel}`
+    SOURCES[path] = readFileSync(join(srcDir, rel), 'utf8')
+  }
+}
 
 const SPACE: Array<[string, string]> = [
   ['--dp-space-1', '4px'],
@@ -19,8 +32,32 @@ const SPACE: Array<[string, string]> = [
   ['--dp-space-6', '32px'],
 ]
 
+const RESTORE: Array<[string, string]> = [
+  ['--md-filled-button-container-height', '40px'],
+  ['--md-outlined-button-container-height', '40px'],
+  ['--md-text-button-container-height', '40px'],
+  ['--md-outlined-field-top-space', '8px'],
+  ['--md-outlined-field-bottom-space', '8px'],
+  ['--md-filter-chip-container-height', '32px'],
+  ['--md-icon-button-state-layer-height', '40px'],
+  ['--md-icon-button-state-layer-width', '40px'],
+  ['--md-icon-button-icon-size', '24px'],
+]
+
 it('声明 4dp 基线网格间距刻度', () => {
   for (const [name, value] of SPACE) {
     expect(tokensCss).toContain(`${name}: ${value};`)
   }
+})
+
+it('设置域恢复 M3 默认密度且全局紧凑覆盖保留', () => {
+  const page = SOURCES['src/windows/settings/SettingsPage.vue']
+  for (const [name, value] of RESTORE) {
+    expect(page, name).toContain(`${name}: ${value};`)
+  }
+  // 全局紧凑 token 原样保留：其他窗口维持 32px 密度
+  const controls = SOURCES['src/styles/controls.css']
+  expect(controls).toContain('--md-filled-button-container-height: 32px;')
+  expect(controls).toContain('--md-filter-chip-container-height: 28px;')
+  expect(controls).toContain('--md-icon-button-state-layer-height: 28px;')
 })
