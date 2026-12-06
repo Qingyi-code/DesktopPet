@@ -1,7 +1,5 @@
 <template>
   <div class="theme-pane">
-    <p v-if="notice" class="dp-message error">{{ notice }}</p>
-
     <DpSection title="主题库">
       <md-outlined-button
         type="button"
@@ -18,7 +16,7 @@
           :theme-id="card.theme.id"
           :name="card.theme.name"
           :active="isActive(card.theme)"
-          :dirty="isDirty(card.theme)"
+
           :swatches="card.swatches"
           @pick="pick(card.theme)"
           @menu="openMenu($event, card.theme)"
@@ -117,7 +115,6 @@ const REASONS = {
   'bad-id': '主题 id 只能用字母、数字、点、下划线、连字符，且不能为 default',
 } as const
 
-const notice = ref('')
 const menu = ref<{ x: number; y: number; theme: ThemeFile } | null>(null)
 const generateOpen = ref(false)
 
@@ -139,29 +136,20 @@ function isActive(theme: ThemeFile): boolean {
   return general.value.themeId === theme.id
 }
 
-function isDirty(theme: ThemeFile): boolean {
-  return general.value.themeDirty && isActive(theme)
-}
-
-/** 写设置是异步落盘的：成功才提示，失败把原因留在页内（useSettings 已回滚界面）。 */
-async function commit(patch: SettingsPatch, success?: string): Promise<boolean> {
+/** 写设置是异步落盘的：失败走 alert 兜底（成功不再提示，界面状态本身就是反馈）。 */
+async function commit(patch: SettingsPatch): Promise<boolean> {
   try {
     await props.apply(patch)
-    if (success) notice.value = success
     return true
   } catch (err) {
-    notice.value = `保存失败：${err instanceof Error ? err.message : String(err)}`
+    window.alert(`保存失败：${err instanceof Error ? err.message : String(err)}`)
     return false
   }
 }
 
 async function pick(theme: ThemeFile): Promise<void> {
   if (theme.id === general.value.themeId) return
-  if (general.value.themeDirty && !window.confirm('当前修改未保存，继续会覆盖')) return
-  await commit(
-    { general: applyTheme(general.value, theme.id, builtin) },
-    `已切换到「${theme.name}」`
-  )
+  await commit({ general: applyTheme(general.value, theme.id, builtin) })
 }
 
 function setMode(mode: ColorMode): void {
@@ -178,7 +166,6 @@ async function submitGenerate(source: ThemeSource, name: string): Promise<string
 }
 
 async function importFile(): Promise<void> {
-  if (general.value.themeDirty && !window.confirm('当前修改未保存，继续会覆盖')) return
   try {
     const picked = await importThemeFile()
     if (!picked) return
@@ -187,29 +174,23 @@ async function importFile(): Promise<void> {
     try {
       raw = JSON.parse(picked.contents)
     } catch {
-      notice.value = '导入失败：不是有效的 JSON 文件'
+      window.alert('导入失败：不是有效的 JSON 文件')
       return
     }
 
     const parsed = parseThemeFile(raw, { fallbackId: themeSlug(picked.name) })
     if (!parsed.ok) {
-      notice.value = `导入失败：${REASONS[parsed.reason]}`
+      window.alert(`导入失败：${REASONS[parsed.reason]}`)
       return
     }
 
     if (findEntry(general.value, parsed.theme.id)) {
-      if (!window.confirm(`主题库已有 id 为 ${parsed.theme.id} 的主题，覆盖它？`)) {
-        notice.value = '已取消导入'
-        return
-      }
+      if (!window.confirm(`主题库已有 id 为 ${parsed.theme.id} 的主题，覆盖它？`)) return
     }
 
-    await commit(
-      { general: importTheme(general.value, parsed.theme, builtin) },
-      `已导入「${parsed.theme.name}」`
-    )
-    } catch (err) {
-    notice.value = err instanceof Error ? err.message : String(err)
+    await commit({ general: importTheme(general.value, parsed.theme, builtin) })
+  } catch (err) {
+    window.alert(err instanceof Error ? err.message : String(err))
   }
 }
 
@@ -234,21 +215,17 @@ async function exportTheme(theme: ThemeFile): Promise<void> {
   closeMenu()
   const exported = exportOf(general.value, theme.id, builtin)
   try {
-    const path = await exportThemeFile(exported.name, serializeTheme(exported))
-    notice.value = path ? `已导出到 ${path}` : '已取消导出'
+    await exportThemeFile(exported.name, serializeTheme(exported))
   } catch (err) {
-    notice.value = err instanceof Error ? err.message : String(err)
+    window.alert(err instanceof Error ? err.message : String(err))
   }
 }
 
 async function removeTheme(theme: ThemeFile): Promise<void> {
   closeMenu()
   if (theme.id === 'default') return
-  if (!window.confirm(`删除主题「${theme.name}」？当前配色会保留。`)) return
-  await commit(
-    { general: deleteTheme(general.value, theme.id, builtin) },
-    `已删除「${theme.name}」，配色已保留`
-  )
+  if (!window.confirm(`删除主题「${theme.name}」？`)) return
+  await commit({ general: deleteTheme(general.value, theme.id, builtin) })
 }
 
 onUnmounted(() => {

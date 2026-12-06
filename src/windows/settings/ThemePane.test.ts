@@ -32,3 +32,10 @@ it('圆角编辑入口已移除', async () => {
   expect(html).not.toContain('圆角')
   expect(html).not.toContain('恢复默认')
 })
+
+it('保存按钮与顶部提示条已移除', async () => {
+  const html = await render()
+  expect(html).not.toContain('将当前配色保存到主题库')
+  expect(html).not.toContain('主题名称')
+  expect(html).not.toContain('未保存')
+})

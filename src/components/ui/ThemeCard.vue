@@ -4,8 +4,6 @@ defineProps<{
   themeId: string
   name: string
   active: boolean
-  /** 当前主题有未保存修改时显示红点 */
-  dirty: boolean
   /** 5×2 网格：上排浅色 scheme、下排深色 scheme，各 5 个关键角色 */
   swatches: { light: string[]; dark: string[] }
 }>()
@@ -28,7 +26,6 @@ const emit = defineEmits<{
     <span class="card-name">
       <span class="card-label">
         {{ name }}
-        <span v-if="dirty" class="dot" />
       </span>
       <span v-if="active" class="check">✓</span>
     </span>
@@ -89,16 +86,6 @@ const emit = defineEmits<{
 .check {
   color: var(--md-sys-color-primary, #0b57d0);
   font-weight: 700;
-}
-
-.dot {
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  margin-left: 4px;
-  border-radius: 50%;
-  background: var(--md-sys-color-error, #b3261e);
-  vertical-align: middle;
 }
 
 .swatch-grid {
