@@ -76,7 +76,7 @@ const emit = defineEmits<{ (e: 'select', id: TabId): void }>()
 .nav-item.is-active {
   background: var(--md-sys-color-secondary-container, #e8def8);
   color: var(--md-sys-color-on-secondary-container, #1d192b);
-  --md-icon-button-selected-icon-color: var(--md-sys-color-on-secondary-container, #1d192b);
+  --md-icon-button-icon-color: var(--md-sys-color-on-secondary-container, #1d192b);
 }
 
 .nav-label {
