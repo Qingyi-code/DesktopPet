@@ -11,25 +11,25 @@ const STYLE = `
 .nv-host { height: 100%; }
 .nv {
   display: flex; flex-direction: column; height: 100%; box-sizing: border-box; gap: 2px;
-  color: var(--dp-color-on-surface); font-family: inherit;
+  color: var(--md-sys-color-on-surface); font-family: inherit;
 }
 .nv-title {
   margin: 0; padding: 2px 0 6px; border: 0; outline: none; width: 100%;
   background: transparent; font: inherit; font-weight: 600;
   font-size: var(--dp-font-md); line-height: 1.2; text-align: center;
-  color: var(--dp-color-on-surface);
-  border-bottom: 1px solid var(--dp-color-outline-variant); box-sizing: border-box;
+  color: var(--md-sys-color-on-surface);
+  border-bottom: 1px solid var(--md-sys-color-outline-variant); box-sizing: border-box;
 }
-.nv-title::placeholder { color: var(--dp-color-on-surface-variant); font-weight: 600; }
+.nv-title::placeholder { color: var(--md-sys-color-on-surface-variant); font-weight: 600; }
 .nv-box {
   flex: 1; width: 100%; min-height: 0; resize: none; border: 0; outline: none;
-  background: transparent; color: var(--dp-color-on-surface); font: inherit;
+  background: transparent; color: var(--md-sys-color-on-surface); font: inherit;
   font-size: var(--dp-font-sm); padding: 4px; box-sizing: border-box; line-height: 1.5;
 }
-.nv-box::placeholder { color: var(--dp-color-on-surface-variant); }
+.nv-box::placeholder { color: var(--md-sys-color-on-surface-variant); }
 .nv-status {
   margin: 0; min-height: 12px; font-size: var(--dp-font-xs); text-align: right;
-  color: var(--dp-color-error);
+  color: var(--md-sys-color-error);
 }
 `
 

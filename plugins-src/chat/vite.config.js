@@ -18,7 +18,14 @@ const copyManifest = {
 
 export default defineConfig({
   root: here,
-  plugins: [vue(), copyManifest],
+  plugins: [
+    vue({
+      template: {
+        compilerOptions: { isCustomElement: (tag) => tag.startsWith('md-') },
+      },
+    }),
+    copyManifest,
+  ],
   // lib 模式故意不替换 process.env.NODE_ENV（留给下游打包器），
   // 但宿主是直接 import 产物、没有打包器，留着就是运行时 ReferenceError
   define: { 'process.env.NODE_ENV': JSON.stringify('production') },

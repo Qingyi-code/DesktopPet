@@ -8,7 +8,7 @@ const STYLE = `
 .tm {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 8px; height: 100%; box-sizing: border-box; cursor: default;
-  color: var(--dp-color-on-surface); font-family: inherit;
+  color: var(--md-sys-color-on-surface); font-family: inherit;
 }
 .tm-time {
   font-size: 32px; font-weight: 600; letter-spacing: 0.5px;
@@ -19,22 +19,22 @@ const STYLE = `
   width: 52px; padding: 2px 4px; box-sizing: border-box;
   border: 0; border-radius: 8px; text-align: center;
   font: inherit; font-size: var(--dp-font-sm);
-  color: var(--dp-color-on-surface);
-  background: var(--dp-color-surface-container-high);
+  color: var(--md-sys-color-on-surface);
+  background: var(--md-sys-color-surface-container-high);
 }
 .tm-actions { display: flex; gap: 8px; }
 .tm-btn {
   border: 0; border-radius: 10px; padding: 7px 14px; cursor: pointer;
   font: inherit; font-size: var(--dp-font-sm);
-  background: var(--dp-color-primary); color: var(--dp-color-on-primary);
+  background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary);
 }
 .tm-btn.secondary {
-  background: var(--dp-color-surface-container-high);
-  color: var(--dp-color-on-surface);
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface);
 }
 .tm-btn:disabled {
-  background: var(--dp-color-surface-container-high);
-  color: var(--dp-color-on-surface-variant); cursor: default;
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface-variant); cursor: default;
 }
 `
 
