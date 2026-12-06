@@ -2,43 +2,25 @@
   <div class="pane">
     <p v-if="errorMsg" class="dp-message error">{{ errorMsg }}</p>
 
-    <DpSection title="背景">
-      <DpRow label="背景">
-        <div class="dp-choices">
-          <M3Radio
-            id="panel-bg-theme"
-            name="panel-bg"
-            value="theme"
-            :model-value="settings.panel.background"
-            ariaLabel="跟随主题"
-            @update:model-value="setBgMode('theme')"
-          >
-            跟随主题
-          </M3Radio>
-          <M3Radio
-            id="panel-bg-image"
-            name="panel-bg"
-            value="image"
-            :model-value="settings.panel.background"
-            ariaLabel="自定义图片"
-            @update:model-value="setBgMode('image')"
-          >
-            自定义图片
-          </M3Radio>
-        </div>
-        <template v-if="settings.panel.background === 'image'">
-          <img
-            v-if="wallpaperUrl"
-            class="wallpaper-preview"
-            :src="wallpaperUrl"
-            alt="当前壁纸预览"
-          />
-          <md-outlined-button type="button" @click="chooseImage">选择图片…</md-outlined-button>
-        </template>
-      </DpRow>
-    </DpSection>
-    <DpSection title="卡片设置">
-      <DpRow label="卡片背景透明度">
+    <SettingSection title="背景">
+      <SettingChipRow
+        label="背景"
+        :options="BACKGROUND_MODES"
+        :model-value="settings.panel.background"
+        @update:model-value="setBgMode"
+      />
+      <template v-if="settings.panel.background === 'image'">
+        <img
+          v-if="wallpaperUrl"
+          class="wallpaper-preview"
+          :src="wallpaperUrl"
+          alt="当前壁纸预览"
+        />
+        <md-outlined-button type="button" @click="chooseImage">选择图片…</md-outlined-button>
+      </template>
+    </SettingSection>
+    <SettingSection title="卡片设置">
+      <SettingRow label="卡片背景透明度">
         <M3Slider
           :model-value="settings.panel.cardOpacity"
           :min="0.3"
@@ -47,8 +29,8 @@
           ariaLabel="卡片背景透明度"
           @change="onOpacity"
         />
-      </DpRow>
-      <DpRow label="模糊度">
+      </SettingRow>
+      <SettingRow label="模糊度">
         <M3Slider
           :model-value="settings.panel.cardBlur"
           :min="0"
@@ -57,8 +39,8 @@
           ariaLabel="模糊度"
           @change="onBlur"
         />
-      </DpRow>
-      <DpRow label="卡片圆角">
+      </SettingRow>
+      <SettingRow label="卡片圆角">
         <M3Slider
           :model-value="settings.panel.cardRadius"
           :min="0"
@@ -67,17 +49,17 @@
           ariaLabel="卡片圆角"
           @change="onRadius"
         />
-      </DpRow>
-      <DpRow label="卡片标题">
+      </SettingRow>
+      <SettingRow label="卡片标题">
         <M3Switch
           :model-value="settings.panel.showCardTitle"
           ariaLabel="显示卡片标题"
           @update:model-value="update({ panel: { showCardTitle: $event } })"
         />
-      </DpRow>
-    </DpSection>
-    <DpSection title="布局设置">
-      <DpRow label="列数">
+      </SettingRow>
+    </SettingSection>
+    <SettingSection title="布局设置">
+      <SettingRow label="列数" comment="4 – 12">
         <M3TextField
           class="cols-input"
           :model-value="settings.panel.cols"
@@ -85,13 +67,11 @@
           ariaLabel="列数"
           @change="onCols"
         />
-        <template #hint>4 – 12</template>
-      </DpRow>
-      <DpRow label="重置">
+      </SettingRow>
+      <SettingRow label="重置" comment="卡片位置会全部清空，实例数据保留">
         <md-outlined-button type="button" class="danger" @click="resetLayout">重置布局</md-outlined-button>
-        <template #hint>卡片位置会全部清空，实例数据保留</template>
-      </DpRow>
-    </DpSection>
+      </SettingRow>
+    </SettingSection>
     <p v-if="message" class="dp-message ok">{{ message }}</p>
   </div>
 </template>
@@ -99,9 +79,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { emit } from '@tauri-apps/api/event'
-import DpSection from '../../components/ui/DpSection.vue'
-import DpRow from '../../components/ui/DpRow.vue'
-import M3Radio from '../../components/ui/m3/M3Radio.vue'
+import SettingSection from './layout/SettingSection.vue'
+import SettingRow from './layout/SettingRow.vue'
+import SettingChipRow from './layout/SettingChipRow.vue'
 import M3Slider from '../../components/ui/m3/M3Slider.vue'
 import M3Switch from '../../components/ui/m3/M3Switch.vue'
 import M3TextField from '../../components/ui/m3/M3TextField.vue'
@@ -132,7 +112,13 @@ const wallpaperUrl = computed(() =>
     : ''
 )
 
-function setBgMode(mode: 'theme' | 'image'): void {
+const BACKGROUND_MODES = [
+  { value: 'theme', label: '跟随主题' },
+  { value: 'image', label: '自定义图片' },
+]
+
+function setBgMode(mode: string | string[]): void {
+  if (typeof mode !== 'string' || (mode !== 'theme' && mode !== 'image')) return
   if (mode === props.settings.panel.background) return
   update({ panel: { background: mode } })
 }

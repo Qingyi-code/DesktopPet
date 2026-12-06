@@ -34,3 +34,11 @@ it('卡片设置含卡片圆角滑杆', async () => {
   expect(html).toContain('max="24"')
   expect(html).toContain('value="14"')
 })
+
+it('背景模式改为 chip 且保留图片预览条件渲染', async () => {
+  const html = await render()
+  expect(html).toContain('跟随主题')
+  expect(html).toContain('自定义图片')
+  expect(html.match(/<md-filter-chip/g)).toHaveLength(2)
+  expect(html).not.toContain('<md-radio')
+})
