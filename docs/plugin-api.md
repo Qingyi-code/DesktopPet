@@ -280,7 +280,7 @@ for await (const piece of card.services.llm.chat({
 
 `onChange` 在换主题、换明暗、以及"跟随系统"时系统切换这三个场景都会触发；同一套主题重复应用不会重复触发。回调里调 `getColor` 拿到的已经是新主题的色值。
 
-宿主当前提供的 token（`src/styles/tokens.css`，共 48 个）：
+宿主当前提供的 token（`src/styles/tokens.css`，共 80 个）：
 
 颜色（41 个 = 37 个 M3 标准角色 + 4 个成功色扩展；值随主题/明暗变化）：
 
@@ -290,16 +290,20 @@ for await (const piece of card.services.llm.chat({
 
 `--dp-shape-radius-sm`、`--dp-shape-radius-md`、`--dp-shape-radius-lg`
 
-字号（4 个）：
+字号别名（4 个；值随排版体系升级调整过（2026-12），升级前为 11/12/13/15px）：
 
 | token | 值 | 用途 |
 | --- | --- | --- |
-| `--dp-font-md` | 13px | 块标题（配 `font-weight: 600`） |
-| `--dp-font-sm` | 12px | 正文与控件默认字号 |
-| `--dp-font-xs` | 11px | 辅助文字（hint、徽标） |
-| `--dp-font-lg` | 15px | 图标按钮字形 |
+| `--dp-font-md` | 16px | 块标题（配 `font-weight: 600`） |
+| `--dp-font-sm` | 14px | 正文与控件默认字号 |
+| `--dp-font-xs` | 12px | 辅助文字（hint、徽标） |
+| `--dp-font-lg` | 14px | 通用强调字号（原"图标按钮字形"已由 `--md-icon-button-icon-size` 接管） |
 
-CSS 里直接 `var(--md-sys-color-surface)` 即可；`getColor` 的简写只对颜色 token 生效（`getColor('primary')` 等价于 `getColor('--md-sys-color-primary')`），形状与字号 token 要传全名（如 `getColor('--dp-font-sm')`）。
+`--dp-font-*` 是 M3 排版角色的兼容别名，建议新代码直接用 `--md-sys-typescale-*`（见下）。
+
+M3 排版角色（32 个；`body-large/medium/small`、`label-large/medium/small`、`title-medium`、`headline-small` 各带 `-font/-size/-weight/-line-height`，如 `--md-sys-typescale-body-medium-size: 14px`）：**这些变量随宿主排版调整，不是稳定契约**——插件可以读（CSS 里直接 `var(--md-sys-typescale-body-small-size)`），但数值可能变化，需要稳定字号承诺时用上面的 `--dp-font-*` 别名。
+
+CSS 里直接 `var(--md-sys-color-surface)` 即可；`getColor` 的简写只对颜色 token 生效（`getColor('primary')` 等价于 `getColor('--md-sys-color-primary')`），形状、字号与排版 token 要传全名（如 `getColor('--dp-font-sm')`、`getColor('--md-sys-typescale-body-medium-size')`）。
 
 字号 token 是**静态值**：不随主题、明暗变化，也不会触发 `onChange`——字体层级是宿主的固定规范，插件照着用即可，不要自己缓存或监听。
 
