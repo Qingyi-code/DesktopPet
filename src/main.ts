@@ -9,7 +9,7 @@ import { initAppPaths } from './services/app-paths'
 import { loadSettings } from './services/settings'
 import { initThemeBridge } from './theme/runtime'
 import PetWindow from './windows/pet/PetWindow.vue'
-import CardWindow from './windows/CardWindow.vue'
+import CardWindow from './windows/card/CardWindow.vue'
 import PanelWindow from './windows/PanelWindow.vue'
 import SettingsWindow from './windows/SettingsWindow.vue'
 

@@ -16,17 +16,17 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { getCurrentWindow } from '@tauri-apps/api/window'
-import { createCardContext } from '../lib/card-context'
-import type { CardContextHandle } from '../lib/card-context'
-import type { CardSize, ExpandOptions, ExpandResult } from '../lib/plugin-api'
-import type { CardSpec } from '../lib/grid'
+import { createCardContext } from '../../lib/card-context'
+import type { CardContextHandle } from '../../lib/card-context'
+import type { CardSize, ExpandOptions, ExpandResult } from '../../lib/plugin-api'
+import type { CardSpec } from '../../lib/grid'
 import CardPlaceholder from './CardPlaceholder.vue'
-import { loadCardModule, resetPluginActivation } from '../services/plugin-runtime'
+import { loadCardModule, resetPluginActivation } from '../../services/plugin-runtime'
 import {
   isCardWindowExpanded,
   requestExpand as requestCardWindow,
   subscribeCardWindows,
-} from '../services/card-windows'
+} from '../../services/card-windows'
 
 const props = defineProps<{
   card: CardSpec | null

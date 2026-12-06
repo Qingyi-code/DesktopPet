@@ -17,12 +17,12 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { getCurrentWindow } from '@tauri-apps/api/window'
-import CardHost from '../components/CardHost.vue'
-import { CARD_CONTENT_COLS } from '../lib/grid'
-import type { CardSpec } from '../lib/grid'
-import { loadLayout } from '../services/layout'
-import { loadPluginCatalog } from '../services/plugin-registry'
-import { configurePluginRuntime } from '../services/plugin-runtime'
+import CardHost from './CardHost.vue'
+import { CARD_CONTENT_COLS } from '../../lib/grid'
+import type { CardSpec } from '../../lib/grid'
+import { loadLayout } from '../../services/layout'
+import { loadPluginCatalog } from '../../services/plugin-registry'
+import { configurePluginRuntime } from '../../services/plugin-runtime'
 
 const props = defineProps<{ instanceId: string }>()
 
