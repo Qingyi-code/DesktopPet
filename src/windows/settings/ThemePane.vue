@@ -72,7 +72,7 @@
 import { computed, onUnmounted, ref } from 'vue'
 import DpRow from '../../components/ui/DpRow.vue'
 import DpSection from '../../components/ui/DpSection.vue'
-import ThemeCard from '../../components/ui/ThemeCard.vue'
+import ThemeCard from './ThemeCard.vue'
 import ThemeGenerateDialog from './ThemeGenerateDialog.vue'
 import M3FilterChip from '../../components/ui/m3/M3FilterChip.vue'
 import defaultThemeJson from '../../theme/default.json'

@@ -11,7 +11,7 @@ import { initThemeBridge } from './theme/runtime'
 import PetWindow from './windows/pet/PetWindow.vue'
 import CardWindow from './windows/card/CardWindow.vue'
 import PanelWindow from './windows/panel/PanelWindow.vue'
-import SettingsWindow from './windows/SettingsWindow.vue'
+import SettingsWindow from './windows/settings/SettingsWindow.vue'
 
 const label = getCurrentWindow().label
 const cardInstanceId = instanceIdFromLabel(label)

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import ThemeCard from './ThemeCard.vue'
+import ThemeCard from '../../../src/windows/settings/ThemeCard.vue'
 
 const SWATCHES = {
   light: ['#495d92', '#faf8ff', '#e8e7ef', '#1a1b21', '#ba1a1a'],
