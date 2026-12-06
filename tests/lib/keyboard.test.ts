@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { shouldIgnoreKeyTarget } from './keyboard'
+import { shouldIgnoreKeyTarget } from '../../src/lib/keyboard'
 
 describe('shouldIgnoreKeyTarget', () => {
   it('输入框里的按键不该被全局快捷键接管', () => {

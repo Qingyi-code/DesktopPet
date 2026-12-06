@@ -5,8 +5,8 @@ import {
   instanceIdFromLabel,
   resolveCardState,
   resolveCardWindowSize,
-} from './card-window'
-import type { CardSpec } from './grid'
+} from '../../src/lib/card-window'
+import type { CardSpec } from '../../src/lib/grid'
 
 function card(overrides: Partial<CardSpec> = {}): CardSpec {
   return {

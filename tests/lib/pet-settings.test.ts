@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { clampIdleRange, clampScale, petWindowSize } from './pet-settings'
+import { clampIdleRange, clampScale, petWindowSize } from '../../src/lib/pet-settings'
 
 describe('clampIdleRange', () => {
   it('交换倒置并夹到 1s–60s', () => {

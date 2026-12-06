@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { GestureTracker } from './gesture-tracker'
+import { GestureTracker } from '../../src/lib/gesture-tracker'
 
 const p = (x: number, y: number, pointerId = 1) => ({ x, y, pointerId })
 

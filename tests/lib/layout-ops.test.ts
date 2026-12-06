@@ -9,8 +9,8 @@ import {
   insertItem,
   maxBottom,
   seedItems,
-} from './layout-ops'
-import type { CardSpec } from './grid'
+} from '../../src/lib/layout-ops'
+import type { CardSpec } from '../../src/lib/grid'
 
 const r = (x: number, y: number, w: number, h: number) => ({ x, y, w, h })
 

@@ -12,7 +12,7 @@ import {
   GRID_MARGIN,
   type CardSpec,
   type StoredItem,
-} from './grid'
+} from '../../src/lib/grid'
 
 const clock: CardSpec = {
   key: 'demo.clock',

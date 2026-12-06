@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { PANEL_DEFAULT_SIZE, placePanelBeside, resolvePanelSize } from './placement'
+import { PANEL_DEFAULT_SIZE, placePanelBeside, resolvePanelSize } from '../../src/lib/placement'
 
 const screen = { x: 0, y: 0, width: 1920, height: 1080 }
 const panel = { width: 900, height: 640 }

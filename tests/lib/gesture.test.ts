@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { classifyPointerGesture } from './gesture'
+import { classifyPointerGesture } from '../../src/lib/gesture'
 
 const p = (x: number, y: number) => ({ x, y, pointerId: 1 })
 
