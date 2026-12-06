@@ -57,11 +57,19 @@
         <span v-if="invalid.successSeed" class="dp-message error">成功色应为 #RRGGBB</span>
         <template #hint>M3 之外的扩展角色</template>
       </DpRow>
+      <DpRow label="主题名称">
+        <M3TextField
+          class="hex-input"
+          :model-value="name"
+          type="text"
+          ariaLabel="主题名称"
+          placeholder="主题名称"
+          @update:model-value="name = $event"
+        />
+        <span v-if="errorText" class="dp-message error">{{ errorText }}</span>
+      </DpRow>
       <div class="generate-row">
-        <md-filled-button type="button" :disabled="!canRegenerate" @click="regenerate">
-          重新生成
-        </md-filled-button>
-        <span class="dp-hint">{{ sourceSummary }}</span>
+        <md-filled-button type="button" @click="regenerate">添加到主题库</md-filled-button>
       </div>
     </div>
 
@@ -72,7 +80,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive } from 'vue'
+import { reactive, ref } from 'vue'
 import DpRow from '../../components/ui/DpRow.vue'
 import M3Dialog from '../../components/ui/m3/M3Dialog.vue'
 import M3Select from '../../components/ui/m3/M3Select.vue'
@@ -82,11 +90,10 @@ import { DEFAULT_SUCCESS_SEED } from '../../theme/tokens'
 import type { ContrastLevel, ThemeSource, ThemeVariant } from '../../theme/types'
 
 const props = defineProps<{
-  /** 当前主题的 source：底稿从这里初始化，也是 canRegenerate 的比较基准 */
+  /** 当前主题的 source：底稿从这里初始化 */
   source: ThemeSource
-  themeDirty: boolean
-  /** 校验通过后的落盘：ThemePane 的 regenerateTheme 提交，成功返回 true */
-  submit: (source: ThemeSource) => Promise<boolean>
+  /** 校验与入库：错误返回提示文案（就地显示），成功返回 null */
+  submit: (source: ThemeSource, name: string) => Promise<string | null>
   close: () => void
 }>()
 
@@ -103,22 +110,8 @@ const HEX = /^#[0-9a-f]{3}([0-9a-f]{3})?$/i
 /** 组件由 v-if 挂载：每次打开都从当前主题的 source 重新起底稿 */
 const draft = reactive<ThemeSource>({ ...props.source })
 const invalid = reactive<Record<string, boolean>>({})
-
-const canRegenerate = computed(() => {
-  const source = props.source
-  return (
-    draft.seed !== source.seed ||
-    draft.variant !== source.variant ||
-    draft.contrast !== source.contrast ||
-    (draft.successSeed ?? '') !== (source.successSeed ?? '')
-  )
-})
-
-const sourceSummary = computed(() => {
-  const source = props.source
-  const variant = VARIANTS.find((item) => item.value === source.variant)?.label ?? source.variant
-  return `当前：种子 ${source.seed} · ${variant} · 对比度 ${source.contrast}`
-})
+const name = ref('')
+const errorText = ref('')
 
 function hexOf(value: string): string {
   if (/^#[0-9a-f]{6}$/i.test(value)) return value
@@ -178,16 +171,11 @@ async function regenerate(): Promise<void> {
     invalid.successSeed = true
     return
   }
-  if (props.themeDirty && !window.confirm('当前主题有未保存修改，重新生成会覆盖角色表。继续？')) {
-    return
-  }
   const source: ThemeSource = { ...draft, seed: draft.seed.trim() }
   if (source.successSeed === '') delete source.successSeed
-  const ok = await props.submit(source)
-  if (ok) {
-    Object.assign(draft, source)
-    props.close()
-  }
+  const error = await props.submit(source, name.value)
+  if (error === null) props.close()
+  else errorText.value = error
 }
 </script>
 

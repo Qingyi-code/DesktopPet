@@ -63,7 +63,6 @@
       <ThemeGenerateDialog
         v-if="generateOpen"
         :source="current.source"
-        :theme-dirty="general.themeDirty"
         :submit="submitGenerate"
         :close="() => (generateOpen = false)"
       />
@@ -170,12 +169,12 @@ function setMode(mode: ColorMode): void {
   void commit({ general: { colorMode: mode } })
 }
 
-/** 校验与"未保存修改"确认都在对话框内做，这里只负责落盘 */
-async function submitGenerate(source: ThemeSource): Promise<boolean> {
-  return commit(
-    { general: addGeneratedTheme(general.value, source, '未命名主题', builtin).general },
-    '已按新种子重新生成'
-  )
+/** 名称/种子校验分别由对话框与 addGeneratedTheme 做，这里只负责入库与落盘 */
+async function submitGenerate(source: ThemeSource, name: string): Promise<string | null> {
+  const result = addGeneratedTheme(general.value, source, name, builtin)
+  if (result.error) return result.error
+  const ok = await commit({ general: result.general })
+  return ok ? null : '保存失败，请重试'
 }
 
 async function importFile(): Promise<void> {
