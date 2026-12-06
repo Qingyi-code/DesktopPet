@@ -18,6 +18,17 @@
 
 <script lang="ts">
 export type TabId = 'general' | 'theme' | 'pet' | 'panel' | 'llm' | 'plugins' | 'about'
+
+/** 顺序固定：通用 → 主题 → 宠物 → 功能面板 → 模型 → 插件 → 关于（§8.6） */
+export const TABS: ReadonlyArray<{ id: TabId; label: string; icon: string }> = [
+  { id: 'general', label: '通用', icon: 'tune' },
+  { id: 'theme', label: '主题', icon: 'palette' },
+  { id: 'pet', label: '宠物', icon: 'pets' },
+  { id: 'panel', label: '功能面板', icon: 'dashboard' },
+  { id: 'llm', label: '模型', icon: 'psychology' },
+  { id: 'plugins', label: '插件', icon: 'extension' },
+  { id: 'about', label: '关于', icon: 'info' },
+]
 </script>
 
 <script setup lang="ts">
@@ -31,17 +42,6 @@ import PluginsPane from './PluginsPane.vue'
 import SettingsNav from './layout/SettingsNav.vue'
 import ThemePane from './ThemePane.vue'
 import { useSettings } from './useSettings'
-
-/** 顺序固定：通用 → 主题 → 宠物 → 功能面板 → 模型 → 插件 → 关于（§8.6） */
-const TABS: ReadonlyArray<{ id: TabId; label: string; icon: string }> = [
-  { id: 'general', label: '通用', icon: 'tune' },
-  { id: 'theme', label: '主题', icon: 'palette' },
-  { id: 'pet', label: '宠物', icon: 'pets' },
-  { id: 'panel', label: '功能面板', icon: 'dashboard' },
-  { id: 'llm', label: '模型', icon: 'psychology' },
-  { id: 'plugins', label: '插件', icon: 'extension' },
-  { id: 'about', label: '关于', icon: 'info' },
-]
 
 const props = withDefaults(defineProps<{ initialTab?: TabId }>(), { initialTab: 'general' })
 
