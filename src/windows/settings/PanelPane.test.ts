@@ -4,15 +4,33 @@ import { renderToString } from 'vue/server-renderer'
 import PanelPane from './PanelPane.vue'
 import { DEFAULT_SETTINGS } from '../../services/settings'
 
-it('面板外观四件套在功能面板页', async () => {
-  const html = await renderToString(
+function render(): Promise<string> {
+  return renderToString(
     createSSRApp({
       render: () => h(PanelPane, { settings: DEFAULT_SETTINGS, apply: async () => {} }),
     })
   )
+}
+
+it('面板外观四件套在功能面板页', async () => {
+  const html = await render()
   expect(html).toContain('背景')
   expect(html).toContain('模糊度')
   expect(html).toContain('卡片背景透明度')
   expect(html).toContain('列数')
   expect(html).toContain('卡片标题')
+})
+
+it('分为背景/卡片设置/布局设置三节', async () => {
+  const html = await render()
+  expect(html).toContain('卡片设置')
+  expect(html).toContain('布局设置')
+  expect(html).not.toContain('外观')
+})
+
+it('卡片设置含卡片圆角滑杆', async () => {
+  const html = await render()
+  expect(html).toContain('卡片圆角')
+  expect(html).toContain('max="24"')
+  expect(html).toContain('value="14"')
 })

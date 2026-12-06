@@ -2,7 +2,7 @@
   <div class="pane">
     <p v-if="errorMsg" class="dp-message error">{{ errorMsg }}</p>
 
-    <DpSection title="外观">
+    <DpSection title="背景">
       <DpRow label="背景">
         <div class="dp-choices">
           <M3Radio
@@ -36,16 +36,8 @@
           <md-outlined-button type="button" @click="chooseImage">选择图片…</md-outlined-button>
         </template>
       </DpRow>
-      <DpRow label="模糊度">
-        <M3Slider
-          :model-value="settings.panel.cardBlur"
-          :min="0"
-          :max="40"
-          :step="1"
-          ariaLabel="模糊度"
-          @change="onBlur"
-        />
-      </DpRow>
+    </DpSection>
+    <DpSection title="卡片设置">
       <DpRow label="卡片背景透明度">
         <M3Slider
           :model-value="settings.panel.cardOpacity"
@@ -56,6 +48,35 @@
           @change="onOpacity"
         />
       </DpRow>
+      <DpRow label="模糊度">
+        <M3Slider
+          :model-value="settings.panel.cardBlur"
+          :min="0"
+          :max="40"
+          :step="1"
+          ariaLabel="模糊度"
+          @change="onBlur"
+        />
+      </DpRow>
+      <DpRow label="卡片圆角">
+        <M3Slider
+          :model-value="settings.panel.cardRadius"
+          :min="0"
+          :max="24"
+          :step="1"
+          ariaLabel="卡片圆角"
+          @change="onRadius"
+        />
+      </DpRow>
+      <DpRow label="卡片标题">
+        <M3Switch
+          :model-value="settings.panel.showCardTitle"
+          ariaLabel="显示卡片标题"
+          @update:model-value="update({ panel: { showCardTitle: $event } })"
+        />
+      </DpRow>
+    </DpSection>
+    <DpSection title="布局设置">
       <DpRow label="列数">
         <M3TextField
           class="cols-input"
@@ -66,17 +87,10 @@
         />
         <template #hint>4 – 12</template>
       </DpRow>
-      <DpRow label="卡片标题">
-        <M3Switch
-          :model-value="settings.panel.showCardTitle"
-          ariaLabel="显示卡片标题"
-          @update:model-value="update({ panel: { showCardTitle: $event } })"
-        />
+      <DpRow label="重置">
+        <md-outlined-button type="button" class="danger" @click="resetLayout">重置布局</md-outlined-button>
+        <template #hint>卡片位置会全部清空，实例数据保留</template>
       </DpRow>
-    </DpSection>
-    <DpSection title="布局">
-      <md-outlined-button type="button" class="danger" @click="resetLayout">重置布局</md-outlined-button>
-      <span class="dp-hint">卡片位置会全部清空，实例数据保留</span>
     </DpSection>
     <p v-if="message" class="dp-message ok">{{ message }}</p>
   </div>
@@ -147,6 +161,15 @@ async function onOpacity(value: number): Promise<void> {
   const clamped = Math.min(1, Math.max(0.3, Number.isFinite(value) ? value : 1))
   try {
     await props.apply({ panel: { cardOpacity: clamped } })
+  } catch (err) {
+    errorMsg.value = `保存失败：${err instanceof Error ? err.message : String(err)}`
+  }
+}
+
+async function onRadius(value: number): Promise<void> {
+  const clamped = Math.min(24, Math.max(0, Math.round(value)))
+  try {
+    await props.apply({ panel: { cardRadius: clamped } })
   } catch (err) {
     errorMsg.value = `保存失败：${err instanceof Error ? err.message : String(err)}`
   }
