@@ -33,12 +33,6 @@ const emit = defineEmits<{ close: [] }>()
   color: var(--md-sys-color-on-surface);
   /* decorations: false 的窗口在 macOS 上是直角，只能靠透明窗口 + 圆角裁出原生轮廓 */
   border-radius: var(--dp-window-radius, 10px);
-  /*
-   * 用真 border 而不是 inset box-shadow：阴影画在子元素内容之下，
-   * 带背景的窗格（如设置页 .settings-root）会把左右下三边盖住；
-   * border 在 content box 之外，配合 overflow: hidden 谁也盖不住它。
-   */
-  border: 1px solid var(--md-sys-color-outline-variant);
   overflow: hidden;
   font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
@@ -55,8 +49,11 @@ const emit = defineEmits<{ close: [] }>()
 }
 
 .window-title {
-  font-size: var(--md-sys-typescale-title-medium-size, 1rem);
-  font-weight: 600;
+  /* font-family: var(--md-sys-typescale-headline-large-font), system-ui, sans-serif; */
+  font-size: var(--md-sys-typescale-headline-large-size);
+  /* font-weight: var(--md-sys-typescale-headline-large-weight, 400);
+  line-height: var(--md-sys-typescale-headline-large-line-height, 40px);
+  letter-spacing: var(--md-sys-typescale-headline-large-tracking, 0); */
 }
 
 .window-toolbar {

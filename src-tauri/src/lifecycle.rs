@@ -156,6 +156,8 @@ pub fn open_settings_window(app: &AppHandle) {
         .inner_size(SETTINGS_WIDTH, SETTINGS_HEIGHT)
         .min_inner_size(SETTINGS_MIN_WIDTH, SETTINGS_MIN_HEIGHT)
         .decorations(false)
+        // 圆角由前端的透明窗口 + CSS 裁出来（同面板窗口）
+        .transparent(true)
         .resizable(true)
         .build();
 
