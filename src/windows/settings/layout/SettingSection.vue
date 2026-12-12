@@ -18,6 +18,9 @@ defineProps<{ title: string }>()
   display: flex;
   flex-direction: column;
   gap: var(--dp-space-4, 16px);
+  background: var(--md-sys-color-surface-container, #f7f8fa);
+  border-radius: var(--dp-shape-radius-lg, 20px);
+  padding: var(--dp-space-4, 16px);
 }
 
 .dp-section-head {

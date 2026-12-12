@@ -1,6 +1,6 @@
 <template>
   <div class="pane">
-    <DpSection title="已安装">
+    <SettingSection title="已安装">
       <template #actions>
         <md-outlined-button type="button" data-testid="install-plugin" @click="install">
           从目录安装…
@@ -28,11 +28,11 @@
       </div>
 
       <p v-if="plugins.length === 0" class="empty">还没有安装磁盘插件</p>
-    </DpSection>
-    <DpSection title="安全提示">
+    </SettingSection>
+    <SettingSection title="安全提示">
       <p class="dp-hint">本版本只接受目录；`.petplugin` 压缩包尚未支持。</p>
       <p class="dp-hint">插件可访问你的文件与网络，请只安装来源可靠的插件。</p>
-    </DpSection>
+    </SettingSection>
   </div>
 </template>
 
@@ -40,7 +40,7 @@
 import { onMounted, ref } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { emit as emitEvent } from '@tauri-apps/api/event'
-import DpSection from '../../components/ui/DpSection.vue'
+import SettingSection from './layout/SettingSection.vue'
 import {
   installMessage,
   installPlugin,

@@ -3,7 +3,7 @@
     <template #headline>生成主题</template>
 
     <div class="editor-body">
-      <DpRow label="种子色">
+      <SettingRow label="种子色" comment="角色表全部由种子色生成">
         <input
           type="color"
           class="color-input"
@@ -19,17 +19,16 @@
           @change="onSeedText"
         />
         <span v-if="invalid.seed" class="dp-message error">种子色应为 #RRGGBB</span>
-        <template #hint>角色表全部由种子色生成</template>
-      </DpRow>
-      <DpRow label="风格">
+      </SettingRow>
+      <SettingRow label="风格">
         <M3Select
           :model-value="draft.variant"
           :options="VARIANTS"
           ariaLabel="配色风格"
           @update:model-value="draft.variant = $event as ThemeVariant"
         />
-      </DpRow>
-      <DpRow label="对比度">
+      </SettingRow>
+      <SettingRow label="对比度">
         <M3Slider
           :model-value="draft.contrast"
           :min="0"
@@ -38,8 +37,8 @@
           ariaLabel="对比度"
           @change="setContrast"
         />
-      </DpRow>
-      <DpRow label="成功色">
+      </SettingRow>
+      <SettingRow label="成功色" comment="M3 之外的扩展角色">
         <input
           type="color"
           class="color-input"
@@ -55,9 +54,8 @@
           @change="onSuccessText"
         />
         <span v-if="invalid.successSeed" class="dp-message error">成功色应为 #RRGGBB</span>
-        <template #hint>M3 之外的扩展角色</template>
-      </DpRow>
-      <DpRow label="主题名称">
+      </SettingRow>
+      <SettingRow label="主题名称">
         <M3TextField
           class="hex-input"
           :model-value="name"
@@ -67,7 +65,7 @@
           @update:model-value="name = $event"
         />
         <span v-if="errorText" class="dp-message error">{{ errorText }}</span>
-      </DpRow>
+      </SettingRow>
       <div class="generate-row">
         <md-filled-button type="button" @click="regenerate">添加到主题库</md-filled-button>
       </div>
@@ -81,7 +79,7 @@
 
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
-import DpRow from '../../components/ui/DpRow.vue'
+import SettingRow from './layout/SettingRow.vue'
 import M3Dialog from '../../components/ui/m3/M3Dialog.vue'
 import M3Select from '../../components/ui/m3/M3Select.vue'
 import M3Slider from '../../components/ui/m3/M3Slider.vue'

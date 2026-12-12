@@ -1,6 +1,6 @@
 <template>
   <div class="pane">
-    <DpSection title="模型">
+    <SettingSection title="模型">
       <div class="model-list">
         <div
           v-for="model in settings.llm.models"
@@ -49,22 +49,21 @@
       <p v-else-if="settings.llm.models.length === 0" class="dp-hint">
         还没有模型，插件调用会拿到 config 错误。
       </p>
-    </DpSection>
+    </SettingSection>
 
-    <DpSection title="插件">
-      <DpRow label="调用权限">
+    <SettingSection title="插件">
+      <SettingRow label="调用权限" comment="关掉后插件立刻拿到 config 错误，不会发出请求">
         <M3Switch
           :model-value="settings.llm.allowPlugins"
           ariaLabel="允许插件调用模型"
           data-testid="llm-allow-plugins"
           @update:model-value="setAllowPlugins"
         />
-        <template #hint>关掉后插件立刻拿到 config 错误，不会发出请求</template>
-      </DpRow>
-    </DpSection>
+      </SettingRow>
+    </SettingSection>
 
-    <DpSection title="连接">
-      <DpRow label="测试">
+    <SettingSection title="连接">
+      <SettingRow label="测试" comment="对使用中的模型发一个最轻的请求">
         <md-filled-button
           type="button"
           :disabled="!canTest || testing"
@@ -73,12 +72,11 @@
         >
           {{ testing ? '测试中…' : '测试连接' }}
         </md-filled-button>
-        <template #hint>对使用中的模型发一个最轻的请求</template>
-      </DpRow>
+      </SettingRow>
       <p v-if="testMessage" class="dp-message" :class="testMessage.ok ? 'ok' : 'error'">
         {{ testMessage.text }}
       </p>
-    </DpSection>
+    </SettingSection>
 
     <Teleport to=".settings-root">
       <LlmModelEditor
@@ -95,8 +93,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
-import DpRow from '../../components/ui/DpRow.vue'
-import DpSection from '../../components/ui/DpSection.vue'
+import SettingRow from './layout/SettingRow.vue'
+import SettingSection from './layout/SettingSection.vue'
 import M3Switch from '../../components/ui/m3/M3Switch.vue'
 import type { LlmModelConfig } from '../../services/llm/models'
 import type { Settings, SettingsPatch } from '../../services/settings'

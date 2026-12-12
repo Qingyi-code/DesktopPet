@@ -45,17 +45,17 @@ defineProps<{
 
 .dp-row-label-wrap {
   /* border: 1px solid green; */
-  flex: 0 0 104px;
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   height: 100%;
-  min-width: 0;
+  min-width: 104px;
 }
 
 .dp-row-label {
   position: relative;
   display: block;
-  width: 100%;
+  white-space: nowrap;
   font-size: var(--md-sys-typescale-title-medium-size, 1rem);
   font-weight: var(--md-sys-typescale-title-medium-weight, 500);
   line-height: var(--md-sys-typescale-title-medium-line-height, 1.5rem);
@@ -66,8 +66,8 @@ defineProps<{
   position: absolute;
   top: 100%;
   left: 0;
-  width: 9999px;
   display: block;
+  white-space: nowrap;
   font-size: var(--md-sys-typescale-label-small-size, 0.6875rem);
   line-height: var(--md-sys-typescale-body-small-line-height, 1rem);
   color: var(--md-sys-color-outline, #757780);
